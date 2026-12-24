@@ -112,6 +112,7 @@ The NO2 model explains 59% of the variation between ten stations and misses a st
 
 ## Caveats
 
+- The shortcut search ignores turn bans on residential streets. Applying them in a test run removed 38 of 26,382 shortcuts and 10 of 2,355 closures (bus streets not avoided in that test), so the plan has a few closures too many.
 - The 7% peak-hour share, 1.3 people per car, gravity demand and the elasticity are assumptions.
 - The delay per bridge makes today match. It is not known to hold when the network changes.
 - The plan was tested on the map only. No resident or engineer has reviewed it.

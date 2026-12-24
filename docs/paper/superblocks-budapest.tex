@@ -99,7 +99,7 @@ BKK's strategic model (EFM~3.0) and the capital's several hundred road counters 
 Main roads are all streets that OpenStreetMap classes as motorway, trunk, primary, secondary or tertiary. The areas they enclose are the neighbourhoods. We keep each one whole. An earlier version of the tool cut these areas into cells of 6 to 20\,ha and filtered the streets along every cut, which needed almost three times as many closures (Section~\ref{sec:plan}).
 
 \subsection{What counts as a shortcut}
-A shortcut is a residential route between two main-road junctions that is at least 10 seconds faster than the fastest route on main roads. Residential streets are timed at their speed limit. Main roads are timed at theirs, with legal turns only, and then slowed by a factor of 1.5 for queues and signals, because drivers cut through at the peak. A residential link shorter than 40\,m between two main-road junctions, such as the crossing between the two carriageways of a boulevard, counts as part of the junction.
+A shortcut is a residential route between two main-road junctions that is at least 10 seconds faster than the fastest route on main roads. Residential streets are timed at their speed limit, without checking turn bans. Main roads are timed at theirs, with legal turns only, and then slowed by a factor of 1.5 for queues and signals, because drivers cut through at the peak. A residential link shorter than 40\,m between two main-road junctions, such as the crossing between the two carriageways of a boulevard, counts as part of the junction.
 
 Every pair of main-road junctions is tested, wherever the two lie and whichever areas the route crosses. A driver is assumed to obey ``destination only'' signs. We count separately how many further shortcuts would open if drivers ignored them.
 
@@ -269,6 +269,8 @@ In the model, about half of today's driving on residential streets moves to the 
 \paragraph{The map.} The checks hold on the street network as OpenStreetMap records it. A missing alley, a wrong one-way tag or an unmapped barrier can create or hide a shortcut. We ignored turn bans at eight junctions where the data forbids every way on, which cannot be right. Every site needs a visit.
 
 \paragraph{Shortcut times.} The search uses speed limits and one delay factor for all main roads. A single slow junction can make a shortcut attractive that the search does not see, and a fast main road can make a closure unnecessary.
+
+\paragraph{Turn bans on residential streets.} The search does not apply them, so it closes a few routes that are already illegal. A test run that applied them everywhere needed 10 closures fewer out of 2,355, again without avoiding bus streets.
 
 \paragraph{Very large areas.} Eight areas are larger than 1,000\,ha, mostly forest, farmland and suburbs in the Buda hills and at the city's edge. They are single neighbourhoods only in the sense that no main road crosses them, and they need dividing by hand.
 
