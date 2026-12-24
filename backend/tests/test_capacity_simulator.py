@@ -1,4 +1,5 @@
 import math
+from types import SimpleNamespace
 
 import networkx as nx
 import numpy as np
@@ -15,6 +16,7 @@ from app.services.importers.population import PopulationGrid
 from app.services.simulation.capacity_simulator import (
     CapacitySimulator,
     _CountedStreet,
+    _entering,
     _tree_loads,
 )
 
@@ -291,6 +293,69 @@ def test_gateways_sit_where_main_roads_leave_the_area():
     assert network.zone_count == simulator._production.size + 2
 
 
+def test_the_two_carriageways_of_a_motorway_make_one_gateway():
+    graph = grid_city(21)
+    for _u, _v, data in graph.edges(data=True):
+        if data["highway"] == "secondary":
+            data["highway"] = "tertiary"
+    # Two one-way carriageways that end at the edge of the map, 150 m apart.
+    for node, column in ((900, 10), (901, 11)):
+        graph.add_node(node, x=19.0 + column * STEP * 1.48, y=47.5 - 4 * STEP)
+    graph.add_edge(900, 94, key=0, osmid=9_000, highway="motorway", length=800.0)
+    graph.add_edge(95, 901, key=0, osmid=9_001, highway="motorway", length=800.0)
+    simulator = CapacitySimulator(
+        graph, settings=CapacitySimulationSettings(zone_size_m=250, gateway_band_m=150)
+    )
+    network = simulator._build_network()
+    assert network.gateway_count == 1
+    entrances = network.connectors[network.connector_zones == network.zone_count - 1]
+    assert {network.node_ids[node] for node in entrances} == {900, 901}
+
+
+def test_an_entrance_gets_what_the_roads_behind_it_can_carry():
+    # Two wide roads enter at 0 and 1. Behind 0 the road narrows to 500 an hour.
+    # Both end at 4, deep inside, over a last road that 0 and 1 share.
+    links = SimpleNamespace(
+        tail=np.array([0, 2, 1, 3]),
+        head=np.array([2, 3, 3, 4]),
+        capacity=np.array([4000.0, 500.0, 4000.0, 3000.0]),
+        enabled_base=np.ones(4, dtype=bool),
+        is_main=np.ones(4, dtype=bool),
+    )
+    entering = _entering(
+        links, [np.array([0]), np.array([1])], np.array([4000.0, 4000.0]), np.array([4])
+    )
+    assert entering == pytest.approx([500.0, 2500.0], rel=0.05)
+    # Without a middle to reach, the roads count by their own capacity.
+    nowhere = _entering(links, [np.array([0])], np.array([4000.0]), np.array([], dtype=int))
+    assert nowhere == pytest.approx([4000.0])
+
+
+def test_crossing_streets_share_the_green_time():
+    graph = grid_city()
+    for node in (4 * 13 + 4, 4 * 13 + 6, 4 * 13 + 8):
+        graph.nodes[node]["highway"] = "traffic_signals"
+    # The last light only has a pedestrian crossing: no street crosses there.
+    graph.remove_edges_from(
+        [(u, v) for u, v in graph.edges() if u // 13 != v // 13 and 60 in (u, v)]
+    )
+    network = CapacitySimulator(graph)._build_network()
+    links = network.links
+
+    def capacity(u: int, v: int) -> float:
+        return float(links.capacity[(links.tail == u) & (links.head == v)][0])
+
+    # Two secondary roads halve the 1,710 cars an hour that a lane passes in the
+    # 90% of the cycle left for driving.
+    assert capacity(55, 56) == capacity(43, 56) == pytest.approx(855)
+    # A secondary road (1,300 a lane) gets more than a residential street (700).
+    assert capacity(57, 58) == pytest.approx(1_710 * 1_300 / 2_000)
+    assert capacity(45, 58) == pytest.approx(1_710 * 700 / 2_000)
+    assert capacity(59, 60) == pytest.approx(1_710 * 0.75)
+    # Elsewhere a street carries what its class allows.
+    assert capacity(14, 15) == 700
+
+
 def test_worker_processes_give_the_same_flows():
     graph = grid_city()
     simulator = CapacitySimulator(graph, settings=CapacitySimulationSettings(zone_size_m=150))
@@ -303,6 +368,24 @@ def test_worker_processes_give_the_same_flows():
     assert network.zone_count > 48  # more than one batch of origins
     assert np.allclose(alone.flows, shared.flows)
     assert np.array_equal(alone.skims, shared.skims)
+
+
+def test_drivers_who_misjudge_streets_spread_over_more_of_them():
+    def base_year(variance: float, workers: int = 1):
+        settings = CapacitySimulationSettings(
+            zone_size_m=150, route_perception_variance_s=variance, relative_gap=0.005
+        )
+        simulator = CapacitySimulator(grid_city(), settings=settings, workers=workers)
+        network = simulator._build_network()
+        demand = np.full((network.zone_count,) * 2, 0.5)
+        return simulator._equilibrium(network, False, demand, None)
+
+    exact, spread = base_year(0.0), base_year(10.0)
+    assert (spread.flows > 1.0).sum() > (exact.flows > 1.0).sum()
+    assert spread.gap < 0.005
+    assert spread.served == pytest.approx(exact.served)
+    # The errors belong to the drivers, so another run meets the same ones.
+    assert np.allclose(spread.flows, base_year(10.0, workers=2).flows)
 
 
 def test_elastic_demand_drops_trips_when_the_plan_slows_them():

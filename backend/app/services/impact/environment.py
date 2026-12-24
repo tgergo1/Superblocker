@@ -16,8 +16,8 @@ leave-one-out error on Budapest's ten stations (2025). The plan's NO2 is the sam
 the plan's emissions. Chemistry is treated as linear, which overstates small
 changes slightly in high-NOx streets where NO2 is ozone-limited.
 
-Noise. Each street's peak-hour level comes from the UK CRTN method (volume,
-speed, heavy share) at 10 m from the kerb. Sound from points along the street
+Noise. Each street's peak-hour level comes from the EU's common method,
+CNOSSOS-EU, with its 2021 coefficients (volume, speed, heavy share). Sound from points along the street
 spreads by inverse square from a minimum 10 m and is summed by energy. There
 is no screening by buildings, so back façades are louder in the model than
 in reality; the plan's change is the robust number, not the absolute level.
@@ -90,19 +90,52 @@ def nox_g_per_km(speed_kph: np.ndarray, heavy_share: np.ndarray) -> np.ndarray:
     return (1.0 - heavy_share) * car + heavy_share * heavy
 
 
-def crtn_laeq(flow_vph: np.ndarray, speed_kph: np.ndarray, heavy_share: np.ndarray) -> np.ndarray:
-    """Hourly LAeq 10 m from the kerb (CRTN L10 hourly, minus 3 dB)."""
+# CNOSSOS-EU sound power of one vehicle by octave band, 63 Hz to 8 kHz: rolling
+# noise (level at 70 km/h, slope) and engine noise (level at 70 km/h, slope).
+# Commission Delegated Directive (EU) 2021/1226, table F-1.
+CNOSSOS_CARS = np.array(
+    [
+        [83.1, 89.2, 87.7, 93.1, 100.1, 96.7, 86.8, 76.2],
+        [30.0, 41.5, 38.9, 25.7, 32.5, 37.2, 39.0, 40.0],
+        [97.9, 92.5, 90.7, 87.2, 84.7, 88.0, 84.4, 77.1],
+        [-1.3, 7.2, 7.7, 8.0, 8.0, 8.0, 8.0, 8.0],
+    ]
+)
+# Medium heavy vehicles, which include two-axle buses and lorries: most of the
+# heavy traffic on city streets.
+CNOSSOS_HEAVY = np.array(
+    [
+        [88.7, 93.2, 95.7, 100.9, 101.7, 95.1, 87.8, 83.6],
+        [30.0, 35.8, 32.6, 23.8, 30.1, 36.2, 38.3, 40.1],
+        [105.5, 100.2, 100.5, 98.7, 101.0, 97.8, 91.2, 85.0],
+        [-1.9, 4.7, 6.4, 6.5, 6.5, 6.5, 6.5, 6.5],
+    ]
+)
+A_WEIGHTING_DB = np.array([-26.2, -16.1, -8.6, -3.2, 0.0, 1.2, 1.0, -1.1])
+# Where street levels are given: 10 m from the kerb, 13.5 m from the traffic.
+NOISE_REFERENCE_M = 13.5
+
+
+def vehicle_sound_power_db(speed_kph: np.ndarray, coefficients: np.ndarray) -> np.ndarray:
+    """A-weighted sound power level of one passing vehicle (CNOSSOS-EU)."""
+    v = np.clip(np.asarray(speed_kph, dtype=float), 20.0, 130.0)[..., None]
+    rolling = coefficients[0] + coefficients[1] * np.log10(v / 70.0)
+    engine = coefficients[2] + coefficients[3] * (v - 70.0) / 70.0
+    bands = 10.0 ** ((rolling + A_WEIGHTING_DB) / 10.0) + 10.0 ** ((engine + A_WEIGHTING_DB) / 10.0)
+    return 10.0 * np.log10(bands.sum(axis=-1))
+
+
+def cnossos_laeq(
+    flow_vph: np.ndarray, speed_kph: np.ndarray, heavy_share: np.ndarray
+) -> np.ndarray:
+    """Hourly LAeq 10 m from the kerb of a long straight street on hard ground."""
     q = np.maximum(flow_vph, 1.0)
     v = np.clip(speed_kph, 20.0, 130.0)
-    p = heavy_share * 100.0
-    l10 = (
-        42.2
-        + 10.0 * np.log10(q)
-        + 33.0 * np.log10(v + 40.0 + 500.0 / v)
-        + 10.0 * np.log10(1.0 + 5.0 * p / v)
-        - 68.8
-    )
-    return l10 - 3.0
+    power = (1.0 - heavy_share) * 10.0 ** (vehicle_sound_power_db(v, CNOSSOS_CARS) / 10.0)
+    power = power + heavy_share * 10.0 ** (vehicle_sound_power_db(v, CNOSSOS_HEAVY) / 10.0)
+    # Vehicles per metre of street, each a point on a line above the ground.
+    per_metre = power * q / (1000.0 * v)
+    return 10.0 * np.log10(per_metre / (2.0 * NOISE_REFERENCE_M))
 
 
 @dataclass
@@ -301,7 +334,9 @@ class EnvironmentModel:
         noise_kernel = _kernel(
             grid.cell,
             settings.noise_radius_m,
-            lambda d: 13.5 / (math.pi * np.maximum(d, settings.noise_min_distance_m) ** 2),
+            lambda d: (
+                NOISE_REFERENCE_M / (math.pi * np.maximum(d, settings.noise_min_distance_m) ** 2)
+            ),
         )
 
         fields: dict[str, tuple[np.ndarray, np.ndarray, np.ndarray]] = {}
@@ -316,7 +351,7 @@ class EnvironmentModel:
                 rows // factor, cols // factor, emission[owner] * sample_length, coarse_shape
             )
             urban = fftconvolve(coarse, urban_kernel, mode="same")
-            level = crtn_laeq(volume, speed, heavy)
+            level = cnossos_laeq(volume, speed, heavy)
             power = _rasterize(
                 rows,
                 cols,
@@ -386,7 +421,7 @@ class EnvironmentModel:
             limitations=[
                 "NO2 is fitted to measured annual means at the stations; the emission "
                 "factors set only how traffic is spread by speed and road type.",
-                "Noise is peak-hour LAeq by CRTN with no screening by buildings, so it is "
+                "Noise is peak-hour LAeq by CNOSSOS-EU with no screening by buildings, so it is "
                 "loudest-façade exposure; changes are more reliable than absolute levels.",
             ],
         )

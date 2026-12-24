@@ -14,6 +14,12 @@ The reevaluation of 2026-12-24 found that the plan was not airtight, that the tr
 - [x] Turn bans matched to the right street, with bans that close every way on ignored (8 junctions).
 - [x] Traffic model: 800 m zones, entries where main roads cross the city boundary, and a fit to published bridge counts, congestion and boundary traffic (`scripts/budapest_counts.json`).
 - [x] Test against two built schemes, Magdolna and Belső-Erzsébetváros.
+- [x] Evidence review of 2024 to 2026 research (`docs/research/evidence-review-2026-12.md`) and what follows from it:
+  - closures from an integer programme with a proven lower bound (`closure_optimizer.py`): 2,277 instead of 2,578, at most 1.7% dearer than the cheapest possible plan;
+  - each main road's own peak delay from BKK's timetable, junction and turning delays, and turn bans on every street;
+  - injury estimates scaled to 113 London schemes, noise by CNOSSOS-EU;
+  - nobody comes to depend on a street that needs a permit;
+  - drivers who misjudge route times, ramps with their real capacity, and outside trips that enter where the roads behind can carry them.
 
 ## Done
 
@@ -79,8 +85,7 @@ The reevaluation of 2026-12-24 found that the plan was not airtight, that the tr
 ## Next
 
 1. **Pilot packages.** Three to five areas with one map, filter list, cost and counting plan each, reviewed by a district engineer.
-2. **Counts on residential streets.** The traffic model carries about half of the counted traffic around Újlipótváros and puts it on the wrong streets. It needs smaller zones and counts inside districts, or BKK's EFM 3.0, before it can say anything about a single street.
-3. **Main-road delay.** The solver slows every main road by 1.5. Replace that with measured peak speeds where they exist.
+2. **Counts on residential streets.** The traffic model carries 72% of the counted traffic around Újlipótváros, with a correlation of 0.56 street by street. It needs smaller zones and counts inside districts, or BKK's EFM 3.0, before it can say anything about a single street.
+3. **Main-road delay.** The timetable covers 63.5% of the main-road length and sees buses, not cars. Replace it with measured car speeds where BKK shares them.
 4. **Very large areas.** Eight areas are over 1,000 ha. Decide with the districts where they should be divided.
-5. **Two small fixes for the next full run** (each changes the published numbers slightly, so rerun plan, traffic and paper together). Apply turn bans to the residential side of the shortcut search (`ShortcutSolver._minor_routes`): measured at 38 shortcuts fewer of 26,382 and 10 closures fewer of 2,355. Recompute the share of outside trips in every fitting round, not only the first three (`_fit_to_counts`): the total moved by 0.1% after round 3.
-6. **Trim the code.** One traffic model and one design engine are enough; the older detectors and estimators can go once the app no longer calls them.
+5. **Trim the code.** One traffic model and one design engine are enough; the older detectors and estimators can go once the app no longer calls them.

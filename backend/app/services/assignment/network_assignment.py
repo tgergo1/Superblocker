@@ -69,10 +69,17 @@ def _edge_capacity_vph(data: Mapping[str, Any]) -> float:
     lanes = car_lanes(data)
     per_lane = {
         "motorway": 2_000.0,
+        # A single-lane ramp carries 1,800 cars an hour or more (Highway
+        # Capacity Manual), unless it is part of a slower road.
+        "motorway_link": 1_800.0,
         "trunk": 1_800.0,
+        "trunk_link": 1_800.0,
         "primary": 1_500.0,
+        "primary_link": 1_500.0,
         "secondary": 1_300.0,
+        "secondary_link": 1_300.0,
         "tertiary": 1_100.0,
+        "tertiary_link": 1_100.0,
         "residential": 700.0,
         "living_street": 350.0,
         "service": 300.0,

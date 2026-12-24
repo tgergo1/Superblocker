@@ -4,45 +4,59 @@ The runs behind `docs/paper/superblocks-budapest.tex`. They replace every plan, 
 
 ## How to repeat them
 
-1. `backend/scripts/fetch_open_data.py --bbox 18.925,47.350,19.335,47.613 --year 2025` downloads the open layers. It picks the newest Overture release (2026-11-18.0 here). Bus and tram routes come from BKK's GTFS feed, because the Overpass server was out of reach.
-2. `backend/scripts/run_budapest.py plan --out runs/plan.pkl` builds the plan from a cached Overpass response (streets of 31 August 2026). About 3.5 minutes.
-3. `backend/scripts/check_plan.py runs/plan.pkl` checks it with a separate route search. About 15 seconds.
-4. `backend/scripts/magdolna_test.py` runs the Magdolna test. About 3 minutes.
-5. `backend/scripts/run_budapest.py simulate --plan runs/plan.pkl --out runs/impact.json --workers 3` fits the traffic model to `budapest_counts.json` and compares today with the plan. About 25 minutes on four cores.
-6. `docs/paper/figures.py --plan runs/plan.pkl` draws the maps.
+1. `backend/scripts/fetch_open_data.py --bbox 18.925,47.350,19.335,47.613 --year 2025` downloads the open layers. It picks the newest Overture release (2026-12-16 here). Bus and tram routes come from BKK's GTFS feed, because the Overpass server was out of reach.
+2. `backend/scripts/run_budapest.py plan --rounds 40 --workers 4 --out runs/plan.pkl` builds the plan from a cached Overpass response (streets of 31 August 2026). About 14 minutes on four cores.
+3. `backend/scripts/check_plan.py runs/plan.pkl` checks it with a separate route search. About 80 seconds.
+4. `backend/scripts/magdolna_test.py` runs the Magdolna test. About 12 minutes.
+5. `backend/scripts/run_budapest.py simulate --plan runs/plan.pkl --out runs/impact.json --workers 4` fits the traffic model to `budapest_counts.json` and compares today with the plan. About 20 minutes on four cores.
+6. `backend/scripts/check_queues.py runs/plan.pkl runs/impact.json` compares the model's queues with the bus timetable. About 2 minutes.
+7. `docs/paper/figures.py --plan runs/plan.pkl` draws the maps.
 
-Two runs of step 2 with different random seeds gave the same areas and the same closures. Before this version they did not: merged streets carried their tags in random order, and the code read the first one.
+The method behind these runs, and why it changed, is in `evidence-review-2026-12.md`.
 
 ## The plan
 
 | Result | Value |
 | --- | ---: |
 | Areas between main roads | 565 |
-| Already free of shortcuts | 208 |
-| Shortcuts found, then left | 26,382, then 0 |
-| Closures | 2,578: 2,324 bollards, 191 bus gates, 63 resident gates |
-| Closures per area that needs any | median 5, maximum 51; 133 areas need 1 to 3 |
-| Size of areas that need closures | median 50 ha; 8 areas over 1,000 ha |
-| Separate check: main-road pairs with a shortcut left | 0 of 18,653 |
+| Already free of shortcuts | 203 |
+| Shortcuts found, then left | 27,444, then 0 |
+| Closures | 2,277: 2,052 bollards, 194 bus gates, 31 resident gates |
+| Closures per area that needs any | median 5, maximum 28; 127 areas need 1 to 3 |
+| Size of areas that need closures | median 51 ha; 8 areas over 1,000 ha |
+| Blocks of streets with closures, proven cheapest | 608, 601 |
+| Cost in solver weights, lower bound | 5,939, 5,837 (gap 1.7%) |
+| Main-road length with its own timetable delay | 63.5%; the rest gets the average, 36 s/km |
+| Separate check: main-road pairs with a shortcut left | 0 of 18,547 |
+| The same if drivers ignore turn bans on residential streets | 43 of 18,690 |
 | Junctions residents can no longer reach | 0 of 24,327 |
-| Junctions reachable only through a gate | 344 |
-| Shortcuts that open if drivers ignore today's signs | 1,036 |
+| Junctions that nobody without a permit can reach any more | 0 of 24,179 |
+| Junctions reachable only through a gate | 245 |
+| Shortcuts that open if drivers ignore today's signs | 1,258 |
 | Residents in the areas | 1,825,367 |
-| Trial cost, permanent cost | €15.97M, €28.75M |
-| Ten top-ranked pilots, trial cost | €767,500 |
+| Trial cost, permanent cost | €14.13M, €25.42M |
+| Ten top-ranked pilots, trial cost | €705,000 |
 
-The small-cell plan it replaces had 2,293 cells and 7,434 closures (€121M trial, €165M permanent). The same separate check finds 435 shortcuts left in it.
+The separate check first reported one pair with a 13-second shortcut (node 497093135 to 281414802). The saving is 9.8 seconds today. The check had timed the end of the main-road route on the planned streets, where a new closure removed the easy way on. Both searches now time route ends on today's streets.
 
-Closures needed when main roads are slowed by another factor. This solver test does not avoid bus streets, so 1.5 gives fewer closures than the plan.
+A first version of this plan left 97 inner-city junctions with no way in except streets that need a permit today, such as those of the pedestrian zones. The solver now keeps every junction reachable without a permit where it is today. That moved 15 closures and cost 0.8% more; the number of closures stayed the same.
 
-| Main-road delay | Shortcuts | Filters | Resident gates |
-| ---: | ---: | ---: | ---: |
-| 1.0 | 13,024 | 1,622 | 56 |
-| 1.25 | 19,453 | 1,972 | 62 |
-| 1.5 | 26,382 | 2,287 | 68 |
-| 1.75 | 32,982 | 2,570 | 78 |
-| 2.0 | 38,171 | 2,851 | 89 |
-| 2.5 | 44,234 | 3,189 | 109 |
+The small-cell plan from before December had 2,293 cells and 7,434 closures (€121M trial, €165M permanent) and left 435 pairs open.
+
+## What each change does
+
+Solved with 6 search rounds instead of 40, so the totals are a little above the plan's.
+
+| Closures chosen | Main-road queues | Shortcuts | Filters | Resident gates | Blocks proven |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Busiest street first (the plan of the morning of 24 December) | 1.5, no junction delays, no turn bans on side streets | 26,382 | 2,515 | 63 | none |
+| Exactly | 1.5, no junction delays | 26,318 | 2,030 | 41 | 575 of 590 |
+| Exactly | 1.5 | 29,081 | 2,264 | 45 | 593 of 609 |
+| Exactly | timetable (the plan's rules) | 27,444 | 2,230 | 45 | 591 of 608 |
+| Exactly | none | 17,289 | 1,819 | 40 | 554 of 567 |
+| Exactly | timetable x 0.5 | 22,211 | 2,016 | 42 | 577 of 593 |
+| Exactly | timetable x 1.5 | 31,887 | 2,413 | 48 | 607 of 624 |
+| Exactly | 2 | 38,507 | 2,555 | 48 | 612 of 634 |
 
 ## Two schemes that districts built
 
@@ -50,49 +64,59 @@ Closures needed when main roads are slowed by another factor. This solver test d
 
 | Street | Before | Today | Counted before | Counted after |
 | --- | ---: | ---: | ---: | ---: |
-| Whole quarter | 87 / 97 / 117 | 58 | | |
-| Dankó utca | 19 / 43 / 58 | 16 | 5,000 | under 2,000 |
-| Lujza utca | 16 / 17 / 17 | 18 | 3,500 | under 2,000 |
-| Magdolna utca | 42 / 45 / 75 | 28 | 1,200 | 600 |
-| Karácsony Sándor utca | 32 / 19 / 22 | 16 | | longer peak |
+| Whole quarter | 58 / 63 / 71 | 39 | | |
+| Dankó utca | 19 / 28 / 32 | 16 | 5,000 | under 2,000 |
+| Lujza utca | 11 / 12 / 14 | 13 | 3,500 | under 2,000 |
+| Magdolna utca | 32 / 35 / 43 | 23 | 1,200 | 600 |
+| Karácsony Sándor utca | 17 / 14 / 16 | 11 | | longer peak |
 
-Lujza utca is a miss: the count fell and the shortcut search shows no change. Karácsony Sándor utca carries the shortcut with the largest saving that is left (up to 414 s). The solver closes it on the old network under two assumptions, and Teleki László tér at its end under the third. The city plan has a bus gate on it today. Counts: [district VIII, December 2023](https://jozsefvaros.hu/otthon/hirdetotabla/hirek/2023/12/hogyan-alakul-a-magdolna-negyed-forgalomcsillapitasa/).
+Lujza utca is a miss: the count fell and the shortcut search shows no change. On the old network the solver closes Karácsony Sándor utca under the third assumption, and Teleki László tér at its end under the first two. The city plan has a bus gate on Karácsony Sándor utca today. Counts: [district VIII, December 2023](https://jozsefvaros.hu/otthon/hirdetotabla/hirek/2023/12/hogyan-alakul-a-magdolna-negyed-forgalomcsillapitasa/).
 
-**Belső-Erzsébetváros (district VII, 2023 and 2025).** With the built scheme in the data, 55 shortcuts remain. The plan adds ten filters: Síp, Dob (two), Dohány (bus gate), Akácfa, Kertész, Király, Klauzál, Márkus Emília and Nyár utca. Síp utca is where [Levegő Munkacsoport counted 500 to 800 more cars a day](https://telex.hu/belfold/2025/08/29/budapest-bulinegyed-setaloutca-dob-utca-autoforgalom-levego-munkacsoport) after the pedestrian zone opened.
+**Belső-Erzsébetváros (district VII, 2023 and 2025).** With the built scheme in the data, 52 shortcuts remain. The plan adds eleven closures: Akácfa, Dob (two, one of them a resident gate), Dohány (bus gate), Kertész, Király, Nagy Diófa (two), Nyár, Síp and Székely Mihály utca. Síp utca is where [Levegő Munkacsoport counted 500 to 800 more cars a day](https://telex.hu/belfold/2025/08/29/budapest-bulinegyed-setaloutca-dob-utca-autoforgalom-levego-munkacsoport) after the pedestrian zone opened.
 
 ## Traffic model
 
-Fitted: 108,579 peak-hour car trips, 37% from or to places outside the city, BPR alpha 0.35, 771 zones, 13 entry points. Average trip 9.6 km, 30.1 minutes, 19.2 km/h (TomTom morning peak: 18.1 km/h).
+Three full runs were made. The first two showed faults in the model, which the [evidence review](evidence-review-2026-12.md) describes: where outside trips enter, and how much traffic a street with lights can carry. These are the results of the third.
+
+Fitted: 106,062 peak-hour car trips, 38% from or to places outside the city, BPR alpha 5.1 with an exponent of 2, 758 zones, 19 entry points. Average trip 9.5 km, 27.7 minutes, 20.5 km/h (TomTom morning peak: 18.1 km/h).
 
 | Bridge, peak hour | Counted | Total fitted only | With a delay per bridge | Delay |
 | --- | ---: | ---: | ---: | ---: |
-| Árpád híd | 7,105 | 5,406 | 6,671 | 0 s |
-| Margit híd | 3,599 | 4,377 | 3,569 | 290 s |
-| Erzsébet híd | 4,925 | 4,010 | 5,258 | 144 s |
-| Szabadság híd | 612 | 3,119 | 568 | 493 s |
-| Petőfi híd | 4,352 | 4,355 | 4,742 | 211 s |
-| Rákóczi híd | 5,936 | 5,263 | 5,722 | 154 s |
+| Árpád híd | 7,105 | 5,732 | 6,513 | 0 s |
+| Margit híd | 3,599 | 4,393 | 3,934 | 241 s |
+| Erzsébet híd | 4,925 | 4,015 | 5,068 | 66 s |
+| Szabadság híd | 612 | 2,377 | 574 | 555 s |
+| Petőfi híd | 4,352 | 4,616 | 4,678 | 205 s |
+| Rákóczi híd | 5,936 | 5,396 | 5,763 | 124 s |
 
-**The test it fails.** Streets into Újlipótváros, counted by district XIII on 9 October 2024 and not used for the fit. Together the model carries 47% of the counted traffic, and the correlation street by street is 0.29.
+**Test against BKK's timetable** (`backend/scripts/check_queues.py`), 1,249 km of main road, not used for the fit:
+
+| | First run | Second run | Final run | Timetable |
+| --- | ---: | ---: | ---: | ---: |
+| Seconds lost per km at the peak | 12.4 | 19.7 | 31.1 | 36.3 |
+| Rank correlation, 1 km around each street | 0.14 | 0.22 | 0.27 | |
+| Share of all queueing on the 20 worst streets | 62% | 48% | 16% | |
+
+**Test against counts.** Streets into Újlipótváros, counted by district XIII on 9 October 2024 and not used for the fit. Together the model carries 72% of the counted traffic (47% before the evidence review), and the correlation street by street is 0.56 (0.29 before). The median GEH is 9.1, where less than 5 is usually asked for, and the mean error is 159 cars an hour on an average of 287. The counts were known while the model was being corrected, but no value was tuned to them.
 
 | Street | At | Counted | Modelled |
 | --- | --- | ---: | ---: |
-| Visegrádi utca | Szent István körút | 48 | 356 |
-| Hegedűs Gyula utca | Szent István körút | 312 | 384 |
-| Pannónia utca | Szent István körút | 466 | 9 |
-| Tátra utca | Szent István körút | 55 | 0 |
-| Katona József utca | Újpesti rakpart | 115 | 0 |
-| Radnóti Miklós utca | Újpesti rakpart | 212 | 0 |
-| Ipoly utca | Újpesti rakpart | 112 | 0 |
-| Gogol utca | Újpesti rakpart | 508 | 113 |
-| Kárpát utca | Dráva utca | 824 | 239 |
-| Pannónia utca | Dráva utca | 345 | 0 |
-| Hegedűs Gyula utca | Dráva utca | 260 | 0 |
-| Visegrádi utca | Dráva utca | 91 | 1 |
-| Gogol utca | Váci út | 345 | 225 |
-| Victor Hugo utca | Váci út | 332 | 580 |
-| Csanády utca | Váci út | 500 | 227 |
-| Radnóti Miklós utca | Váci út | 62 | 0 |
+| Visegrádi utca | Szent István körút | 48 | 241 |
+| Hegedűs Gyula utca | Szent István körút | 312 | 357 |
+| Pannónia utca | Szent István körút | 466 | 267 |
+| Tátra utca | Szent István körút | 55 | 198 |
+| Katona József utca | Újpesti rakpart | 115 | 198 |
+| Radnóti Miklós utca | Újpesti rakpart | 212 | 113 |
+| Ipoly utca | Újpesti rakpart | 112 | 43 |
+| Gogol utca | Újpesti rakpart | 508 | 153 |
+| Kárpát utca | Dráva utca | 824 | 422 |
+| Pannónia utca | Dráva utca | 345 | 242 |
+| Hegedűs Gyula utca | Dráva utca | 260 | 24 |
+| Visegrádi utca | Dráva utca | 91 | 251 |
+| Gogol utca | Váci út | 345 | 292 |
+| Victor Hugo utca | Váci út | 332 | 219 |
+| Csanády utca | Váci út | 500 | 251 |
+| Radnóti Miklós utca | Váci út | 62 | 16 |
 
 Do not use the model for single residential streets.
 
@@ -100,19 +124,18 @@ Do not use the model for single residential streets.
 
 | Peak hour | Today | Same trips | Fewer trips (elasticity -0.5) |
 | --- | ---: | ---: | ---: |
-| Car trips | 108,579 | 108,579 | 104,579 |
-| Average trip, minutes | 30.1 | 33.9 (+12.7%) | 32.5 (+8.1%) |
-| Vehicle-km | 1,045,302 | +3.9% | -0.3% |
-| Vehicle-km on main roads | 839,667 | +16.4% | +12.0% |
-| Vehicle-km on residential streets | 205,636 | -47.3% | -50.6% |
-| Main roads more than 10% busier, km | | 504 | 465 |
-| NO2 at homes, µg/m³ | 22.1 | 23.1 | 22.5 |
+| Car trips | 106,062 | 106,062 | 101,855 |
+| Average trip, minutes | 27.7 | 31.6 (+14.1%) | 30.4 (+9.7%) |
+| Vehicle-km | 1,005,493 | +1.4% | -3.0% |
+| Vehicle-km on main roads, motorways included | 692,439 | +21.7% | +16.7% |
+| Vehicle-km on residential streets | 313,055 | -43.4% | -46.4% |
+| Main roads more than 10% busier, km | | 656 | 593 |
+| NO2 at homes, µg/m³ | 22.2 | 23.0 | 22.5 |
 
-The NO2 model explains 59% of the variation between ten stations and misses a station it has not seen by 4.9 µg/m³, so the NO2 differences mean nothing. The same goes for noise, which depends on single streets.
+The NO2 model explains 55% of the variation between ten stations and misses a station it has not seen by 5.3 µg/m³, so the NO2 differences mean nothing. The same goes for noise, which depends on single streets.
 
 ## Caveats
 
-- The shortcut search ignores turn bans on residential streets. Applying them in a test run removed 38 of 26,382 shortcuts and 10 of 2,355 closures (bus streets not avoided in that test), so the plan has a few closures too many.
 - The 7% peak-hour share, 1.3 people per car, gravity demand and the elasticity are assumptions.
 - The delay per bridge makes today match. It is not known to hold when the network changes.
 - The plan was tested on the map only. No resident or engineer has reviewed it.

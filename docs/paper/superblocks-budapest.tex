@@ -29,10 +29,10 @@
 
 \begin{abstract}
 \noindent A superblock keeps through traffic on the main roads around a neighbourhood while every address inside stays reachable by car. Designing one by hand means finding every route a driver could use to cut through, and closing it without stranding a street or a bus. We present an open-source tool that does this for a whole city from OpenStreetMap, and apply it to Budapest.
-The tool takes the areas enclosed by main roads as its neighbourhoods. It lists every residential route between two main-road junctions that is at least 10 seconds faster than the main roads at the peak, then closes them all with as few filters as it can, using bus gates on bus streets and resident-only gates where a filter would strand someone.
-Budapest has 565 such areas. In 208 of them no shortcut exists today. The other 357 need 2,578 closures in total, with a median of 5 each, and 133 need three or fewer. A separate route search over 18,653 pairs of main-road junctions finds no shortcut left, and no resident loses car access. The tool's own unit prices put trial versions of all closures at about \texteuro16 million.
+The tool takes the areas enclosed by main roads as its neighbourhoods. It lists every residential route between two main-road junctions that is at least 10 seconds faster than the main roads at the peak, counting junction delays and the peak queues that the bus timetable shows on each main road. An integer programme then finds the cheapest set of closures that stops them all, with bus gates on bus streets and resident-only gates where a filter would strand someone.
+Budapest has 565 such areas. In 203 of them no shortcut exists today. The other 362 need 2,277 closures in total, with a median of 5 each, and 127 need three or fewer. No plan that works could cost more than 1.7\% less. A separate route search over 18,547 pairs of main-road junctions finds no shortcut left, and no resident loses car access. The tool's own unit prices put trial versions of all closures at about \texteuro14 million.
 We compare the design with two schemes that Budapest districts have built. In both, the tool closes the street that took the diverted traffic: Karácsony Sándor utca in district VIII and Síp utca in district VII.
-A citywide traffic model, fitted to published bridge counts, comes within 9\% of the count on each of six Danube bridges. It suggests that building every closure at once would cut driving on residential streets by about half and make peak car trips 8 to 13\% longer. It is too coarse for single residential streets, so we do not use it there. We conclude that the design method is ready to support district engineers on real neighbourhoods, and that traffic counts around the first pilots should come before any citywide forecast.
+A citywide traffic model, fitted to published bridge counts, comes within 10\% of the count on each of six Danube bridges. It suggests that building every closure at once would cut driving on residential streets by almost half and make peak car trips 10 to 14\% longer. It is too coarse for single residential streets, so we do not use it there. We conclude that the design method is ready to support district engineers on real neighbourhoods, and that traffic counts around the first pilots should come before any citywide forecast.
 \end{abstract}
 
 \section{Introduction}
@@ -52,15 +52,17 @@ A filter in the wrong place strands a street, blocks a bus or sends traffic thro
 
 Inside a scheme, traffic reliably falls. What happens on the streets around it depends on how much traffic disappears and how much diverts.
 
-\paragraph{Barcelona.} The Poblenou and Sant Antoni superblocks cut interior traffic sharply. Sant Antoni saw NO$_2$ fall 25\% (14.6\,\si{\micro\gram\per\cubic\metre}) and PM$_{10}$ 17\%, while Horta showed no significant change overall and Poblenou residents reported traffic moving to surrounding streets \citep{perez2025}. A health impact assessment of the full vision of 503 superblocks estimated about 667 premature deaths avoided each year \citep{mueller2020}. It assumes that much of the displaced traffic disappears.
+\paragraph{Barcelona.} The Poblenou and Sant Antoni superblocks cut interior traffic sharply. Sant Antoni saw NO$_2$ fall 25\% (14.6\,\si{\micro\gram\per\cubic\metre}) and PM$_{10}$ 17\%, while Horta showed no significant change overall and Poblenou residents reported traffic moving to surrounding streets \citep{perez2025}. A health impact assessment of the full vision of 503 superblocks estimated about 667 premature deaths avoided each year \citep{mueller2020}. It assumes that much of the displaced traffic disappears. Counts support this only in part: on streets that lost car lanes, traffic fell by 14.8\% against the rest of the city, hardly changed on the streets next to them ($+$0.7\%), and fell by 4.1\% over the whole area of influence \citep{nellodeakin2022}. On the green axes that opened in the Eixample in 2023, the noise level averaged over the day fell by 3.1\,dB \citep{nellodeakin2026}.
 
 \paragraph{Ghent, Leuven and Vienna.} Ghent divided its centre into six sectors in 2017 that cars can only move between by the ring road \citep{ghent2017}. Leuven's 2016 circulation plan cut car traffic in the centre by 8\% and raised cycling by 32\%, while car traffic on the ring rose 9\% \citep{leuven2017}. A MATSim study of Vienna simulated 61 configurations with up to 46 superblocks and found that interior car trips fall roughly linearly with their number \citep{mueller2023}.
 
-\paragraph{London.} Across 46 low-traffic neighbourhoods, mean interior traffic fell from 1,780 to 930 vehicles a day against 1,745 expected from background trends, while boundary roads changed only marginally on average \citep{thomas2024}. Results vary widely between schemes.
+\paragraph{London.} Across 46 low-traffic neighbourhoods, mean interior traffic fell from 1,780 to 930 vehicles a day against 1,745 expected from background trends, while boundary roads changed only marginally on average \citep{thomas2024}. Results vary widely between schemes. Newer studies follow the drivers. Phone traces from seven schemes in north-east London show about half the traffic inside, no significant change on the boundary roads, 21\% fewer car trips out of the area by residents, and trips about 14\% longer for drivers who used to pass through \citep{zhang2026}. Journey times on the boundary roads of five schemes rose by 8.6\% in the first year (95\% interval 2.6 to 15.0\%) and were typically back at their old level from the second \citep{furlong2026times}.
+
+\paragraph{Safety.} The best evidence on injuries is also from London. Across 113 schemes, injuries on the streets inside fell by 35\% (95\% interval 29 to 40\%) and deaths and serious injuries by 37\% (24 to 48\%), with no change on the boundary roads ($-$2\%, $-$5 to $+$2\%) \citep{furlong2025}. Where a scheme was removed, the gain went with it.
 
 \paragraph{Disappearing traffic.} A review of about 100 road-space reductions found that traffic on the treated roads fell 41\% on average, and that less than half of it reappeared nearby \citep{cairns2002}.
 
-\paragraph{Computed design.} \citet{eggimann2022} identified candidate superblocks in many cities from street-network geometry. The superblockify package partitions whole cities into superblocks under a rule of no through traffic, and its authors applied it to 180 cities \citep{superblockify}. It draws the areas but does not place filters. A/B Street's neighbourhood tool shows the shortcuts through an area and lets a user place filters by hand \citep{abstreet}. \citet{nguyen2024} selected 49 superblocks in Bologna by a multi-criteria screening and tested them in a microscopic simulation validated against 592 detectors. \citet{clough2025} studied the optimal location of traffic filters with an equilibrium model. Our contribution lies between these: we choose the filters for a whole city, test every pair of main-road junctions for a remaining shortcut, check every resident's access, and compare the output with schemes that were built.
+\paragraph{Computed design.} \citet{eggimann2022} identified candidate superblocks in many cities from street-network geometry. The superblockify package partitions whole cities into superblocks under a rule of no through traffic, and its authors applied it to 180 cities \citep{superblockify}. It draws the areas but does not place filters. A/B Street's neighbourhood tool shows the shortcuts through an area and lets a user place filters by hand \citep{abstreet}. \citet{nguyen2024} selected 49 superblocks in Bologna by a multi-criteria screening and tested them in a microscopic simulation validated against 592 detectors. \citet{clough2025} studied the optimal location of traffic filters with an equilibrium model. \citet{fonseca2026} find likely rat runs in Bogotá by comparing routes at free-flow speed with routes at observed peak speeds. Our contribution lies between these: we choose the filters for a whole city, prove how close their number is to the smallest possible, test every pair of main-road junctions for a remaining shortcut, check every resident's access, and compare the output with schemes that were built.
 
 \paragraph{Budapest.} The city has no citywide superblock programme, but two of its districts have closed streets to through traffic. District VIII calmed the Magdolna quarter in October 2023 with three diverters on Magdolna utca and published counts from before and after \citep{magdolna2023}. District VII set up camera-checked permit points in its inner quarter in January 2023 \citep{erzsebetvaros2022} and added a pedestrian zone around Dob utca in June 2025 \citep{telexsip}. Section~\ref{sec:districts} uses both.
 
@@ -76,8 +78,8 @@ Every input is open and needs no account (Table~\ref{tab:data}), so the study ca
 Layer & Source & Use \\
 \midrule
 Streets: 24,596 junctions & OpenStreetMap via OSMnx \citep{boeing2017}, 31 August 2026 & Areas, shortcuts, filters, road capacity \\
-Turn bans & OSM relations via Overture Maps, release 2026-11-18 & Which turns are legal \\
-Bus, trolleybus and tram routes & BKK timetable feed (GTFS) & Where a filter must be a bus gate \\
+Turn bans & OSM relations via Overture Maps, release 2026-12-16 & Which turns are legal \\
+Bus, trolleybus and tram routes & BKK timetable feed (GTFS) & Where a filter must be a bus gate; how much each main road slows down at the peak \\
 Residents & Meta High Resolution Settlement Layer, 30\,m & Trip origins, people per area \\
 Jobs (estimated) & Overture places and buildings & Trip destinations \\
 Bridge traffic, 2024 & BKK, average workday \citep{bkkbridges} & Fitting the traffic model \\
@@ -96,31 +98,52 @@ BKK's strategic model (EFM~3.0) and the capital's several hundred road counters 
 \section{Method}\label{sec:method}
 
 \subsection{Neighbourhoods}
-Main roads are all streets that OpenStreetMap classes as motorway, trunk, primary, secondary or tertiary. The areas they enclose are the neighbourhoods. We keep each one whole. An earlier version of the tool cut these areas into cells of 6 to 20\,ha and filtered the streets along every cut, which needed almost three times as many closures (Section~\ref{sec:plan}).
+Main roads are all streets that OpenStreetMap classes as motorway, trunk, primary, secondary or tertiary. The areas they enclose are the neighbourhoods. We keep each one whole. An earlier version of the tool cut these areas into cells of 6 to 20\,ha and filtered the streets along every cut, which needed more than three times as many closures (Section~\ref{sec:plan}).
 
 \subsection{What counts as a shortcut}
-A shortcut is a residential route between two main-road junctions that is at least 10 seconds faster than the fastest route on main roads. Residential streets are timed at their speed limit, without checking turn bans. Main roads are timed at theirs, with legal turns only, and then slowed by a factor of 1.5 for queues and signals, because drivers cut through at the peak. A residential link shorter than 40\,m between two main-road junctions, such as the crossing between the two carriageways of a boulevard, counts as part of the junction.
+A shortcut is a residential route between two main-road junctions that is at least 10 seconds faster than the fastest route on main roads in the morning peak. The time of a route has three parts.
+\begin{itemize}
+  \item \emph{Driving} at the speed limit.
+  \item \emph{Junctions.} Speed limits alone make trips look about a fifth too fast, and most of that error disappears when turns and traffic controls are counted \citep{boeing2026}. Each movement through a junction therefore costs a typical delay: 12 to 25 seconds at traffic lights, 6 to 12 when giving way, and 3 for a left turn off a priority road. Turn bans hold on every street.
+  \item \emph{Queues}, on main roads only. BKK's timetable gives buses more minutes where traffic holds them up. We take the running time scheduled between 6:45 and 8:45 less the time scheduled late in the evening, on buses and trolleybuses, as the queue on each main road and direction. Timetables are written in whole minutes and often interpolated between stops \citep{kalika2026}, so we compare them over 3\,km around each point, never stop to stop. Main roads without a bus get the average.
+\end{itemize}
+A residential link shorter than 40\,m between two main-road junctions, such as the crossing between the two carriageways of a boulevard, counts as part of the junction.
 
 Every pair of main-road junctions is tested, wherever the two lie and whichever areas the route crosses. A driver is assumed to obey ``destination only'' signs. We count separately how many further shortcuts would open if drivers ignored them.
 
 \subsection{Choosing the closures}
-The solver closes one street at a time. Each time it takes the street used by the most remaining shortcuts, divided by the cost of closing it. A street with a bus, trolleybus or tram route costs 16 times as much as another, so the solver prefers to close elsewhere. After each closure it searches again from every junction whose shortcut was cut, because drivers will take the next best route.
+A set of closures works if every shortcut meets one of them and every resident keeps a way in and out. We look for the cheapest set that works. A street with a bus, trolleybus or tram route costs 16 times as much to close as another, so the solver prefers to close elsewhere. A gate that lets residents through costs 16 more than a closure on the same street.
 
-A closure that would leave a resident without a way to the main roads is set aside. When only such streets are left, the solver puts a gate there that residents, visitors and deliveries may pass. At the end it reopens every closure that later ones have made unnecessary. The method is a greedy heuristic: it guarantees that no shortcut is left, not that the number of closures is the smallest possible.
+If all shortcuts were known, this would be a minimum hitting set, which an integer programme can solve. They are not, because closing one route makes drivers take the next best. We use the implicit hitting set method \citep{moreno2013}. With $x_e$ for a closure on street $e$ and $g_e$ for a resident gate, it solves
+\begin{equation}
+\begin{gathered}
+  \min \sum_e \left(c_e x_e + (c_e+16)\, g_e\right)
+  \quad\text{subject to}\\
+  \sum_{e\in P}(x_e+g_e)\ge 1 \;\;\forall P\in\mathcal{P},
+  \qquad
+  \sum_{e\in F} x_e \le |F|-1 \;\;\forall F\in\mathcal{F},
+\end{gathered}
+\end{equation}
+where $\mathcal{P}$ holds the shortcuts found so far and $\mathcal{F}$ the sets of closures found to cut somebody off. It then searches the closed network, adds the shortcuts and cut-offs it missed, and solves again. Rules that nobody has found yet can only make a plan dearer, so each solution is a lower bound for every plan that works. The first solution that needs no new rule is therefore the cheapest plan there is.
+
+The problem splits into independent blocks of connected residential streets, which are small enough to solve one by one. Where a block does not finish within a fixed number of rounds, the solver keeps the best working plan it has met and reports the gap to the lower bound. An earlier version of the tool closed the busiest street first and repeated, without knowing how far from the best plan it ended.
 
 Each closure then gets a type. A street with public transport gets a camera-controlled bus gate. A street that is someone's only way in gets a camera-controlled resident gate. All others get bollards that emergency services can open.
 
 \subsection{Checks}
 \begin{enumerate}
-  \item \textbf{Shortcuts.} A second search, written separately from the solver and ignoring turn bans, looks again from every main-road junction on the planned network.
-  \item \textbf{Access.} Every junction that a resident can reach by car today must stay reachable, both in and out, when all closures are in place.
+  \item \textbf{Shortcuts.} A second search, written separately from the solver, looks again from every main-road junction on the planned network. We repeat it with drivers who ignore the turn bans on residential streets. Both searches time the two ends of a route on today's streets, so that a closure next to a junction cannot make the main road look slower.
+  \item \textbf{Access.} Every junction that a resident can reach by car today must stay reachable, both in and out, when all closures are in place. Where a street needs a permit today, such as in the pedestrian zones of the inner city, it does not count as a way in for anyone who can do without it.
 \end{enumerate}
 
 \subsection{Traffic model}\label{sec:model}
-The model estimates one morning peak hour of car traffic. The city is divided into 771 zones of about 800\,m. Trips run from residents to jobs by a gravity model, and also enter and leave the city at the 13 places where main roads cross the boundary. Trips are assigned by a bi-conjugate Frank--Wolfe algorithm \citep{frank1956} until switching routes would save drivers less than 0.5\% of the total travel time. The time on a street of free-flow time $t_0$ and capacity $c$ grows with its traffic $v$ by the BPR formula \citep{bpr1964}
+The model estimates one morning peak hour of car traffic. The city is divided into 758 zones of about 800\,m. Trips run from residents to jobs by a gravity model, and also enter and leave the city at the 19 places where main roads cross the boundary. Each of these places gets as many of the outside trips as the main roads behind it can carry into the city. Trips are assigned by a bi-conjugate Frank--Wolfe algorithm \citep{frank1956} until switching routes would save drivers less than 0.5\% of the total travel time. The time on a street of free-flow time $t_0$ and capacity $c$ grows with its traffic $v$ by the BPR formula \citep{bpr1964}
 \begin{equation}
-  t(v) = t_0\left[1 + \alpha\left(\frac{v}{c}\right)^{4}\right].
+  t(v) = t_0\left[1 + \alpha\left(\frac{v}{c}\right)^{2}\right].
 \end{equation}
+The exponent of 2 is the one that Transport for London fitted to its own counts \citep{casey2020}. The usual value of 4 describes freeways, which flow freely until they are nearly full. Streets that end at traffic lights lose capacity to the red phase. Crossing streets share the green in proportion to the traffic each carries per lane \citep{webster1958}, and 1,900 cars an hour leave each lane while it lasts \citep{fhwa}.
+
+Drivers do not all know the fastest route or agree on it, so a model that sends everyone along it leaves most side streets empty. We let the drivers of each group of 16 neighbouring zones misjudge every street by a random error, whose variance grows with the time the street takes \citep{nielsen1997}. A 10-minute route is misjudged by about 13\%. The errors are drawn once and stay the same with and without the plan, so the model still has a single equilibrium and the two can be compared.
 
 Three quantities are fitted to published figures:
 \begin{itemize}
@@ -136,7 +159,7 @@ With the plan in place, demand falls as trips get slower, with an elasticity of 
 
 \subsection{The plan for Budapest}\label{sec:plan}
 
-Closing every worthwhile shortcut in Budapest takes 2,578 closures (Table~\ref{tab:plan}). The work is unevenly spread (Figure~\ref{fig:city}): 208 of the 565 areas need nothing, 133 need one to three closures, and one area of 209\,ha needs 51.
+Closing every worthwhile shortcut in Budapest takes 2,277 closures (Table~\ref{tab:plan}). The work is unevenly spread (Figure~\ref{fig:city}): 203 of the 565 areas need nothing, 127 need one to three closures, and one area of 209\,ha needs 28.
 
 \begin{table}[ht]
 \centering\small
@@ -146,19 +169,20 @@ Closing every worthwhile shortcut in Budapest takes 2,578 closures (Table~\ref{t
 Result & Value \\
 \midrule
 Neighbourhoods between main roads & 565 \\
-\quad already free of shortcuts & 208 \\
-\quad needing closures & 357 \\
-Median size of those needing closures & 50\,ha \\
-Shortcuts today & 26,382 \\
-Closures & 2,578 \\
-\quad bollards & 2,324 \\
-\quad bus gates & 191 \\
-\quad resident gates & 63 \\
-Closures per area that needs any: median, maximum & 5, 51 \\
+\quad already free of shortcuts & 203 \\
+\quad needing closures & 362 \\
+Median size of those needing closures & 51\,ha \\
+Shortcuts today & 27,444 \\
+Closures & 2,277 \\
+\quad bollards & 2,052 \\
+\quad bus gates & 194 \\
+\quad resident gates & 31 \\
+Closures per area that needs any: median, maximum & 5, 28 \\
+Blocks of streets with closures, of which proven cheapest & 608, 601 \\
 Junctions that residents can no longer reach by car & 0 of 24,327 \\
-Junctions reachable only through a gate & 344 \\
+Junctions reachable only through a gate & 245 \\
 Residents in the areas & 1.83 million \\
-Cost of trial versions, permanent versions & \texteuro16.0M, \texteuro28.8M \\
+Cost of trial versions, permanent versions & \texteuro14.1M, \texteuro25.4M \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -169,13 +193,35 @@ Cost of trial versions, permanent versions & \texteuro16.0M, \texteuro28.8M \\
 \caption{The 565 areas between Budapest's main roads, by the number of closures needed to remove every shortcut. White patches have no residential streets. Map data \textcopyright{} OpenStreetMap contributors.}\label{fig:city}
 \end{figure}
 
-\paragraph{How complete it is.} The solver ends with no shortcut left. The separate search, which tests 18,653 pairs of main-road junctions, finds none either. Another 1,036 shortcuts would open if drivers ignored the ``destination only'' signs that stand today. Those streets need enforcement, not a new design.
+\paragraph{How complete it is.} The solver ends with no shortcut left. The separate search, which tests 18,547 pairs of main-road junctions, finds none either. Another 1,258 shortcuts would open if drivers ignored the ``destination only'' signs that stand today. If they ignored the turn bans on residential streets, shortcuts would open between 43 pairs. Those places need enforcement, not a new design. No junction loses its way in or out for residents, and none of the 24,179 that can be reached without a permit today comes to need one.
 
-\paragraph{Compared with small cells.} The earlier version of the tool divided the same city into 2,293 cells of 6 to 20\,ha and needed 7,434 closures, most of them on streets where a cell border had been drawn. It also left shortcuts open: the same second search finds 435 pairs. Whole neighbourhoods need about a third as many closures and leave no gap. They are also areas that a resident would recognise.
+\paragraph{How close to the best.} In 601 of the 608 blocks of streets that need closures, the solver proves that no cheaper plan exists. Over the whole city the plan costs at most 1.7\% more than the lowest cost possible under these rules, counted in the solver's own weights.
 
-\paragraph{Sensitivity.} The number of closures depends on how slow the main roads are assumed to be. In a test that did not avoid bus streets, the solver needed 1,678 closures with main roads at free-flow speed, 2,355 at the default factor of 1.5 and 2,940 at a factor of 2. A slower main road makes more residential routes worth taking. The factor should be replaced by measured peak speeds where they exist.
+\paragraph{Compared with small cells.} The earlier version of the tool divided the same city into 2,293 cells of 6 to 20\,ha and needed 7,434 closures, most of them on streets where a cell border had been drawn. It also left shortcuts open between 435 pairs of main-road junctions. Whole neighbourhoods need less than a third as many closures and leave no gap. They are also areas that a resident would recognise.
 
-\paragraph{Cost.} The costs use indicative unit prices for central Europe, such as \texteuro2,500 for a removable bollard set and \texteuro40,000 for a camera gate. They cover the closures only, not new paving, trees or public consultation. The ten areas that the tool ranks best for a pilot would cost about \texteuro770,000 as trials.
+\paragraph{Sensitivity.} Table~\ref{tab:sensitivity} separates the choices behind the plan. Choosing the closures exactly saves about 500 of them, a fifth. Counting junction delays adds about 240, because traffic lights slow the main roads more than the side streets. The number also depends on how long the main-road queues are: if they were half or one and a half times as long as the timetable says, the city would need 10\% fewer or 8\% more closures.
+
+\begin{table}[ht]
+\centering\small
+\caption{Shortcuts today and closures needed under other rules. The exact runs used 6 search rounds instead of 40, so the plan's own rules give 2,275 closures here and 2,277 at a slightly lower cost in Table~\ref{tab:plan}.}\label{tab:sensitivity}
+\begin{tabular}{@{}llrr@{}}
+\toprule
+Closures chosen & Main-road queues & Shortcuts & Closures \\
+\midrule
+Busiest street first & factor 1.5, no junction delays & 26,382 & 2,578 \\
+Exactly & factor 1.5, no junction delays & 26,318 & 2,071 \\
+Exactly & factor 1.5 & 29,081 & 2,309 \\
+Exactly & \textbf{timetable (the plan)} & 27,444 & 2,275 \\
+\midrule
+Exactly & none & 17,289 & 1,859 \\
+Exactly & timetable, halved & 22,211 & 2,058 \\
+Exactly & timetable, one and a half times & 31,887 & 2,461 \\
+Exactly & factor 2 & 38,507 & 2,603 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Cost.} The costs use indicative unit prices for central Europe, such as \texteuro2,500 for a removable bollard set and \texteuro40,000 for a camera gate. They cover the closures only, not new paving, trees or public consultation. The ten areas that the tool ranks best for a pilot would cost about \texteuro705,000 as trials.
 
 \subsection{Two schemes that districts have built}\label{sec:districts}
 
@@ -189,9 +235,9 @@ Both districts closed some of the through routes, and in both the traffic rose o
 
 \paragraph{Magdolna quarter, district VIII.} The district placed three diverters on Magdolna utca, at Koszorú, Dankó and Lujza utca, in October 2023. It then counted traffic (Table~\ref{tab:magdolna}). Karácsony Sándor utca was the one street that got busier: its peak grew from 4--5 to 7--8 hours a day, because it still works as a bypass of Fiumei út \citep{magdolna2023}.
 
-We rebuilt the street network as it was before the scheme and applied the same shortcut search. OpenStreetMap does not record all former one-way directions, so we tested three assumptions about them. The built scheme cuts the number of shortcuts through the quarter from between 87 and 117 to 58, with the largest falls on Dankó and Magdolna utca. The search does not reproduce the fall on Lujza utca. After the scheme, the shortcut that saves the most time runs along Karácsony Sándor utca.
+We rebuilt the street network as it was before the scheme and applied the same shortcut search. OpenStreetMap does not record all former one-way directions, so we tested three assumptions about them. The built scheme cuts the number of shortcuts through the quarter from between 58 and 71 to 39, with the largest falls on Dankó and Magdolna utca. The search does not reproduce the fall on Lujza utca. After the scheme, 11 shortcuts still use Karácsony Sándor utca.
 
-On the old network the tool closes the quarter with four or five filters. Under two of the three assumptions it places one on Karácsony Sándor utca itself, and under the third on Teleki László tér, where that street ends. On today's network, with the diverters in place, the city plan puts a bus gate on Karácsony Sándor utca.
+On the old network the tool closes the quarter with three to five filters. Under one of the three assumptions it places one on Karácsony Sándor utca itself, and under the other two on Teleki László tér, where that street ends. On today's network, with the diverters in place, the city plan puts a bus gate on Karácsony Sándor utca.
 
 \begin{table}[ht]
 \centering\small
@@ -202,23 +248,23 @@ On the old network the tool closes the quarter with four or five filters. Under 
 \cmidrule(lr){2-3}\cmidrule(l){4-5}
 Street & Before & After & Before & After \\
 \midrule
-Dankó utca & 5,000 & under 2,000 & 19--58 & 16 \\
-Lujza utca & 3,500 & under 2,000 & 16--17 & 18 \\
-Magdolna utca & 1,200 & 600 & 42--75 & 28 \\
-Karácsony Sándor utca & \multicolumn{2}{c}{longer peak, no count given} & 19--32 & 16 \\
+Dankó utca & 5,000 & under 2,000 & 19--32 & 16 \\
+Lujza utca & 3,500 & under 2,000 & 11--14 & 13 \\
+Magdolna utca & 1,200 & 600 & 32--43 & 23 \\
+Karácsony Sándor utca & \multicolumn{2}{c}{longer peak, no count given} & 14--17 & 11 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\paragraph{Belső-Erzsébetváros, district VII.} The inner quarter has permit points since 2023 and a pedestrian zone around Dob and Kazinczy utca since June 2025. Both are in OpenStreetMap, and the search still finds 55 shortcuts through the area. An environmental group counted 500 to 800 more cars a day on Síp utca after the pedestrian zone opened \citep{telexsip}. The city plan adds ten filters in the quarter, and one of them is on Síp utca.
+\paragraph{Belső-Erzsébetváros, district VII.} The inner quarter has permit points since 2023 and a pedestrian zone around Dob and Kazinczy utca since June 2025. Both are in OpenStreetMap, and the search still finds 52 shortcuts through the area. An environmental group counted 500 to 800 more cars a day on Síp utca after the pedestrian zone opened \citep{telexsip}. The city plan adds eleven closures in the quarter, and one of them is on Síp utca.
 
 \paragraph{What the comparison shows.} These are two cases, and we knew the outcome before we ran the tool. They do not prove that it predicts traffic. They show that the street which later took the traffic could be read from the map in advance, together with a filter to close it.
 
 \subsection{The traffic model against counts}\label{sec:fit}
 
-The citywide fit gives 108,600 car trips in the peak hour, 37\% of which start or end outside the city. The average trip is 9.6\,km long and takes 30~minutes, or 19\,km/h. TomTom measured 18\,km/h in the morning peak.
+The citywide fit gives 106,100 car trips in the peak hour, 38\% of which start or end outside the city. The average trip is 9.5\,km long and takes 28~minutes, or 21\,km/h. TomTom measured 18\,km/h in the morning peak. The fitted $\alpha$ is 5.1, where Transport for London found 1.0. So streets in the model slow down more than their modelled traffic explains, perhaps because it leaves out lorries, buses, parking and the busiest minutes within the hour.
 
-Table~\ref{tab:bridges} shows the bridges. With only the total fitted, five of the six are within 24\% of the count. Szabadság híd gets five times its real traffic, because the model does not know what makes drivers avoid it. A constant delay per bridge brings all six within 9\%. That is a fit, not a test: the counts were used to set the delays.
+Table~\ref{tab:bridges} shows the bridges. With only the total fitted, five of the six are within 22\% of the count. Szabadság híd gets almost four times its real traffic, because the model does not know what makes drivers avoid it. A constant delay per bridge brings all six within 10\%. That is a fit, not a test: the counts were used to set the delays. The nine minutes that Szabadság híd needs are no real queue. They stand for everything the model misses there.
 
 \begin{table}[ht]
 \centering\small
@@ -227,17 +273,19 @@ Table~\ref{tab:bridges} shows the bridges. With only the total fitted, five of t
 \toprule
 Bridge & Counted & Model, total fitted & Model, delays fitted & Fitted delay \\
 \midrule
-Árpád híd & 7,105 & 5,406 & 6,671 & 0\,s \\
-Margit híd & 3,599 & 4,377 & 3,569 & 290\,s \\
-Erzsébet híd & 4,925 & 4,010 & 5,258 & 144\,s \\
-Szabadság híd & 612 & 3,119 & 568 & 493\,s \\
-Petőfi híd & 4,352 & 4,355 & 4,742 & 211\,s \\
-Rákóczi híd & 5,936 & 5,263 & 5,722 & 154\,s \\
+Árpád híd & 7,105 & 5,732 & 6,513 & 0\,s \\
+Margit híd & 3,599 & 4,393 & 3,934 & 241\,s \\
+Erzsébet híd & 4,925 & 4,015 & 5,068 & 66\,s \\
+Szabadság híd & 612 & 2,377 & 574 & 555\,s \\
+Petőfi híd & 4,352 & 4,616 & 4,678 & 205\,s \\
+Rákóczi híd & 5,936 & 5,396 & 5,763 & 124\,s \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\paragraph{A test the model fails.} District XIII counted the traffic on the streets into Újlipótváros in October 2024 \citep{ujlipotvaros}. We did not use these counts for fitting. On 16 of those streets the model carries about half of the counted traffic in total (47\%), but it puts it on the wrong streets: street by street the correlation is only 0.29, and nine of them get almost none. It therefore cannot say how busy a particular residential street is, or how a scheme changes it. We use it only for citywide totals and main roads.
+\paragraph{Two tests on data the model was not fitted to.} The first is BKK's timetable. On the 1,249\,km of main road that it covers, buses are given 36 more seconds per kilometre at the peak than late in the evening, and cars in the model lose 31. So the amount of queueing is about right. Its place is not: over 1\,km around each street, the rank correlation between the two is only 0.27.
+
+The second is a set of counts from October 2024, when district XIII counted the traffic on the streets into Újlipótváros \citep{ujlipotvaros}. On 16 of those streets the model carries 72\% of the counted traffic in total. Street by street the correlation is 0.56, and the model misses by 159 cars an hour on average, where 287 were counted. We corrected the model several times after we had seen both tests, though we never tuned a value to them, so they flatter it a little. It still cannot say how busy a particular residential street is, or how a scheme changes it. We use it only for citywide totals and main roads.
 
 \subsection{What the traffic model says about the plan}\label{sec:impact}
 
@@ -250,27 +298,25 @@ Table~\ref{tab:impact} compares today with the plan if every closure in the city
 \toprule
  & Today & Same trips & Fewer trips \\
 \midrule
-Car trips & 108,600 & 108,600 & 104,600 \\
-Average trip time, minutes & 30.1 & 33.9 & 32.5 \\
-\quad change & & +13\% & +8\% \\
-Driving in the city, change & & +4\% & 0\% \\
-Driving on main roads, change & & +16\% & +12\% \\
-Driving on residential streets, change & & $-$47\% & $-$51\% \\
+Car trips & 106,100 & 106,100 & 101,900 \\
+Average trip time, minutes & 27.7 & 31.6 & 30.4 \\
+\quad change & & +14\% & +10\% \\
+Driving in the city, change & & +1\% & $-$3\% \\
+Driving on main roads, change & & +22\% & +17\% \\
+Driving on residential streets, change & & $-$43\% & $-$46\% \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-In the model, about half of today's driving on residential streets moves to the main roads, and the average peak trip gets 8 to 13\% longer. On 460 to 500\,km of main road, traffic rises by more than 10\%. The direction is what one would expect from closing every shortcut. The size is uncertain: the test in Section~\ref{sec:fit} suggests that the model puts too little traffic on residential streets today, so more might be displaced than it shows. Working against that, real schemes have lost more traffic altogether than an elasticity of $-0.5$ implies \citep{cairns2002}.
+In the model, almost half of today's driving on residential streets moves to the main roads, and the average peak trip gets 10 to 14\% longer. On 590 to 660\,km of main road, traffic rises by more than 10\%. The direction is what one would expect from closing every shortcut. The size is uncertain. The model puts too little traffic on the residential streets that we could check, so more might be displaced than it shows. Working against that, real schemes have lost more traffic altogether than an elasticity of $-0.5$ implies \citep{cairns2002}. In London, journey times on the boundary roads rose by 8.6\% in the first year and then fell back \citep{furlong2026times}, and traffic around Barcelona's converted streets fell by 4.1\% \citep{nellodeakin2022}, against the 3\% citywide in our right-hand column. Those schemes covered a few neighbourhoods, not a whole city.
 
-\paragraph{Air and noise.} We also estimated NO$_2$ and noise \citep{crtn1988} at people's homes. The NO$_2$ model is fitted to ten stations and misses a station it has not seen by 4.9\,\si{\micro\gram\per\cubic\metre} on average. The modelled citywide change is 0.4 to 1.0\,\si{\micro\gram\per\cubic\metre}, which is far smaller, so we draw no conclusion about air quality. Noise depends on the traffic of each single street, where the model is weakest, so we do not report it.
+\paragraph{Air and noise.} We also estimated NO$_2$ and noise with the European CNOSSOS method \citep{cnossos2021} at people's homes. The NO$_2$ model is fitted to ten stations and misses a station it has not seen by 5.3\,\si{\micro\gram\per\cubic\metre} on average. The modelled citywide change is 0.3 to 0.8\,\si{\micro\gram\per\cubic\metre}, which is far smaller, so we draw no conclusion about air quality. Noise depends on the traffic of each single street, where the model is weakest, so we do not report it.
 
 \section{Limitations}\label{sec:limits}
 
 \paragraph{The map.} The checks hold on the street network as OpenStreetMap records it. A missing alley, a wrong one-way tag or an unmapped barrier can create or hide a shortcut. We ignored turn bans at eight junctions where the data forbids every way on, which cannot be right. Every site needs a visit.
 
-\paragraph{Shortcut times.} The search uses speed limits and one delay factor for all main roads. A single slow junction can make a shortcut attractive that the search does not see, and a fast main road can make a closure unnecessary.
-
-\paragraph{Turn bans on residential streets.} The search does not apply them, so it closes a few routes that are already illegal. A test run that applied them everywhere needed 10 closures fewer out of 2,355, again without avoiding bus streets.
+\paragraph{Shortcut times.} The junction delays are typical values, not measured ones. A bus lane hides part of the queue that cars wait in, and fuller buses stand longer at stops, so the timetable errs both ways. Measured car speeds would be better, and BKK has them.
 
 \paragraph{Very large areas.} Eight areas are larger than 1,000\,ha, mostly forest, farmland and suburbs in the Buda hills and at the city's edge. They are single neighbourhoods only in the sense that no main road crosses them, and they need dividing by hand.
 
@@ -284,7 +330,7 @@ The city map is best used to pick a neighbourhood and prepare its first drawing.
 
 \paragraph{Who decides.} The 23 district councils manage most residential streets. The capital and its transport authority BKK manage the main roads and public transport. A neighbourhood scheme is therefore a district decision that needs BKK's agreement on bus gates and on the junctions around it.
 
-\paragraph{Law.} Filters, one-way streets, 30\,km/h zones and ``destination only'' signs are ordinary traffic orders. Entry bans are already among the offences for which the owner of a car can be fined from a camera image \citep{decree410}. In practice only cameras connected to the police system count \citep{telexg7}. This is our reading of the decree, not legal advice. Because only 254 of the 2,578 closures need a camera, most of the plan does not depend on this question.
+\paragraph{Law.} Filters, one-way streets, 30\,km/h zones and ``destination only'' signs are ordinary traffic orders. Entry bans are already among the offences for which the owner of a car can be fined from a camera image \citep{decree410}. In practice only cameras connected to the police system count \citep{telexg7}. This is our reading of the decree, not legal advice. Because only 225 of the 2,277 closures need a camera, most of the plan does not depend on this question.
 
 \paragraph{Sequence.} We suggest the following order:
 \begin{enumerate}
@@ -292,14 +338,14 @@ The city map is best used to pick a neighbourhood and prepare its first drawing.
   \item Count traffic for at least two weeks on the streets inside, on every street the tool lists as the next best shortcut, and on the main roads around.
   \item Install the filters as a trial with removable bollards and planters, and all in one step. The two built schemes show what a partial closure does.
   \item Count again after three months and after a year, publish the results, and agree in advance on the results that would lead to a change.
-  \item Use the counts to correct the delay factor and the traffic model before planning more areas.
+  \item Use the counts to correct the main-road delays and the traffic model before planning more areas.
 \end{enumerate}
 
 \section{Conclusion}
 
-Every worthwhile shortcut through Budapest's residential streets can be found and closed on the map, from open data and in under four minutes, without cutting off a resident. Working in whole neighbourhoods instead of small cells reduces the closures needed from 7,434 to 2,578. In both districts that have closed streets, the tool also closes the street that took the diverted traffic.
+Every worthwhile shortcut through Budapest's residential streets can be found and closed on the map, from open data and in about 15 minutes, without cutting off a resident. In nearly every block of streets the set of closures is proven to be the cheapest that works. Working in whole neighbourhoods instead of small cells, and choosing the closures exactly, reduces their number from 7,434 to 2,277. In both districts that have closed streets, the tool also closes the street that took the diverted traffic.
 
-The traffic model now reproduces the main flows over the Danube and says that closing everything at once would load the main roads, which is a reason to build in steps. It fails a test on residential streets, so it cannot replace counting. The next step is not a larger model but a small number of pilots with counts before and after, designed together with the districts.
+The traffic model now reproduces the main flows over the Danube and says that closing everything at once would load the main roads, which is a reason to build in steps. It is still too rough for single residential streets, so it cannot replace counting. The next step is not a larger model but a small number of pilots with counts before and after, designed together with the districts.
 
 \section*{Data and code availability}
 {\sloppy
@@ -307,7 +353,7 @@ Code and tests are at \url{https://github.com/tgergo1/Superblocker} (GPL-3.0). A
 
 \section*{Changes from the November 2026 version}
 
-The November version contained errors that this version corrects.
+The November version contained errors that this version corrects. Two choices of the method are also new: closures come from an integer programme instead of a rule that closed the busiest street first, and each main road has its own peak delay instead of a common factor of 1.5.
 \begin{itemize}
   \item It said that no main-road entry could reach another main road through residential streets. The check behind this ignored shortcuts between two entries on the same side of a cell. The plan left 435 shortcuts open.
   \item Its traffic model used zones of 2.6\,km, not 800\,m, ignored streets closed to cars and was not compared with counts. It put 120 cars an hour on Erzsébet híd, which carries 70,360 vehicles a day. All its figures for trip time, capacity, noise, NO$_2$, building only part of the plan and an entry charge are withdrawn.
@@ -342,6 +388,59 @@ S.~Cairns, S.~Atkins, and P.~Goodwin.
 A.~Thomas and R.~Aldred.
 \newblock Changes in motor traffic in {L}ondon's low traffic neighbourhoods and boundary roads.
 \newblock \emph{Case Studies on Transport Policy}, 15:101124, 2024.
+
+\bibitem[Zhang et~al.(2026)]{zhang2026}
+X.~Zhang, P.~Jones, A.~Emmonds, and T.~Cheng.
+\newblock Evaluating local-area transport interventions through mobile phone {GPS} data: a framework and case study of low traffic neighbourhoods.
+\newblock \emph{Transportation Research Part A}, 211:105047, 2026.
+
+\bibitem[Furlong et~al.(2026)]{furlong2026times}
+J.~Furlong, D.~Fevyer, N.~Berkoff, et~al.
+\newblock Low traffic neighbourhoods in {L}ondon: boundary road journey times and congestion.
+\newblock Preprint, SSRN 6795014, May 2026.
+
+\bibitem[Furlong et~al.(2025)]{furlong2025}
+J.~Furlong, D.~Fevyer, B.~Armstrong, P.~Edwards, R.~Aldred, and A.~Goodman.
+\newblock Low traffic neighbourhoods in {L}ondon reduce road traffic injuries: a controlled before-and-after analysis (2012--2024).
+\newblock \emph{Injury Prevention}, 2025.
+\newblock \url{https://doi.org/10.1136/ip-2024-045571}.
+
+\bibitem[Nello-Deakin(2022)]{nellodeakin2022}
+S.~Nello-Deakin.
+\newblock Exploring traffic evaporation: findings from tactical urbanism interventions in {B}arcelona.
+\newblock \emph{Case Studies on Transport Policy}, 10:2430--2442, 2022.
+
+\bibitem[Nello-Deakin and Delcl{\`o}s-Ali{\'o}(2026)]{nellodeakin2026}
+S.~Nello-Deakin and X.~Delcl{\`o}s-Ali{\'o}.
+\newblock Quieter except on weekend evenings: changes in street-level noise following pedestrianisation.
+\newblock \emph{Cities \& Health}, 2026.
+\newblock \url{https://doi.org/10.1080/23748834.2026.2616563}.
+
+\bibitem[Boeing and Zhou(2026)]{boeing2026}
+G.~Boeing and Y.~Zhou.
+\newblock Travel time prediction from sparse open data.
+\newblock \emph{International Journal of Geographical Information Science}, 2026.
+\newblock \url{https://doi.org/10.1080/13658816.2026.2628193}.
+
+\bibitem[Fonseca-Zamora et~al.(2026)]{fonseca2026}
+J.~P. Fonseca-Zamora, R.~Beecham, J.~Tate, and R.~Lovelace.
+\newblock Spotting rat-runs: a network-based method for identifying potential cut-through routes in {B}ogot{\'a}, {C}olombia.
+\newblock \emph{Computers, Environment and Urban Systems}, 129:102488, 2026.
+
+\bibitem[Kalika and Kalika(2026)]{kalika2026}
+S.~Kalika and S.~Kalika.
+\newblock Temporal resolution and interpolation of inter-stop travel times in {GTFS} bus schedules.
+\newblock \emph{Findings}, December 2026.
+\newblock \url{https://doi.org/10.32866/001c.175711}.
+
+\bibitem[Moreno-Centeno and Karp(2013)]{moreno2013}
+E.~Moreno-Centeno and R.~M. Karp.
+\newblock The implicit hitting set approach to solve combinatorial optimization problems with an application to multigenome alignment.
+\newblock \emph{Operations Research}, 61(2):453--468, 2013.
+
+\bibitem[EU(2021)]{cnossos2021}
+European Commission.
+\newblock Delegated Directive (EU) 2021/1226 on common noise assessment methods, 2021.
 
 \bibitem[P{\'e}rez et~al.(2025)]{perez2025}
 K.~P{\'e}rez, L.~Pal{\`e}ncia, M.~J. L{\'o}pez, et~al.
@@ -383,20 +482,36 @@ M.~Frank and P.~Wolfe.
 \newblock An algorithm for quadratic programming.
 \newblock \emph{Naval Research Logistics Quarterly}, 3:95--110, 1956.
 
+\bibitem[Nielsen(1997)]{nielsen1997}
+O.~A. Nielsen.
+\newblock On the distribution of the stochastic component in {SUE} traffic assignment models.
+\newblock In \emph{25th European Transport Forum, Seminar F}, 1997.
+
 \bibitem[BPR(1964)]{bpr1964}
 Bureau of Public Roads.
 \newblock \emph{Traffic Assignment Manual}.
 \newblock US Department of Commerce, 1964.
 
-\bibitem[DoT(1988)]{crtn1988}
-Department of Transport.
-\newblock \emph{Calculation of Road Traffic Noise}.
-\newblock HMSO, London, 1988.
+\bibitem[Casey et~al.(2020)]{casey2020}
+G. Casey, B. Zhao, K. Kumar, and K. Soga.
+\newblock Context-specific volume--delay curves by combining crowd-sourced traffic data with automated traffic counters: a case study for {L}ondon.
+\newblock \emph{Data-Centric Engineering}, 1:e18, 2020.
+\newblock \url{https://doi.org/10.1017/dce.2020.18}.
+
+\bibitem[Webster(1958)]{webster1958}
+F.~V. Webster.
+\newblock \emph{Traffic Signal Settings}.
+\newblock Road Research Technical Paper 39, HMSO, London, 1958.
+
+\bibitem[FHWA(2022)]{fhwa}
+Federal Highway Administration.
+\newblock \emph{Highway Performance Monitoring System Field Manual}, Appendix~N: Procedures for estimating highway capacity. Updated October 2022.
+\newblock \url{https://www.fhwa.dot.gov/ohim/hpmsmanl/appn5.cfm}.
 
 \bibitem[B{\"u}th et~al.(2024)]{superblockify}
 C.~M. B{\"u}th, A.~Vybornova, and M.~Szell.
 \newblock superblockify: a {P}ython package for automated generation, visualization, and analysis of potential superblocks in cities.
-\newblock \emph{arXiv}:2404.15062, 2024.
+\newblock \emph{Journal of Open Source Software}, 9(100):6798, 2024.
 
 \bibitem[Nguyen et~al.(2024)]{nguyen2024}
 N.~A. Nguyen, J.~Schweizer, F.~Rupi, S.~Palese, and L.~Posati.

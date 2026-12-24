@@ -46,6 +46,7 @@ from app.services.importers.open_data import (
     load_configured_turn_restrictions,
 )
 from app.services.importers.population import load_configured_population
+from app.services.importers.timetable_delay import load_configured_peak_delays
 from app.services.network.conflation import NetworkConflator
 from app.services.osm_service import (
     get_street_network,
@@ -545,6 +546,7 @@ def run_partition_sync(
     minor_road_boundaries="avoid",
     planning_mode="superblocks",
     shortcut_settings=None,
+    workers=1,
 ):
     """
     Run city partitioning synchronously in a thread.
@@ -646,6 +648,12 @@ def run_partition_sync(
             use_centrality_boundaries=planning_mode == "superblocks",
             design_method="shortcuts" if planning_mode == "neighbourhoods" else "sectors",
             shortcut_settings=shortcut_settings,
+            peak_delays=(
+                load_configured_peak_delays(graph)
+                if shortcut_settings is None or shortcut_settings.use_timetable_delays
+                else None
+            ),
+            workers=workers,
             enforce_constraints=enforce_constraints,
             traffic_evidence=traffic_evidence,
             access_targets=access_targets,

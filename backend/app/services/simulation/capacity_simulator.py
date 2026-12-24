@@ -42,7 +42,6 @@ from __future__ import annotations
 
 import logging
 import math
-import multiprocessing
 import time
 from collections import defaultdict
 from collections.abc import Callable, Iterable, Mapping
@@ -53,7 +52,12 @@ import networkx as nx
 import numpy as np
 import shapely
 from scipy.sparse import csr_matrix
-from scipy.sparse.csgraph import connected_components, dijkstra
+from scipy.sparse.csgraph import (
+    breadth_first_order,
+    connected_components,
+    dijkstra,
+    maximum_flow,
+)
 from scipy.spatial import cKDTree
 from shapely.geometry import LineString, Point, box, shape
 from shapely.geometry.base import BaseGeometry
@@ -81,6 +85,13 @@ from app.models.simulation import (
 from app.services.assignment.network_assignment import _edge_capacity_vph
 from app.services.importers.open_data import AirQualityStation
 from app.services.importers.population import PopulationGrid
+from app.services.network.car_access import car_lanes
+from app.services.network.junction_delay import (
+    ROAD_RANK,
+    JunctionDelays,
+    is_signalised,
+    street_bearings,
+)
 from app.services.network.turn_graph import (
     TurnGraphBuilder,
     _class_matches,
@@ -88,10 +99,13 @@ from app.services.network.turn_graph import (
     _travel_time_seconds,
     edge_allows_vehicle,
 )
+from app.services.parallel import spread
 
 logger = logging.getLogger(__name__)
 
 MAIN_ROAD_TYPES = {
+    "motorway",
+    "motorway_link",
     "trunk",
     "trunk_link",
     "primary",
@@ -103,21 +117,12 @@ MAIN_ROAD_TYPES = {
 }
 # Roads that carry traffic into and out of the area at its edge.
 GATEWAY_ROAD_TYPES = {"motorway", "trunk", "primary", "motorway_link", "trunk_link"}
-# Road rank for priority at unsignalised junctions: the lower rank gives way.
-ROAD_RANK = {
-    "motorway": 7,
-    "motorway_link": 6,
-    "trunk": 6,
-    "trunk_link": 5,
-    "primary": 5,
-    "primary_link": 4,
-    "secondary": 4,
-    "secondary_link": 3,
-    "tertiary": 3,
-    "tertiary_link": 2,
-    "unclassified": 1,
-    "residential": 1,
-}
+# Crossings this close together, such as the two carriageways of a motorway, are
+# one gateway.
+GATEWAY_GAP_M = 1_000.0
+# Traffic has entered the area once it is this far from the edge. A ring road
+# that runs along the edge has not brought it in.
+GATEWAY_DEPTH_M = 3_000.0
 # How much a metre of street generates trips: homes and shops line local and
 # main streets; motorways and their ramps have no frontage.
 ACTIVITY_WEIGHT = {
@@ -133,14 +138,18 @@ ACTIVITY_WEIGHT = {
     "tertiary_link": 0.0,
 }
 ORIGIN_BATCH = 48
+# Neighbouring origins whose drivers misjudge streets alike, and the seed of
+# those errors.
+MISJUDGING_BATCH = 16
+PERCEPTION_SEED = 2026
 # A count belongs to the nearest street of its name within this distance.
 COUNT_MATCH_M = 120.0
 # Counted streets may miss their counts by this much. The first step moves a
-# street's delay by this many seconds per e-fold of the miss. A new delay on one
-# street hardly shows in the citywide gap, so drivers always get this many steps
-# to react to it.
+# street's delay by this share of the average trip per e-fold of the miss, about
+# two minutes in a large city. A new delay on one street hardly shows in the
+# citywide gap, so drivers always get this many steps to react to it.
 COUNT_FIT_TOLERANCE = 0.1
-COUNT_DELAY_STEP_S = 120.0
+COUNT_DELAY_STEP_SHARE = 0.13
 COUNT_FIT_ITERATIONS = 12
 METRES_PER_DEGREE_LAT = 110_540.0
 METRES_PER_DEGREE_LON = 111_320.0
@@ -170,6 +179,11 @@ def _lanes(data: Mapping[str, Any]) -> float:
         return max(1.0, float(str(_first(data.get("lanes"), 1)).split(";")[0]))
     except (TypeError, ValueError):
         return 1.0
+
+
+# Street link flows, routing arc flows and misjudged seconds: what the search for
+# the equilibrium mixes.
+type _State = tuple[np.ndarray, np.ndarray, float]
 
 
 @dataclass
@@ -225,10 +239,16 @@ class _Assignment:
     blocked: float
     gap: float
     iterations: int
+    # Seconds that drivers misjudge their routes by, summed over all of them.
+    misjudged: float = 0.0
     # Zone-to-zone travel minutes on the final routes (penalties excluded).
     skims: np.ndarray | None = None
     # Zone-to-zone count of charged entries into the cordon on those routes.
     crossings: np.ndarray | None = None
+
+    @property
+    def state(self) -> _State:
+        return self.flows, self.arc_flows, self.misjudged
 
 
 @dataclass
@@ -240,10 +260,12 @@ class _CountedStreet:
     counted_vph: float
     before_fit_vph: float | None = None
     delay_s: float = 0.0
-    # The search for the delay: how far to move it, the last delay tried with
-    # the log of modelled over counted traffic it gave, and the delays known to
-    # leave too much and too little traffic.
-    step_s: float = COUNT_DELAY_STEP_S
+    # The search for the delay: the first step and the present one, in seconds
+    # per e-fold, the last delay tried with the log of modelled over counted
+    # traffic it gave, and the delays known to leave too much and too little
+    # traffic.
+    first_step_s: float = 120.0
+    step_s: float = 120.0
     last_delay_s: float = 0.0
     last_level: float = 0.0
     too_short_s: float | None = None
@@ -253,9 +275,10 @@ class _CountedStreet:
         """The delay to try next, given the log of modelled over counted traffic."""
         delay = self.delay_s
         moved, gained = delay - self.last_delay_s, self.last_level - level
-        if self.last_level and abs(moved) > 5.0 and gained * moved > 0:
+        first = self.first_step_s
+        if self.last_level and abs(moved) > 0.04 * first and gained * moved > 0:
             # Seconds per e-fold of traffic, from the last round's response.
-            self.step_s = min(max(moved / gained, 30.0), 600.0)
+            self.step_s = min(max(moved / gained, 0.25 * first), 5.0 * first)
         self.last_delay_s, self.last_level = delay, level
         if abs(math.expm1(level)) <= COUNT_FIT_TOLERANCE:
             return delay  # Chasing the last few percent would only push the others away.
@@ -267,10 +290,15 @@ class _CountedStreet:
             self.too_long_s = delay
             if self.too_short_s is not None and self.too_short_s >= delay:
                 self.too_short_s = None
-        following = delay + min(max(self.step_s * level, -180.0), 180.0)
+        following = delay + min(max(self.step_s * level, -1.5 * first), 1.5 * first)
         low, high = self.too_short_s, self.too_long_s
-        if low is not None and high is not None and not low < following < high:
-            return (low + high) / 2.0
+        if low is not None and high is not None:
+            if high - low < 0.01 * first:
+                # Nothing is left between them, yet the count does not fit: they
+                # were found before the other streets and the trips changed.
+                self.too_short_s = self.too_long_s = None
+            elif not low < following < high:
+                return (low + high) / 2.0
         return following
 
     def forget_levels(self) -> None:
@@ -382,7 +410,7 @@ class CapacitySimulator:
         done = 0
         for name, plan in (("without_superblocks", False), ("with_superblocks", True)):
             results: list[SimulationLevelResult] = []
-            warm: tuple[np.ndarray, np.ndarray] | None = None
+            warm: _State | None = None
             previous_level = None
             for level in levels:
                 self._report(
@@ -390,7 +418,7 @@ class CapacitySimulator:
                     0.1 + 0.85 * done / total_runs,
                 )
                 start = (
-                    (warm[0] * (level / previous_level), warm[1] * (level / previous_level))
+                    tuple(part * (level / previous_level) for part in warm)
                     if warm is not None and previous_level
                     else None
                 )
@@ -406,7 +434,7 @@ class CapacitySimulator:
                 )
                 if math.isclose(level, 1.0):
                     detail[name] = assignment
-                warm, previous_level = (assignment.flows, assignment.arc_flows), level
+                warm, previous_level = assignment.state, level
                 done += 1
             capacity = self._capacity_multiplier(results)
             enabled = links.enabled_plan if plan else links.enabled_base
@@ -625,8 +653,7 @@ class CapacitySimulator:
 
         zones, connectors, gateways = self._zones(street_nodes, lon, lat, links, movements)
         if settings.turn_model:
-            at_lights = np.isin(links.head, np.fromiter(signals, dtype=np.int64))
-            links.capacity[at_lights] *= settings.signal_green_share
+            self._limit_at_lights(links, signals)
         zone_count = int(zones.max()) + 1
         link_count = links.tail.size
         sources = link_count + np.arange(zone_count)
@@ -705,34 +732,15 @@ class CapacitySimulator:
         lon: np.ndarray,
         lat: np.ndarray,
     ) -> tuple[np.ndarray, np.ndarray]:
-        """Compass bearing at the start and at the end of each link, in degrees."""
-        cos_lat = math.cos(math.radians(float(lat.mean())))
-
-        def bearing(x0, y0, x1, y1):
-            return (math.degrees(math.atan2((x1 - x0) * cos_lat, y1 - y0)) + 360.0) % 360.0
-
+        """Compass bearing of each link where it leaves and where it arrives."""
         start = np.zeros(tail.size)
         end = np.zeros(tail.size)
         for position, data in enumerate(data_list):
-            geometry = data.get("geometry")
-            ax, ay = float(lon[tail[position]]), float(lat[tail[position]])
-            bx, by = float(lon[head[position]]), float(lat[head[position]])
-            coords = (
-                list(geometry.coords)
-                if geometry is not None and hasattr(geometry, "coords")
-                else []
+            start[position], end[position] = street_bearings(
+                data,
+                (float(lon[tail[position]]), float(lat[tail[position]])),
+                (float(lon[head[position]]), float(lat[head[position]])),
             )
-            if len(coords) >= 2:
-                # Shapes may run either way; orient them from tail to head.
-                first, _last = coords[0], coords[-1]
-                if (first[0] - bx) ** 2 + (first[1] - by) ** 2 < (first[0] - ax) ** 2 + (
-                    first[1] - ay
-                ) ** 2:
-                    coords = coords[::-1]
-                start[position] = bearing(*coords[0], *coords[1])
-                end[position] = bearing(*coords[-2], *coords[-1])
-            else:
-                start[position] = end[position] = bearing(ax, ay, bx, by)
         return start, end
 
     def _movements(
@@ -757,6 +765,14 @@ class CapacitySimulator:
             rules[(rule.from_osm_id, int(rule.via_node_id))].append(rule)
         node_ids = [int(node) for node, data in self.graph.nodes(data=True) if "x" in data]
         signals = self._signalised(links, node_ids, in_links, out_links)
+        delays = JunctionDelays(
+            signal_straight_s=settings.signal_delay_straight_s,
+            signal_right_s=settings.signal_delay_right_s,
+            signal_left_s=settings.signal_delay_left_s,
+            give_way_s=settings.give_way_delay_s,
+            give_way_left_extra_s=settings.give_way_left_extra_s,
+            priority_left_s=settings.priority_left_delay_s,
+        )
 
         from_list: list[int] = []
         to_list: list[int] = []
@@ -797,8 +813,13 @@ class CapacitySimulator:
                     elif dead_end:
                         delay = settings.dead_end_u_turn_s
                     else:
-                        delay = self._turn_delay(
-                            links, a, b, signalised, top_rank, len(incoming) + len(outgoing)
+                        delay = delays.seconds(
+                            float(links.end_bearing[a]),
+                            float(links.start_bearing[b]),
+                            rank_in=int(links.rank[a]),
+                            top_rank=top_rank,
+                            signalised=signalised,
+                            legs=len(incoming) + len(outgoing),
                         )
                     from_list.append(a)
                     to_list.append(b)
@@ -820,57 +841,52 @@ class CapacitySimulator:
         in_links: Mapping[int, list[int]],
         out_links: Mapping[int, list[int]],
     ) -> set[int]:
-        """Junctions run by traffic lights.
-
-        OSM tags lights on the junction node or, often, on the stop lines just
-        before it, which the simplified graph drops. So a junction also counts
-        as signalised where a secondary or bigger road crosses another named
-        tertiary or bigger road, as in most European cities.
-        """
+        """Junctions run by traffic lights."""
         signals: set[int] = set()
         for position, node in enumerate(node_ids):
-            if "traffic_signals" in str(self.graph.nodes[node].get("highway", "")):
-                signals.add(position)
-                continue
             legs = in_links.get(position, []) + out_links.get(position, [])
             ends = {int(links.tail[leg]) for leg in legs} | {int(links.head[leg]) for leg in legs}
-            if len(ends) < 4:
-                continue  # fewer than three neighbouring junctions: not a crossing
-            streets: dict[str, int] = {}
-            for link in legs:
-                rank = int(links.rank[link])
-                if rank < 3:
-                    continue
-                data = links.data[link]
-                key = str(_first(data.get("name")) or _osm_id(data))
-                streets[key] = max(streets.get(key, 0), rank)
-            ranks = sorted(streets.values(), reverse=True)
-            if len(ranks) >= 2 and ranks[0] >= 4 and ranks[1] >= 3:
+            streets = [
+                (
+                    str(_first(links.data[leg].get("name")) or _osm_id(links.data[leg])),
+                    int(links.rank[leg]),
+                )
+                for leg in legs
+            ]
+            if is_signalised(self.graph.nodes[node].get("highway"), len(ends) - 1, streets):
                 signals.add(position)
         return signals
 
-    def _turn_delay(
-        self, links: _Links, a: int, b: int, signalised: bool, top_rank: int, legs: int
-    ) -> float:
+    def _limit_at_lights(self, links: _Links, signals: set[int]) -> None:
+        """Cut the capacity of streets that end at traffic lights to their green time.
+
+        Lights are set so that every phase clears its own traffic, so a street
+        and the busiest street it crosses share the green in proportion to the
+        traffic that each carries per lane (Webster 1958), read here from their
+        road classes. Where cars cross no other street, only pedestrians stop
+        them. A queue leaves at the saturation flow, and no street passes more
+        than it can carry between junctions.
+        """
         settings = self.settings
-        turn = (float(links.start_bearing[b]) - float(links.end_bearing[a]) + 540.0) % 360.0 - 180.0
-        # Driving on the right: a turn to the left crosses oncoming traffic.
-        kind = "straight" if abs(turn) < 35 else ("right" if turn > 0 else "left")
-        if legs <= 2:
-            return 0.0  # a bend or a change of way, not a junction
-        if signalised:
-            return {
-                "straight": settings.signal_delay_straight_s,
-                "right": settings.signal_delay_right_s,
-                "left": settings.signal_delay_left_s,
-            }[kind]
-        rank_a = int(links.rank[a])
-        if rank_a < top_rank:
-            # From the minor road: give way to the main road's traffic.
-            return settings.give_way_delay_s + (
-                settings.give_way_left_extra_s if kind == "left" else 0.0
-            )
-        return settings.priority_left_delay_s if kind == "left" else 0.0
+        per_lane = np.array([_edge_capacity_vph(data) / car_lanes(data) for data in links.data])
+        lanes = links.capacity / per_lane
+        incoming: dict[int, list[int]] = defaultdict(list)
+        for link in np.nonzero(links.enabled_base | links.enabled_plan)[0].tolist():
+            if int(links.head[link]) in signals:
+                incoming[int(links.head[link])].append(link)
+        for approaches in incoming.values():
+            bearings = links.end_bearing[approaches]
+            for own, bearing in zip(approaches, bearings, strict=True):
+                angle = np.abs(bearings - bearing) % 180.0
+                crossing = per_lane[approaches][(angle > 45.0) & (angle < 135.0)]
+                share = (
+                    per_lane[own] / (per_lane[own] + crossing.max())
+                    if crossing.size
+                    else 1.0 - settings.signal_pedestrian_share
+                )
+                passes = lanes[own] * settings.signal_saturation_flow_vph
+                passes *= settings.signal_used_share * share
+                links.capacity[own] = min(links.capacity[own], passes)
 
     def _zones(
         self,
@@ -1002,7 +1018,11 @@ class CapacitySimulator:
             )
         else:
             area = box(x[in_core].min(), y[in_core].min(), x[in_core].max(), y[in_core].max())
-        gateways = self._gateways(links, x, y, in_core, area.buffer(-settings.gateway_band_m))
+        inner = area.buffer(-settings.gateway_band_m)
+        both = links.enabled_base & links.enabled_plan
+        leads_in = _reached(in_core, links.head[both], links.tail[both])
+        led_to = _reached(in_core, links.tail[both], links.head[both])
+        gateways = self._gateways(links, x, y, leads_in, led_to, inner)
         share = settings.external_trip_share if gateways else 0.0
         self._external_share = share
         capacity = np.array([weight for _nodes, weight in gateways])
@@ -1062,30 +1082,54 @@ class CapacitySimulator:
 
     @staticmethod
     def _gateways(
-        links: _Links, x: np.ndarray, y: np.ndarray, in_core: np.ndarray, inner: BaseGeometry
+        links: _Links,
+        x: np.ndarray,
+        y: np.ndarray,
+        leads_in: np.ndarray,
+        led_to: np.ndarray,
+        inner: BaseGeometry,
     ) -> list[tuple[list[int], float]]:
         """Where main roads leave ``inner``, the area less a band along its edge.
 
         Returns, for each group of crossings, its junctions just outside
-        ``inner`` and the capacity of the roads that cross there.
+        ``inner`` and the vehicles an hour that can enter there. ``leads_in`` and
+        ``led_to`` mark the junctions with a way into and out of the connected
+        network: a one-way carriageway cut off at the edge has only one of them.
         """
         if inner.is_empty:
             return []
         inside = shapely.contains_xy(inner, x, y)
         gateway_highways = np.array([_highway(data) in GATEWAY_ROAD_TYPES for data in links.data])
-        crosses = inside[links.tail] != inside[links.head]
-        weight: dict[int, float] = defaultdict(float)
-        for link in np.nonzero(gateway_highways & links.enabled_base & crosses)[0]:
-            outer = int(links.tail[link] if inside[links.head[link]] else links.head[link])
-            if in_core[outer]:
-                weight[outer] += float(links.capacity[link])
-        clusters: dict[tuple[int, int], list[int]] = defaultdict(list)
-        for node in weight:
-            clusters[(int(x[node] // 1_500), int(y[node] // 1_500))].append(node)
-        return [
-            (sorted(members, key=lambda n: -weight[n])[:4], sum(weight[n] for n in members))
-            for members in clusters.values()
-        ]
+        usable = gateway_highways & links.enabled_base
+        enters = usable & ~inside[links.tail] & inside[links.head] & leads_in[links.head]
+        leaves = usable & inside[links.tail] & ~inside[links.head] & led_to[links.tail]
+        inward, outward = np.zeros(x.size), np.zeros(x.size)
+        np.add.at(inward, links.tail[enters], links.capacity[enters])
+        np.add.at(outward, links.head[leaves], links.capacity[leaves])
+        outer = np.nonzero(inward + outward)[0]
+        if not outer.size:
+            return []
+        places = np.column_stack([x[outer], y[outer]])
+        pairs = cKDTree(places).query_pairs(GATEWAY_GAP_M, output_type="ndarray")
+        near = csr_matrix((np.ones(len(pairs)), pairs.T), shape=(outer.size,) * 2)
+        _count, group = connected_components(near, directed=False)
+        clusters = [outer[group == number] for number in range(group.max() + 1)]
+        clusters = [nodes for nodes in clusters if inward[nodes].any() and outward[nodes].any()]
+        if not clusters:
+            return []
+        weights = _entering(
+            links,
+            [nodes[inward[nodes] > 0] for nodes in clusters],
+            np.array([inward[nodes].sum() for nodes in clusters]),
+            np.nonzero(shapely.contains_xy(inner.buffer(-GATEWAY_DEPTH_M), x, y))[0],
+        )
+        gateways = []
+        for nodes, weight in zip(clusters, weights.tolist(), strict=True):
+            if weight > 0:
+                ways_in = nodes[np.argsort(-inward[nodes], kind="stable")][:2]
+                ways_out = nodes[np.argsort(-outward[nodes], kind="stable")][:2]
+                gateways.append((sorted({*ways_in.tolist(), *ways_out.tolist()}), weight))
+        return gateways
 
     # ------------------------------------------------------------------ demand
 
@@ -1183,16 +1227,16 @@ class CapacitySimulator:
         target = self.settings.target_peak_travel_time_index
         iterations = self.settings.max_iterations
         points: list[tuple[float, float]] = []
-        start: tuple[np.ndarray, np.ndarray] | None = None
+        start: _State | None = None
         best = (math.inf, trips)
         for _attempt in range(6):
             if start is not None and points:
                 factor = trips / points[-1][0]
-                start = (start[0] * factor, start[1] * factor)
+                start = tuple(part * factor for part in start)
             assignment = self._equilibrium(
                 network, False, network.demand * trips, start, max_iterations=iterations
             )
-            start = (assignment.flows, assignment.arc_flows)
+            start = assignment.state
             index = self._real_cost(network, False, assignment) / max(assignment.served, 1e-9)
             index /= reference_seconds
             if abs(index - target) < best[0]:
@@ -1279,17 +1323,19 @@ class CapacitySimulator:
         free = network.links.free_time
         delay = network.arcs.delay.copy()
         trips = 5.0 * counted  # any start will do: the first round rescales it
-        start: tuple[np.ndarray, np.ndarray] | None = None
+        start: _State | None = None
         fresh = False
-        best: tuple[tuple[bool, float], float, float, list[float]] | None = None
+        best: tuple[tuple[bool, float], float, float, list[float], float] | None = None
         rounds = settings.calibration_rounds
         steps = min(settings.max_iterations, COUNT_FIT_ITERATIONS)
         for number in range(rounds):
-            if settings.external_peak_trips is not None and number < 3:
-                # Changes the pattern of trips, so the old flows cannot be reused.
-                self._external_share = min(0.8, settings.external_peak_trips / trips)
-                network.demand = self._gravity_shares(minutes)
-                start = None
+            if settings.external_peak_trips is not None:
+                share = min(0.8, settings.external_peak_trips / trips)
+                if number < 3 or abs(share / self._external_share - 1.0) > 0.005:
+                    # Changes the pattern of trips, so the old flows cannot be reused.
+                    self._external_share = share
+                    network.demand = self._gravity_shares(minutes)
+                    start = None
             assignment = self._equilibrium(
                 network,
                 False,
@@ -1310,13 +1356,18 @@ class CapacitySimulator:
                 "Counts round %d%s: %.0f trips, index %.2f, alpha %.3f, worst street %.0f%%",
                 *(number + 1, " (fresh)" if fresh else "", trips, index, self._alpha, worst * 100),
             )
+            if number == 0:
+                for item in fitted:
+                    item.first_step_s = item.step_s = (
+                        COUNT_DELAY_STEP_SHARE * self._reference_seconds
+                    )
             if number >= 2 and abs(index - settings.target_peak_travel_time_index) < 0.05:
                 for item, flow in zip(fitted, flows, strict=True):
                     if item.before_fit_vph is None:
                         item.before_fit_vph = flow * counted / max(sum(flows), 1e-9)
                 if best is None or (not fresh, worst) < best[0]:
                     delays = [item.delay_s for item in fitted]
-                    best = ((not fresh, worst), trips, self._alpha, delays)
+                    best = ((not fresh, worst), trips, self._alpha, delays, self._external_share)
                 if not settings.fit_count_delays or (fresh and worst <= COUNT_FIT_TOLERANCE):
                     break
                 if worst <= COUNT_FIT_TOLERANCE or (not fresh and number >= rounds - 5):
@@ -1328,7 +1379,7 @@ class CapacitySimulator:
                 break
             factor = counted / max(sum(flows), 1e-9)
             trips *= factor
-            start = (assignment.flows * factor, assignment.arc_flows * factor)
+            start = tuple(part * factor for part in assignment.state)
             excess = (settings.target_peak_travel_time_index - 1.0) / max(index - 1.0, 1e-3)
             self._alpha *= min(max(excess, 0.3), 3.0)
             if fitted[0].before_fit_vph is None:
@@ -1337,7 +1388,10 @@ class CapacitySimulator:
                 item.delay_s = item.next_delay(math.log(max(flow, 1.0) / item.counted_vph))
             self._apply_count_delays(network, fitted, delay)
         if best is not None:
-            _rank, trips, self._alpha, delays = best
+            _rank, trips, self._alpha, delays, share = best
+            if share != self._external_share:
+                self._external_share = share
+                network.demand = self._gravity_shares(minutes)
             for item, seconds in zip(fitted, delays, strict=True):
                 item.delay_s = seconds
             self._apply_count_delays(network, fitted, delay)
@@ -1726,6 +1780,7 @@ class CapacitySimulator:
         cost: float
         served: float
         blocked: float
+        misjudged: float
         skims: np.ndarray | None
         crossings: np.ndarray | None = None
         distances: np.ndarray | None = None
@@ -1739,8 +1794,13 @@ class CapacitySimulator:
         skims: bool = False,
         charge: bool = False,
         distances: bool = False,
+        misjudge: bool = False,
     ) -> _Loaded:
-        """Load every trip on its current shortest path."""
+        """Load every trip on its current shortest path.
+
+        With ``misjudge`` each batch of neighbouring origins takes the path that
+        looks shortest to its drivers (``_misjudgement``).
+        """
         arcs = network.arcs
         size = network.node_count
         enabled = arcs.enabled_plan if plan else arcs.enabled_base
@@ -1749,6 +1809,8 @@ class CapacitySimulator:
         matrix = csr_matrix(
             (costs[arc_ids], (arcs.tail[arc_ids], arcs.head[arc_ids])), shape=(size, size)
         )
+        misjudge = misjudge and self.settings.route_perception_variance_s > 0
+        origins_together = MISJUDGING_BATCH if misjudge else ORIGIN_BATCH
         keys = arcs.tail[arc_ids] * size + arcs.head[arc_ids]
         key_order = np.argsort(keys)
         sorted_keys = keys[key_order]
@@ -1777,15 +1839,28 @@ class CapacitySimulator:
 
         def load(zones: np.ndarray) -> tuple:
             """Route one batch of origins; returns its flows, totals and skims."""
+            seen, error = matrix, None
+            if misjudge:
+                error = self._misjudgement(network, int(zones[0]) // origins_together)
+                seen = csr_matrix(
+                    (
+                        np.maximum(costs[arc_ids] + error[arc_ids], 1e-3),
+                        (arcs.tail[arc_ids], arcs.head[arc_ids]),
+                    ),
+                    shape=(size, size),
+                )
             from_origin, predecessors = dijkstra(
-                matrix, directed=True, indices=network.sources[zones], return_predecessors=True
+                seen, directed=True, indices=network.sources[zones], return_predecessors=True
             )
             to_sinks = from_origin[:, sinks]
             minutes = crossed = driven = None
             if skims:
                 real = to_sinks
-                if penalised is not None:
-                    real = to_sinks - path_sums(predecessors, penalised)
+                hidden = penalised
+                if error is not None:
+                    hidden = error if penalised is None else penalised + error
+                if hidden is not None:
+                    real = to_sinks - path_sums(predecessors, hidden)
                 minutes = real / 60.0
             if counting:
                 crossed = path_sums(predecessors, arcs.cordon)
@@ -1804,20 +1879,22 @@ class CapacitySimulator:
             part = np.bincount(
                 arc_ids[key_order[position]], weights=carried, minlength=arcs.tail.size
             )
-            return part, spent, float(trips.sum()), missing, minutes, crossed, driven
+            wrong = float((part * error).sum()) if error is not None else 0.0
+            return part, spent, float(trips.sum()), missing, wrong, minutes, crossed, driven
 
         batches = [
-            np.arange(start, min(start + ORIGIN_BATCH, network.zone_count))
-            for start in range(0, network.zone_count, ORIGIN_BATCH)
+            np.arange(start, min(start + origins_together, network.zone_count))
+            for start in range(0, network.zone_count, origins_together)
         ]
         arc_flows = np.zeros(arcs.tail.size)
-        cost = served = blocked = 0.0
+        cost = served = blocked = misjudged = 0.0
         parts = [], [], []
-        for part, spent, made, missing, *tables in _spread(load, batches, self.workers):
+        for part, spent, made, missing, wrong, *tables in spread(load, batches, self.workers):
             arc_flows += part
             cost += spent
             served += made
             blocked += missing
+            misjudged += wrong
             for kept, table in zip(parts, tables, strict=True):
                 if table is not None:
                     kept.append(table)
@@ -1829,10 +1906,27 @@ class CapacitySimulator:
             cost=cost,
             served=served,
             blocked=blocked,
+            misjudged=misjudged,
             skims=skim,
             crossings=crossings,
             distances=distance,
         )
+
+    def _misjudgement(self, network: _Network, group: int) -> np.ndarray:
+        """Seconds by which a group of drivers misjudges each routing arc.
+
+        Drivers do not all know the fastest route, nor agree on it. Each street
+        looks longer or shorter by a random error whose variance is in
+        proportion to its time (Nielsen, European Transport Forum, 1997), drawn
+        from a gamma distribution so that no time goes negative. The draw
+        belongs to the group and stays the same in every round and with every
+        plan, so the flows still have one equilibrium, found by the same method.
+        """
+        spread = self.settings.route_perception_variance_s
+        links, arcs = network.links, network.arcs
+        chance = np.random.default_rng([PERCEPTION_SEED, group])
+        error = chance.gamma(links.free_time / spread, spread) - links.free_time
+        return np.where(arcs.link >= 0, error[np.maximum(arcs.link, 0)], 0.0)
 
     @staticmethod
     def _link_flows(network: _Network, arc_flows: np.ndarray) -> np.ndarray:
@@ -1851,7 +1945,7 @@ class CapacitySimulator:
         network: _Network,
         plan: bool,
         demand: np.ndarray,
-        start: tuple[np.ndarray, np.ndarray] | None,
+        start: _State | None,
         max_iterations: int | None = None,
         skims: bool = False,
         charge: bool = False,
@@ -1869,25 +1963,29 @@ class CapacitySimulator:
         arcs = network.arcs
         constant = arcs.delay + self._steering(network, plan, charge)
         if start is None:
-            loaded = self._all_or_nothing(network, plan, links.free_time, demand, charge=charge)
-            flows, arc_flows = loaded.flows, loaded.arc_flows
+            loaded = self._all_or_nothing(
+                network, plan, links.free_time, demand, charge=charge, misjudge=True
+            )
+            flows, arc_flows, misjudged = loaded.flows, loaded.arc_flows, loaded.misjudged
         else:
             enabled = arcs.enabled_plan if plan else arcs.enabled_base
             arc_flows = np.where(enabled, start[1], 0.0)
-            flows = self._link_flows(network, arc_flows)
+            flows, misjudged = self._link_flows(network, arc_flows), start[2]
         gap = float("inf")
         iterations = 0
         served = blocked = 0.0
         limit = max_iterations or settings.max_iterations
         # The last two targets, newest first, as (link flows, arc flows).
-        past: list[tuple[np.ndarray, np.ndarray]] = []
+        past: list[_State] = []
         step = 0.0
         for iteration in range(1, limit + 1):
             iterations = iteration
             times = self._bpr(links, flows)
-            loaded = self._all_or_nothing(network, plan, times, demand, charge=charge)
+            loaded = self._all_or_nothing(
+                network, plan, times, demand, charge=charge, misjudge=True
+            )
             served, blocked = loaded.served, loaded.blocked
-            total = float((flows * times).sum() + (arc_flows * constant).sum())
+            total = float((flows * times).sum() + (arc_flows * constant).sum()) + misjudged
             gap = max(0.0, (total - loaded.cost) / total) if total > 0 else 0.0
             if gap <= settings.convergence_gap and iteration > min_iterations:
                 break
@@ -1895,24 +1993,27 @@ class CapacitySimulator:
             target = tuple(
                 shares[0] * new
                 + sum(share * old[i] for share, old in zip(shares[1:], past, strict=True))
-                for i, new in enumerate((loaded.flows, loaded.arc_flows))
+                for i, new in enumerate((loaded.flows, loaded.arc_flows, loaded.misjudged))
             )
             direction, arc_direction = target[0] - flows, target[1] - arc_flows
-            slope = float((direction * times).sum() + (arc_direction * constant).sum())
+            fixed = float((arc_direction * constant).sum()) + target[2] - misjudged
+            slope = float((direction * times).sum()) + fixed
             if past and slope >= 0:  # not downhill: start again from plain Frank-Wolfe
-                target = (loaded.flows, loaded.arc_flows)
+                target = (loaded.flows, loaded.arc_flows, loaded.misjudged)
                 direction, arc_direction = target[0] - flows, target[1] - arc_flows
+                fixed = float((arc_direction * constant).sum()) + target[2] - misjudged
                 past = []
-            step = self._line_search(
-                links, flows, direction, float((arc_direction * constant).sum())
-            )
+            step = self._line_search(links, flows, direction, fixed)
             flows = flows + step * direction
             arc_flows = arc_flows + step * arc_direction
+            misjudged += step * (target[2] - misjudged)
             past = [] if step > 0.99 else [target, *past[:1]]
         times = self._bpr(links, flows)
         skim = crossing = None
         if skims:
-            final = self._all_or_nothing(network, plan, times, demand, skims=True, charge=charge)
+            final = self._all_or_nothing(
+                network, plan, times, demand, skims=True, charge=charge, misjudge=True
+            )
             skim, crossing = final.skims, final.crossings
         return _Assignment(
             flows=flows,
@@ -1922,6 +2023,7 @@ class CapacitySimulator:
             blocked=blocked,
             gap=gap,
             iterations=iterations,
+            misjudged=misjudged,
             skims=skim,
             crossings=crossing,
         )
@@ -1931,7 +2033,7 @@ class CapacitySimulator:
         links: _Links,
         flows: np.ndarray,
         new: np.ndarray,
-        past: list[tuple[np.ndarray, np.ndarray]],
+        past: list[_State],
         step: float,
     ) -> list[float]:
         """Weights of the new loading and of the past targets in the next target."""
@@ -2285,6 +2387,87 @@ class CapacitySimulator:
 CELL_OFFSET = 1 << 20
 
 
+def _reached(start: np.ndarray, tail: np.ndarray, head: np.ndarray) -> np.ndarray:
+    """Junctions that some ``start`` junction leads to, itself included."""
+    size = start.size
+    firsts = np.nonzero(start)[0]
+    steps = csr_matrix(
+        (
+            np.ones(tail.size + firsts.size),
+            (np.concatenate([tail, np.full(firsts.size, size)]), np.concatenate([head, firsts])),
+        ),
+        shape=(size + 1,) * 2,
+    )
+    reached = np.zeros(size + 1, dtype=bool)
+    reached[breadth_first_order(steps, size, return_predecessors=False)] = True
+    return reached[:size]
+
+
+def _entering(
+    links: _Links, gateways: list[np.ndarray], capacity: np.ndarray, deep: np.ndarray
+) -> np.ndarray:
+    """Vehicles an hour that can reach ``deep`` through each gateway, all at once.
+
+    A wide road counts for little when the streets behind it are narrow. Every
+    gateway sends the same share of its road capacity until the roads behind it
+    are full (maximum flow on the main roads); the others then go on.
+    """
+    main = links.enabled_base & links.is_main
+    nodes = int(max(links.tail.max(), links.head.max())) + 1
+    reached = deep[np.isin(deep, links.head[main])]
+    if not reached.size:
+        return capacity  # too small an area to have a middle
+    source, target, first = nodes, nodes + 1, nodes + 2
+    entries = np.concatenate(gateways)
+    entry_of = np.repeat(np.arange(len(gateways)), [item.size for item in gateways])
+    without_limit = np.full(entries.size + reached.size, 1_000_000)
+    tail = np.concatenate(
+        [links.tail[main], first + entry_of, reached, np.full(len(gateways), source)]
+    )
+    head = np.concatenate(
+        [
+            links.head[main],
+            entries,
+            np.full(reached.size, target),
+            first + np.arange(len(gateways)),
+        ]
+    )
+    roads = np.concatenate([links.capacity[main].astype(np.int64), without_limit])
+
+    def fits(sent: np.ndarray) -> bool:
+        limits = np.concatenate([roads, sent]).astype(np.int32)
+        graph = csr_matrix((limits, (tail, head)), shape=(first + len(gateways),) * 2)
+        return maximum_flow(graph, source, target).flow_value >= int(sent.sum())
+
+    wanted = capacity.astype(np.int64)
+    sent = np.zeros(wanted.size, dtype=np.int64)
+    growing = np.ones(wanted.size, dtype=bool)
+    while growing.any():
+        low, high = 0.0, 1.0
+        if fits(np.where(growing, wanted, sent)):
+            low = 1.0
+        while high - low > 0.01:
+            middle = (low + high) / 2
+            if fits(np.where(growing, (middle * wanted).astype(np.int64), sent)):
+                low = middle
+            else:
+                high = middle
+        sent = np.where(growing, (low * wanted).astype(np.int64), sent)
+        if low == 1.0:
+            break
+        more = np.maximum((0.02 * wanted).astype(np.int64), 1)
+        full = [
+            index
+            for index in np.nonzero(growing)[0]
+            if not fits(sent + np.where(np.arange(sent.size) == index, more, 0))
+        ]
+        # Each step fills at least one road; stop if rounding hides which.
+        if not full:
+            break
+        growing[full] = False
+    return sent.astype(float)
+
+
 def _cell_key(xs: np.ndarray, ys: np.ndarray, size: float) -> np.ndarray:
     """One integer per grid cell of ``size`` metres."""
     column = np.floor(np.asarray(xs) / size).astype(np.int64) + CELL_OFFSET
@@ -2353,31 +2536,6 @@ def _tree_path_sums(
         values = arc_value(parent[level] % size, level % size)
         total[level] = total[parent[level]] + values
     return total.reshape(origins, size)
-
-
-def _spread(work: Callable[[Any], Any], items: list, workers: int) -> Iterable[Any]:
-    """Run ``work`` over ``items`` in order, in forked processes if there are workers.
-
-    A fork shares the network's arrays without copying them. It is not safe in
-    a process that runs other threads, so only command-line runs ask for it.
-    """
-    if workers <= 1 or len(items) < 2:
-        return map(work, items)
-    global _FORKED_WORK
-    _FORKED_WORK = work
-    try:
-        with multiprocessing.get_context("fork").Pool(min(workers, len(items))) as pool:
-            return pool.map(_run_forked, items, chunksize=1)
-    finally:
-        _FORKED_WORK = None
-
-
-_FORKED_WORK: Callable[[Any], Any] | None = None
-
-
-def _run_forked(item: Any) -> Any:
-    assert _FORKED_WORK is not None
-    return _FORKED_WORK(item)
 
 
 def _first_of_each(items: np.ndarray, stamp: np.ndarray) -> np.ndarray:

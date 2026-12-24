@@ -4,7 +4,7 @@ Barcelona, Paris and the London low-traffic neighbourhoods started with cheap,
 reversible trials (planters, removable bollards, signs) and made the
 successful ones permanent. This module splits each superblock's measures into
 a trial stage and a build stage with indicative costs, estimates the change in
-interior injury risk from removed through traffic and 30 km/h speeds, and
+interior injury risk from the through traffic removed, and
 ranks superblocks by benefit so a city knows where to start.
 
 Every figure here is a screening estimate, outside the implementation gate.
@@ -56,11 +56,14 @@ BUILD_COST_EUR = {
     ModificationType.FULL_CLOSURE: 30_000.0,
 }
 
-# Injury crashes scale roughly with the square of mean speed (Nilsson power
-# model). Moving a 50 km/h street to a 30 km/h limit lowers mean speed by
-# roughly 8-20%, so the speed factor on injury risk is 0.64-0.85.
-SPEED_FACTOR_STRONG = 0.64
-SPEED_FACTOR_WEAK = 0.85
+# Injuries fall less than traffic does. Inside 113 London low-traffic
+# neighbourhoods they fell by 35% (95% interval 29-40%; Furlong and others,
+# Injury Prevention, 2025) where traffic falls by about 47% on average (Thomas
+# and Aldred, 2024). So injuries follow the remaining traffic to the power 0.54
+# to 0.80: 0.53 ** 0.54 = 0.71 and 0.53 ** 0.80 = 0.60. The same study found no
+# change on the boundary roads.
+INJURY_EXPONENT_WEAK = 0.54
+INJURY_EXPONENT_STRONG = 0.80
 # A trial where few residents can walk to a stop leaves them with the car as
 # the only option, so it is more likely to be reversed; rank it a little lower.
 POOR_TRANSIT_FACTOR = 0.85
@@ -210,9 +213,9 @@ class PilotPlanner:
         for block in blocks:
             sid = block.superblock_id
             reduction = reduction_share[sid]
-            remaining = 1.0 - reduction
-            injury_low = (1.0 - remaining * SPEED_FACTOR_WEAK) * 100.0
-            injury_high = (1.0 - remaining * SPEED_FACTOR_STRONG) * 100.0
+            remaining = max(0.0, 1.0 - reduction)
+            injury_low = (1.0 - remaining**INJURY_EXPONENT_WEAK) * 100.0
+            injury_high = (1.0 - remaining**INJURY_EXPONENT_STRONG) * 100.0
             benefit = (
                 0.25 * n_reduction[sid]
                 + 0.15 * n_displaced[sid]
@@ -271,8 +274,9 @@ class PilotPlanner:
             candidates=top,
             limitations=[
                 "Costs are indicative central European unit rates, not quotes.",
-                "Injury change combines removed through traffic with a 30 km/h limit using "
-                "the speed power model; it is a relative range, not a crash forecast.",
+                "Injury change scales what was measured inside 113 London low-traffic "
+                "neighbourhoods (35% fewer injuries, 95% interval 29-40%) to the traffic "
+                "removed here; it is a relative range, not a crash forecast.",
                 "The ranking weighs the interior traffic cut (25%), traffic removed, "
                 "reclaimable space, "
                 + ("residents per hectare" if residents else "street density")

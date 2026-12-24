@@ -297,7 +297,7 @@ def quarter_maps(partition, graph) -> None:
             Line2D([], [], color="#474747", lw=2.4, label="Main road"),
             Line2D([], [], color="#b5b5b5", lw=1.0, label="Residential street"),
             Line2D([], [], marker="o", color=BLUE, lw=0, label="Planned filter"),
-            Line2D([], [], marker="s", color=ORANGE, lw=0, label="Planned bus gate"),
+            Line2D([], [], marker="s", color=ORANGE, lw=0, label="Planned camera gate"),
             Line2D([], [], marker="D", color=AQUA, lw=0, label="Built in 2023"),
         ],
         loc="lower center",

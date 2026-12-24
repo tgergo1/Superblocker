@@ -10,7 +10,7 @@ Results are written as JSON so the paper's tables can be rebuilt.
     python scripts/run_budapest.py simulate --plan runs/plan.pkl --out runs/impact.json
 
 ``simulate`` fits the model to the published counts in ``budapest_counts.json``;
-``--no-counts`` leaves them out, and ``--settings '{"signal_green_share": 0.6}'``
+``--no-counts`` leaves them out, and ``--settings '{"signal_used_share": 0.8}'``
 overrides any setting. More options:
 ``--scores-out scores.json`` writes per-superblock coverage scores from the run;
 ``--coverage 0.5 --scores scores.json`` keeps only the best-ranked half of the
@@ -68,7 +68,12 @@ def plan(args) -> None:
         boundary=boundary,
         filter_design_settings=filter_settings,
         planning_mode=args.mode,
-        shortcut_settings=ShortcutSettings(main_road_delay_factor=args.main_road_delay),
+        shortcut_settings=ShortcutSettings(
+            main_road_delay_factor=args.main_road_delay,
+            use_timetable_delays=not args.no_timetable,
+            count_junction_delays=not args.no_junctions,
+            search_rounds=args.rounds,
+        ),
     )
     started = time.time()
     result = run_partition_sync(
@@ -100,6 +105,7 @@ def plan(args) -> None:
         school_street_settings=request.school_street_settings,
         planning_mode=request.planning_mode,
         shortcut_settings=request.shortcut_settings,
+        workers=args.workers,
     )
     partition = result["partition"]
     with open(args.out, "wb") as handle:
@@ -139,6 +145,8 @@ def _count_settings() -> dict:
         "target_peak_travel_time_index": record["travel_time_index"],
         "breakdown_travel_time_index": 2 * record["travel_time_index"],
         "demand_levels": [1.0],
+        # Drivers misjudge a 10-minute route by about 13%.
+        "route_perception_variance_s": 10,
         "max_iterations": 50,
         "calibration_rounds": 16,
         "max_map_links": 200_000,
@@ -255,6 +263,12 @@ def main() -> None:
         default=1.5,
         help="how much slower than free flow main roads are when shortcuts are judged",
     )
+    p.add_argument("--no-timetable", action="store_true", help="same delay on every main road")
+    p.add_argument("--no-junctions", action="store_true", help="junctions and turns cost nothing")
+    p.add_argument(
+        "--rounds", type=int, default=40, help="rounds of the search for fewest closures"
+    )
+    p.add_argument("--workers", type=int, default=os.cpu_count() or 1)
     s = sub.add_parser("simulate")
     s.add_argument("--plan", required=True)
     s.add_argument("--out", required=True)

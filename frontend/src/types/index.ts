@@ -652,6 +652,11 @@ export interface CityPartition {
   shortcuts_found?: number;
   shortcut_filters?: number;
   remaining_shortcuts?: number;
+  closure_cost?: number;
+  closure_cost_lower_bound?: number;
+  closure_blocks?: number;
+  closure_blocks_proven_best?: number;
+  timetable_covered_main_road_percent?: number;
   destination_gates?: number;
   total_modal_filters: number;
   total_one_way_conversions: number;

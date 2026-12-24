@@ -1043,8 +1043,15 @@ class ShortcutSettings(BaseModel):
     """When a residential route between two main-road junctions counts as a shortcut."""
 
     # Main roads are this much slower than free flow at the peak, when drivers
-    # look for a way round. 1.0 tests an empty city at night.
+    # look for a way round. 1.0 tests an empty city at night. Used where no
+    # timetable shows the queues on each road.
     main_road_delay_factor: float = Field(default=1.5, ge=1.0, le=3.0)
+    use_timetable_delays: bool = True
+    # Time lost to lights, giving way and turning, on every route.
+    count_junction_delays: bool = True
+    # How long the search for the fewest closures may go on in one block of
+    # streets. Every plan closes all shortcuts; more rounds prove more of it best.
+    search_rounds: int = Field(default=12, ge=0, le=200)
     min_saving_seconds: float = Field(default=10.0, ge=0.0, le=120.0)
 
 
@@ -1670,6 +1677,15 @@ class CityPartition(BaseModel):
     # Shortcuts that only an existing "destination traffic only" sign stops, so
     # they stay closed only where the sign is enforced.
     sign_only_shortcuts: int = 0
+    # Cost of the closures in ordinary closures (a bus gate counts as 16), and
+    # the least that any plan without shortcuts can cost.
+    closure_cost: float = 0.0
+    closure_cost_lower_bound: float = 0.0
+    # Blocks of streets that needed closures, solved one by one, and those
+    # whose closures are proven to be the cheapest possible.
+    closure_blocks: int = 0
+    closure_blocks_proven_best: int = 0
+    timetable_covered_main_road_percent: float = 0.0
     destination_gates: int = 0
     total_modal_filters: int
     total_one_way_conversions: int

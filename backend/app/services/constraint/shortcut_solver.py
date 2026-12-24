@@ -5,28 +5,49 @@ main-road junctions is faster than staying on the main roads. This module
 searches for exactly those routes over the whole network, whichever cell or
 entry side they use, and closes them with as few filters as it can.
 
-It works on road times alone. Main roads are slowed by a delay factor for
-queues and signals, because rat runs appear at the peak and not at 3 a.m.
+Times are those of the morning peak, because rat runs appear then and not at
+3 a.m. Every route pays its speed limits and the usual delay of each junction
+and turn it makes, and obeys turn bans. Main roads also pay for queues: each its
+own where a timetable shows them, else the same factor everywhere.
 """
 
 from __future__ import annotations
 
-import heapq
 from collections import defaultdict
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Collection, Iterable
 from dataclasses import dataclass, field
 
 import networkx as nx
+import numpy as np
+from scipy.sparse import csr_matrix
+from scipy.sparse.csgraph import dijkstra
 
 from app.models.schemas import TurnRestriction, VehicleClass
+from app.services.constraint.closure_optimizer import (
+    MAX_ROUNDS,
+    BlockProblem,
+    Closures,
+    cheapest_closures,
+)
+from app.services.constraint.resident_access import AccessOnEach, ResidentAccess, Streets
+from app.services.importers.timetable_delay import PeakDelays
 from app.services.network.car_access import CarAccess, car_access
+from app.services.network.junction_delay import (
+    ROAD_RANK,
+    JunctionDelays,
+    is_signalised,
+    street_bearings,
+)
 from app.services.network.turn_graph import (
     TurnGraphBuilder,
     _travel_time_seconds,
     edge_allows_vehicle,
 )
+from app.services.parallel import spread
 
 type Street = tuple[int, int]
+# One direction of one street: from junction, to junction, edge key.
+type State = tuple[int, int, int]
 
 # A street this short between two main-road junctions is part of one junction,
 # such as the crossing between the carriageways of a boulevard. A filter there
@@ -35,6 +56,11 @@ JUNCTION_LINK_MAX_M = 40.0
 # How much longer than the residential route the main-road search looks before
 # it reports the main-road route as missing.
 MISSING_MAIN_ROUTE_S = 300.0
+# What it costs to let residents through a closure, in ordinary closures: a
+# camera and a permit list instead of a bollard.
+RESIDENT_GATE_EXTRA_COST = 16.0
+# Longer than any route, for a street that is closed.
+CLOSED_S = 1e9
 
 
 def street(u: int, v: int) -> Street:
@@ -65,6 +91,40 @@ class ShortcutDesign:
     gates: list[Street] = field(default_factory=list)
     shortcuts_before: int = 0
     remaining: list[Shortcut] = field(default_factory=list)
+    # Cost of the closures, and the least any plan without shortcuts can cost.
+    cost: float = 0.0
+    lower_bound: float = 0.0
+    # Blocks of streets that needed closures, and those with a proven best plan.
+    blocks: int = 0
+    blocks_proven: int = 0
+
+
+@dataclass
+class _Block:
+    """Residential streets whose closures can affect one another.
+
+    Route searches run on a graph whose points are, in order, the directed
+    streets, a start and an end for each main-road junction around the block.
+    """
+
+    streets: list[Street]
+    junctions: list[int]
+    states: list[State]
+    routes: csr_matrix
+    seconds: np.ndarray
+    # Which street each step of the route graph enters, or -1.
+    street_of_step: np.ndarray
+    street_of_state: np.ndarray
+    # Main-road seconds between the junctions around the block.
+    by_main: np.ndarray | None = None
+
+    @property
+    def first_start(self) -> int:
+        return len(self.states)
+
+    @property
+    def first_end(self) -> int:
+        return len(self.states) + len(self.junctions)
 
 
 class ShortcutSolver:
@@ -72,8 +132,10 @@ class ShortcutSolver:
 
     ``car`` is the network open to any car and ``access`` the one open to
     residents (who may pass destination-only gates), both as planned so far.
-    ``main_streets`` are the directed node pairs of the main roads. With
-    ``obey_signs`` off, drivers ignore "destination only" signs.
+    ``main_streets`` are the directed node pairs of the main roads. Main roads
+    are slowed by ``peak_delays`` where given, else by ``main_delay_factor``.
+    Without ``junction_delays`` junctions cost nothing. With ``obey_signs`` off,
+    drivers ignore "destination only" signs.
     """
 
     def __init__(
@@ -84,25 +146,34 @@ class ShortcutSolver:
         access: nx.MultiDiGraph | None = None,
         turn_restrictions: Iterable[TurnRestriction] = (),
         main_delay_factor: float = 1.5,
+        peak_delays: PeakDelays | None = None,
+        junction_delays: JunctionDelays | None = JunctionDelays(),  # noqa: B008 - frozen
         min_saving_seconds: float = 10.0,
         obey_signs: bool = True,
         closure_cost: Callable[[int, int], float] | None = None,
     ) -> None:
         self.main_delay_factor = main_delay_factor
+        self.peak_delays = peak_delays
+        self.junction_delays = junction_delays
         self.min_saving_seconds = min_saving_seconds
         self._closure_cost = closure_cost or (lambda _u, _v: 1.0)
-        self._costs: dict[Street, float] = {}
         # Streets through traffic may already not use: signed "destination only",
         # permit streets and bus-only roads. A shortcut along one is a matter
         # for enforcement, and a main road that is one gives no main-road route.
         allowed = {CarAccess.OPEN} if obey_signs else {CarAccess.OPEN, CarAccess.DESTINATION}
         # Two streets can join the same junctions; the open one keeps the pair open.
-        roads = [(u, v, data) for u, v, data in car.edges(data=True) if car_access(data) in allowed]
-        barred = {(u, v) for u, v in car.edges()} - {(u, v) for u, v, _data in roads}
+        roads = nx.MultiDiGraph()
+        roads.add_nodes_from(car.nodes(data=True))
+        roads.add_edges_from(
+            (u, v, key, data)
+            for u, v, key, data in car.edges(keys=True, data=True)
+            if u != v and car_access(data) in allowed
+        )
+        barred = set(car.edges()) - set(roads.edges())
         main = {(u, v) for u, v in main_streets} | {(v, u) for u, v in main_streets}
         main -= barred
         self.main_nodes = {node for pair in main for node in pair}
-        for u, v, data in roads:
+        for u, v, data in roads.edges(data=True):
             if (
                 (u, v) not in main
                 and u in self.main_nodes
@@ -111,291 +182,340 @@ class ShortcutSolver:
             ):
                 main |= {(u, v), (v, u)} - barred
         self._main = main
-        self._minor: dict[int, dict[int, float]] = defaultdict(dict)
-        for u, v, data in roads:
-            if u == v or (u, v) in main:
-                continue
-            seconds = max(0.5, _travel_time_seconds(data))
-            self._minor[u][v] = min(seconds, self._minor[u].get(v, float("inf")))
-        self._access_out: dict[int, set[int]] = defaultdict(set)
-        self._access_in: dict[int, set[int]] = defaultdict(set)
-        for u, v, data in (access if access is not None else car).edges(data=True):
-            if u != v and edge_allows_vehicle(data, VehicleClass.PERMIT):
-                self._access_out[u].add(v)
-                self._access_in[v].add(u)
-        self._build_main_roads(car, list(turn_restrictions))
-        self._sources_by_part = self._minor_parts()
-        self._had_access: dict[int, bool] = {}
+        self._read_roads(roads, list(turn_restrictions))
+        self._read_access(car, access if access is not None else car)
+        self._build_main_routes()
+        self.blocks = self._build_blocks()
 
-    def _build_main_roads(self, car: nx.MultiDiGraph, restrictions: list[TurnRestriction]) -> None:
-        roads = nx.MultiDiGraph()
-        roads.add_nodes_from((node, car.nodes[node]) for node in self.main_nodes if node in car)
-        for u, v, key, data in car.edges(keys=True, data=True):
-            if (u, v) in self._main:
-                roads.add_edge(u, v, key, **data)
+    # Reading the network
+
+    def _read_roads(self, roads: nx.MultiDiGraph, restrictions: list[TurnRestriction]) -> None:
+        """Directed streets with their seconds, and legal movements with their delay."""
         turns = TurnGraphBuilder(roads, restrictions).build(VehicleClass.CAR).graph
-        self._main_seconds = {
-            state: max(0.5, float(data["travel_time_s"])) * self.main_delay_factor
-            for state, data in turns.nodes(data=True)
+        self._states: list[State] = sorted(turns)
+        number = {state: index for index, state in enumerate(self._states)}
+        arriving: dict[int, list[State]] = defaultdict(list)
+        leaving: dict[int, list[State]] = defaultdict(list)
+        bearings: dict[State, tuple[float, float]] = {}
+        ranks: dict[State, int] = {}
+        names: dict[State, str] = {}
+        self._seconds = np.zeros(len(self._states))
+        for state in self._states:
+            u, v, key = state
+            data = roads[u][v][key]
+            arriving[v].append(state)
+            leaving[u].append(state)
+            kind = data.get("highway")
+            ranks[state] = ROAD_RANK.get(str(kind[0] if isinstance(kind, list) else kind), 0)
+            label = data.get("name") or data.get("osmid")
+            names[state] = str(label[0] if isinstance(label, list) else label)
+            ends = [
+                (float(roads.nodes[n].get("x", 0.0)), float(roads.nodes[n].get("y", 0.0)))
+                for n in (u, v)
+            ]
+            bearings[state] = street_bearings(data, *ends)
+            seconds = max(0.5, _travel_time_seconds(data))
+            if (u, v) in self._main:
+                if self.peak_delays is not None:
+                    seconds += self.peak_delays.seconds(u, v, float(data.get("length", 0) or 0))
+                else:
+                    seconds *= self.main_delay_factor
+            self._seconds[number[state]] = seconds
+
+        self._moves: list[tuple[int, int, float]] = []
+        # Least delay of getting into each street, and out of it: from or to a
+        # main road (first row), else any street (second). A street no legal
+        # movement leads into cannot start a shortcut.
+        way_in = np.full((2, len(self._states)), np.inf)
+        way_out = np.full((2, len(self._states)), np.inf)
+        for node in sorted(set(arriving) | set(leaving)):
+            legs = arriving[node] + leaving[node]
+            top_rank = max(ranks[leg] for leg in legs)
+            signalised = is_signalised(
+                roads.nodes[node].get("highway"),
+                len({other for leg in legs for other in leg[:2]} - {node}),
+                ((names[leg], ranks[leg]) for leg in legs),
+            )
+            for before in arriving[node]:
+                for after in turns.successors(before):
+                    delay = 0.0
+                    if self.junction_delays is not None:
+                        delay = self.junction_delays.seconds(
+                            bearings[before][1],
+                            bearings[after][0],
+                            rank_in=ranks[before],
+                            top_rank=top_rank,
+                            signalised=signalised,
+                            legs=len(legs),
+                        )
+                    a, b = number[before], number[after]
+                    self._moves.append((a, b, delay))
+                    row = int(before[:2] not in self._main)
+                    way_in[row, b] = min(way_in[row, b], delay)
+                    row = int(after[:2] not in self._main)
+                    way_out[row, a] = min(way_out[row, a], delay)
+            for state in legs:
+                # Where a road simply begins or ends there is no movement to ban.
+                index = number[state]
+                u, v = state[:2]
+                if u == node and all(other[0] == v for other in arriving[node]):
+                    way_in[0, index] = 0.0
+                if v == node and all(other[1] == u for other in leaving[node]):
+                    way_out[0, index] = 0.0
+        self._way_in = np.where(np.isfinite(way_in[0]), way_in[0], way_in[1])
+        self._way_out = np.where(np.isfinite(way_out[0]), way_out[0], way_out[1])
+
+    def _read_access(self, car: nx.MultiDiGraph, access: nx.MultiDiGraph) -> None:
+        self._joined: dict[int, dict[int, set[int]]] = {}
+        self._access: set[Street] = {
+            (u, v)
+            for u, v, data in access.edges(data=True)
+            if u != v and edge_allows_vehicle(data, VehicleClass.PERMIT)
         }
-        self._main_next = {state: list(turns.successors(state)) for state in turns}
-        self._main_from: dict[int, list] = defaultdict(list)
-        for state in turns:
-            self._main_from[state[0]].append(state)
-        components = nx.strongly_connected_components(nx.DiGraph(roads))
+        # The same without the streets that need a permit.
+        self._access_for_all = {
+            (u, v)
+            for u, v, data in car.edges(data=True)
+            if u != v and car_access(data) in {CarAccess.OPEN, CarAccess.DESTINATION}
+        }
         # Residents have access when they can reach the connected main network,
         # not merely a stub of main road inside their own neighbourhood.
-        self._anchors = max(components, key=len, default=set())
-
-    def _minor_parts(self) -> dict[int, list[int]]:
-        """Main-road junctions around each block of connected residential streets."""
-        joined: dict[int, set[int]] = defaultdict(set)
-        for u, targets in self._minor.items():
-            for v in targets:
-                joined[u].add(v)
-                joined[v].add(u)
-        part: dict[int, int] = {}
-        sources: dict[int, set[int]] = defaultdict(set)
-        for start in sorted(joined):
-            if start in part or start in self.main_nodes:
-                continue
-            index = len(sources) + 1
-            part[start] = index
-            queue = [start]
-            for node in queue:
-                for other in joined[node]:
-                    if other in self.main_nodes:
-                        sources[index].add(other)
-                    elif other not in part:
-                        part[other] = index
-                        queue.append(other)
-        self._part = part
-        return {index: sorted(nodes) for index, nodes in sources.items()}
-
-    def _sources_near(self, item: Street) -> list[int]:
-        """Junctions whose shortcuts could use ``item``."""
-        for node in item:
-            if node in self._part:
-                return self._sources_by_part.get(self._part[node], [])
-        return list(item)
-
-    def _minor_routes(self, start: int) -> tuple[dict[int, float], dict[int, int]]:
-        """Fastest residential routes from a main-road junction to other ones."""
-        best = {start: 0.0}
-        parent: dict[int, int] = {}
-        settled: dict[int, float] = {}
-        queue = [(0.0, start)]
-        while queue:
-            seconds, node = heapq.heappop(queue)
-            if node in settled:
-                continue
-            settled[node] = seconds
-            if node != start and node in self.main_nodes:
-                continue
-            for other, cost in self._minor.get(node, {}).items():
-                if seconds + cost < best.get(other, float("inf")):
-                    best[other] = seconds + cost
-                    parent[other] = node
-                    heapq.heappush(queue, (seconds + cost, other))
-        return (
-            {n: s for n, s in settled.items() if n in self.main_nodes and n != start},
-            parent,
+        roads = nx.DiGraph()
+        roads.add_nodes_from(self.main_nodes)
+        roads.add_edges_from(state[:2] for state in self._states if state[:2] in self._main)
+        self._anchors: set[int] = max(
+            nx.strongly_connected_components(roads), key=len, default=set()
         )
 
-    def _main_routes(self, start: int, targets: set[int], limit: float) -> dict[int, float]:
-        """Main-road seconds from ``start`` to each target within ``limit``."""
-        found: dict[int, float] = {}
-        best: dict[tuple, float] = {}
-        queue = []
-        for state in self._main_from.get(start, ()):
-            best[state] = self._main_seconds[state]
-            queue.append((best[state], state))
-        heapq.heapify(queue)
-        settled = set()
-        while queue and len(found) < len(targets):
-            seconds, state = heapq.heappop(queue)
-            if seconds > limit:
-                break
-            if state in settled:
-                continue
-            settled.add(state)
-            if state[1] in targets:
-                found.setdefault(state[1], seconds)
-            for following in self._main_next[state]:
-                total = seconds + self._main_seconds[following]
-                if total < best.get(following, float("inf")):
-                    best[following] = total
-                    heapq.heappush(queue, (total, following))
-        return found
+    def _build_main_routes(self) -> None:
+        """The main-road network, with a start and an end point at each junction."""
+        main = [i for i, state in enumerate(self._states) if state[:2] in self._main]
+        number = {state: index for index, state in enumerate(main)}
+        junctions = sorted(self.main_nodes)
+        self._main_junction = {node: index for index, node in enumerate(junctions)}
+        size = len(main) + 2 * len(junctions)
+        steps: list[tuple[int, int, float]] = [
+            (number[a], number[b], delay + self._seconds[b])
+            for a, b, delay in self._moves
+            if a in number and b in number
+        ]
+        for state, index in number.items():
+            u, v, _key = self._states[state]
+            begin = len(main) + self._main_junction[u]
+            end = len(main) + len(junctions) + self._main_junction[v]
+            steps.append((begin, index, self._entry(state)))
+            steps.append((index, end, self._way_out[state]))
+        self._main_states = len(main)
+        self._main_routes = _matrix(steps, size)
 
-    def shortcuts_from(self, start: int, *, exact: bool = False) -> list[Shortcut]:
-        """Residential routes out of ``start`` that save at least the minimum time.
+    def _entry(self, state: int) -> float:
+        return float(self._way_in[state] + self._seconds[state])
 
-        Without ``exact`` a saving is only a lower bound, which is enough to
-        decide what to close and much cheaper to compute.
+    def _build_blocks(self) -> list[_Block]:
+        """Split the residential streets into blocks that can be solved one by one.
+
+        Streets share a block when a route or a resident's way out can use both
+        without touching the connected main network.
         """
-        minor, parent = self._minor_routes(start)
-        if not minor:
-            return []
-        margin = MISSING_MAIN_ROUTE_S if exact else self.min_saving_seconds
-        main = self._main_routes(start, set(minor), max(minor.values()) + margin)
-        result = []
-        for target, seconds in minor.items():
-            # No main-road route within reach always counts as a shortcut.
-            saving = main[target] - seconds if target in main else margin
-            if saving < self.min_saving_seconds:
-                continue
-            path = [target]
-            while path[-1] != start:
-                path.append(parent[path[-1]])
-            result.append(Shortcut(tuple(reversed(path)), seconds, saving))
-        return result
+        group: dict[int, int] = {}
+
+        def find(node: int) -> int:
+            while group.setdefault(node, node) != node:
+                group[node] = group[group[node]]
+                node = group[node]
+            return node
+
+        minor = [i for i, state in enumerate(self._states) if state[:2] not in self._main]
+        for u, v in [*self._access, *(self._states[i][:2] for i in minor)]:
+            if u not in self._anchors and v not in self._anchors:
+                a, b = sorted((find(u), find(v)))
+                group[b] = a
+        members: dict[Street, list[int]] = defaultdict(list)
+        for index in minor:
+            u, v, _key = self._states[index]
+            inside = [node for node in (u, v) if node not in self._anchors]
+            # A street from main road to main road is a block of its own.
+            members[(find(inside[0]), -1) if inside else street(u, v)].append(index)
+        block_of = {index: key for key, indices in members.items() for index in indices}
+        moves: dict[Street, list[tuple[int, int, float]]] = defaultdict(list)
+        for a, b, delay in self._moves:
+            # Routes that touch a main road on the way are two shortcuts, not one.
+            if a in block_of and b in block_of and self._states[a][1] not in self.main_nodes:
+                moves[block_of[a]].append((a, b, delay))
+        return [self._block(members[key], moves[key]) for key in sorted(members)]
+
+    def _block(self, members: list[int], moves: list[tuple[int, int, float]]) -> _Block:
+        states = [self._states[index] for index in members]
+        number = {index: position for position, index in enumerate(members)}
+        streets = sorted({street(u, v) for u, v, _key in states})
+        street_number = {item: index for index, item in enumerate(streets)}
+        junctions = sorted({n for state in states for n in state[:2] if n in self.main_nodes})
+        junction = {node: index for index, node in enumerate(junctions)}
+        steps = [(number[a], number[b], delay + self._seconds[b]) for a, b, delay in moves]
+        for index, position in number.items():
+            u, v, _key = self._states[index]
+            if u in junction and np.isfinite(self._way_in[index]):
+                steps.append((len(states) + junction[u], position, self._entry(index)))
+            if v in junction and np.isfinite(self._way_out[index]):
+                end = len(states) + len(junctions) + junction[v]
+                steps.append((position, end, float(self._way_out[index])))
+        routes = _matrix(steps, len(states) + 2 * len(junctions))
+        of_state = np.array([street_number[street(u, v)] for u, v, _key in states], dtype=int)
+        # Points past the directed streets are junctions, which stay open.
+        of_point = np.concatenate([of_state, np.full(2 * len(junctions), -1)])
+        return _Block(
+            streets=streets,
+            junctions=junctions,
+            states=states,
+            routes=routes,
+            seconds=routes.data.copy(),
+            street_of_step=of_point[routes.indices],
+            street_of_state=of_state,
+        )
+
+    # Searching
+
+    def _search(
+        self, block: _Block, closed: Collection[int]
+    ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+        """Residential seconds and main-road savings between junctions, and the way there."""
+        shut = np.zeros(len(block.streets) + 1, dtype=bool)  # last: steps into no street
+        shut[list(closed)] = True
+        block.routes.data[:] = np.where(shut[block.street_of_step], CLOSED_S, block.seconds)
+        count = len(block.junctions)
+        starts = np.arange(block.first_start, block.first_start + count)
+        seconds, before = dijkstra(
+            block.routes, indices=starts, return_predecessors=True, limit=CLOSED_S / 2
+        )
+        minor = seconds[:, block.first_end :]
+        np.fill_diagonal(minor, np.inf)
+        if block.by_main is None:
+            # Closures only lengthen residential routes, so the first search,
+            # made before any closure, sets how far to look on the main roads.
+            block.by_main = self._by_main(block, minor)
+        reached = np.isfinite(minor)
+        saving = np.full(minor.shape, -np.inf)
+        saving[reached] = np.minimum(block.by_main[reached] - minor[reached], MISSING_MAIN_ROUTE_S)
+        return minor, saving, before
+
+    def _by_main(self, block: _Block, minor: np.ndarray) -> np.ndarray:
+        reached = minor[np.isfinite(minor)]
+        if not reached.size:
+            return np.full(minor.shape, np.inf)
+        numbers = np.array([self._main_junction[node] for node in block.junctions])
+        first_end = self._main_states + len(self._main_junction)
+        return dijkstra(
+            self._main_routes,
+            indices=self._main_states + numbers,
+            limit=float(reached.max()) + MISSING_MAIN_ROUTE_S,
+        )[:, first_end + numbers]
+
+    def _found(
+        self, block: _Block, closed: Collection[int]
+    ) -> Iterable[tuple[list[int], float, float]]:
+        """States, seconds and saving of each shortcut left with some streets closed."""
+        if len(block.junctions) < 2:
+            return
+        minor, saving, before = self._search(block, closed)
+        for start, end in np.argwhere(saving >= self.min_saving_seconds).tolist():
+            row = before[start]
+            path = []
+            point = int(row[block.first_end + end])
+            while point < block.first_start:
+                path.append(point)
+                point = int(row[point])
+            yield path[::-1], float(minor[start, end]), float(saving[start, end])
+
+    def _shortcuts(self, block: _Block, closed: Collection[int] = ()) -> list[Shortcut]:
+        found = []
+        for path, seconds, saving in self._found(block, closed):
+            states = [block.states[index] for index in path]
+            nodes = (states[0][0], *(state[1] for state in states))
+            found.append(Shortcut(nodes, seconds, saving))
+        return found
 
     def find(self) -> list[Shortcut]:
         """Every shortcut in the network as it stands, largest saving first."""
-        found = [
-            item
-            for start in sorted(self.main_nodes)
-            if self._minor.get(start)
-            for item in self.shortcuts_from(start, exact=True)
-        ]
+        found = [item for block in self.blocks for item in self._shortcuts(block)]
         return sorted(found, key=lambda item: (-item.saving_seconds, item.path))
 
-    def _cost(self, item: Street) -> float:
-        if item not in self._costs:
-            self._costs[item] = self._closure_cost(*item)
-        return self._costs[item]
+    # Closing
 
-    def _close(self, item: Street) -> tuple:
-        u, v = item
-        removed = []
-        for a, b in ((u, v), (v, u)):
-            seconds = self._minor.get(a, {}).pop(b, None)
-            had_access = b in self._access_out.get(a, ())
-            if had_access:
-                self._access_out[a].discard(b)
-                self._access_in[b].discard(a)
-            removed.append((a, b, seconds, had_access))
-        return tuple(removed)
+    def solve(self, *, max_rounds: int = MAX_ROUNDS, workers: int = 1) -> ShortcutDesign:
+        """Close every shortcut as cheaply as possible without cutting anyone off.
 
-    def _open(self, removed: tuple, *, cars: bool = True, residents: bool = True) -> None:
-        for a, b, seconds, had_access in removed:
-            if cars and seconds is not None:
-                self._minor[a][b] = seconds
-            if residents and had_access:
-                self._access_out[a].add(b)
-                self._access_in[b].add(a)
-
-    def _reaches_main(self, node: int) -> bool:
-        """Whether a resident at ``node`` can drive to and from the main network."""
-        for neighbours in (self._access_out, self._access_in):
-            seen = {node}
-            queue = [node]
-            for current in queue:
-                if current in self._anchors:
-                    break
-                for other in neighbours.get(current, ()):
-                    if other not in seen:
-                        seen.add(other)
-                        queue.append(other)
-            else:
-                return False
-        return True
-
-    def _strands(self, item: Street, removed: tuple) -> bool:
-        """Whether closing ``item`` (already closed) cut off either of its ends.
-
-        Any junction that relied on the street can still get to one of its
-        ends, so checking the two ends covers all of them.
-        """
-        for node in item:
-            if self._reaches_main(node):
-                continue
-            if node not in self._had_access:
-                self._open(removed, cars=False)
-                self._had_access[node] = self._reaches_main(node)
-                for a, b, _seconds, had_access in removed:
-                    if had_access:
-                        self._access_out[a].discard(b)
-                        self._access_in[b].discard(a)
-            if self._had_access[node]:
-                return True
-        return False
-
-    def solve(self) -> ShortcutDesign:
-        """Close every shortcut, each time on the street that stops the most.
-
-        Streets some residents depend on are left for last and get a gate that
-        lets residents through. Closures made unnecessary by later ones are
-        taken out again at the end.
+        More rounds prove more blocks best; ``workers`` solves blocks side by side.
         """
         design = ShortcutDesign()
-        routes: dict[int, list[Shortcut]] = {
-            start: self.shortcuts_from(start)
-            for start in sorted(self.main_nodes)
-            if self._minor.get(start)
-        }
-        design.shortcuts_before = sum(map(len, routes.values()))
-        users: dict[Street, set[tuple[int, int]]] = defaultdict(set)
-
-        def index(start: int, *, add: bool) -> None:
-            for item in routes.get(start, ()):
-                for used in item.streets:
-                    if add:
-                        users[used].add((start, item.path[-1]))
-                    else:
-                        users[used].discard((start, item.path[-1]))
-
-        for start in routes:
-            index(start, add=True)
-
-        closed: dict[Street, tuple] = {}
-        needed: set[Street] = set()
-        for gates in (False, True):
-            queue = [
-                (-len(pairs) / self._cost(item), item) for item, pairs in users.items() if pairs
-            ]
-            heapq.heapify(queue)
-            while queue:
-                priority, item = heapq.heappop(queue)
-                count = len(users[item])
-                if not count or (not gates and item in needed):
-                    continue
-                current = -count / self._cost(item)
-                if current != priority:
-                    heapq.heappush(queue, (current, item))
-                    continue
-                removed = self._close(item)
-                if gates:
-                    self._open(removed, cars=False)
-                    design.gates.append(item)
-                elif self._strands(item, removed):
-                    self._open(removed)
-                    needed.add(item)
-                    continue
-                else:
-                    design.filters.append(item)
-                closed[item] = removed
-                for start in sorted({start for start, _target in users[item]}):
-                    index(start, add=False)
-                    routes[start] = self.shortcuts_from(start)
-                    index(start, add=True)
-                    for shortcut in routes[start]:
-                        for used in shortcut.streets:
-                            heapq.heappush(queue, (-len(users[used]) / self._cost(used), used))
-
-        self._drop_unneeded(design, closed)
-        design.remaining = self.find()
+        busy = [
+            (index, len(list(self._found(block, ())))) for index, block in enumerate(self.blocks)
+        ]
+        busy = [(index, count) for index, count in busy if count]
+        # The hardest blocks first, so that no worker is left alone at the end.
+        busy.sort(key=lambda item: (-len(self.blocks[item[0]].streets), item))
+        plans = dict(
+            spread(
+                lambda index: (index, self._solve_block(self.blocks[index], max_rounds)),
+                [index for index, _count in busy],
+                workers,
+            )
+        )
+        for index, count in sorted(busy):
+            block, plan = self.blocks[index], plans[index]
+            design.shortcuts_before += count
+            design.filters += [block.streets[item] for item in sorted(plan.filters)]
+            design.gates += [block.streets[item] for item in sorted(plan.gates)]
+            design.cost += plan.cost
+            design.lower_bound += plan.lower_bound
+            design.blocks += 1
+            design.blocks_proven += plan.lower_bound >= plan.cost
+            design.remaining += self._shortcuts(block, plan.closed)
         return design
 
-    def _drop_unneeded(self, design: ShortcutDesign, closed: dict[Street, tuple]) -> None:
-        """Reopen each closure that no shortcut needs any more, gates first."""
-        for items in (design.gates, design.filters):
-            for item in list(items):
-                self._open(closed[item])
-                if any(self.shortcuts_from(start) for start in self._sources_near(item)):
-                    self._close(item)
-                    if items is design.gates:
-                        self._open(closed[item], cars=False)
-                else:
-                    items.remove(item)
+    def _solve_block(self, block: _Block, max_rounds: int = MAX_ROUNDS) -> Closures:
+        cost = [float(self._closure_cost(*item)) for item in block.streets]
+
+        def shortcuts(closed: Collection[int]) -> list[Streets]:
+            return [
+                frozenset(block.street_of_state[path].tolist())
+                for path, _seconds, _saving in self._found(block, closed)
+            ]
+
+        networks = [
+            ResidentAccess(block.streets, ways, self._anchors, self._neighbours(ways))
+            for ways in (self._access, self._access_for_all)
+        ]
+        if networks[0].place == networks[1].place and networks[0].steps == networks[1].steps:
+            networks.pop()
+        return cheapest_closures(
+            BlockProblem(
+                filter_cost=cost,
+                gate_cost=[item + RESIDENT_GATE_EXTRA_COST for item in cost],
+                shortcuts=shortcuts,
+                residents=AccessOnEach(networks) if len(networks) > 1 else networks[0],
+            ),
+            max_rounds,
+        )
+
+    def _neighbours(self, ways: set[Street]) -> dict[int, set[int]]:
+        """Junctions joined by a street in ``ways``, in either direction."""
+        if id(ways) not in self._joined:
+            joined = self._joined[id(ways)] = defaultdict(set)
+            for u, v in ways:
+                joined[u].add(v)
+                joined[v].add(u)
+        return self._joined[id(ways)]
+
+
+def _matrix(steps: list[tuple[int, int, float]], size: int) -> csr_matrix:
+    """Graph matrix that keeps the fastest of parallel steps."""
+    best: dict[tuple[int, int], float] = {}
+    for a, b, seconds in steps:
+        if np.isfinite(seconds):
+            # A zero would read as "no step" in a sparse matrix.
+            best[a, b] = min(best.get((a, b), np.inf), max(float(seconds), 1e-6))
+    places = np.array(sorted(best), dtype=np.int32).reshape(-1, 2)
+    values = np.array([best[a, b] for a, b in places.tolist()], dtype=float)
+    matrix = csr_matrix((values, (places[:, 0], places[:, 1])), shape=(size, size))
+    matrix.sort_indices()
+    return matrix

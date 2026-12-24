@@ -2,7 +2,7 @@ import numpy as np
 import pytest
 
 from app.models.simulation import SimulatedLink
-from app.services.impact.environment import EnvironmentModel, crtn_laeq, nox_g_per_km
+from app.services.impact.environment import EnvironmentModel, cnossos_laeq, nox_g_per_km
 from app.services.importers.open_data import AirQualityStation
 from app.services.importers.population import PopulationGrid
 
@@ -26,10 +26,16 @@ def road(lon0, lat, lon1, volume, planned, highway="primary"):
     )
 
 
-def test_crtn_and_emission_curves_have_the_expected_shape():
-    level = crtn_laeq(np.array([1000.0, 2000.0]), np.array([50.0, 50.0]), np.array([0.0, 0.0]))
-    assert level[0] == pytest.approx(66.4, abs=0.1)
+def test_noise_and_emission_curves_have_the_expected_shape():
+    none = np.zeros(2)
+    level = cnossos_laeq(np.array([1000.0, 2000.0]), np.array([50.0, 50.0]), none)
+    # Close to other national methods for 1,000 cars an hour at 50 km/h.
+    assert 64.0 < level[0] < 69.0
     assert level[1] - level[0] == pytest.approx(3.01, abs=0.01)
+    calmed = cnossos_laeq(np.array([1000.0, 1000.0]), np.array([50.0, 30.0]), none)
+    assert 2.0 < calmed[0] - calmed[1] < 5.0
+    lorries = cnossos_laeq(np.array([1000.0, 1000.0]), np.array([50.0, 50.0]), np.array([0, 0.1]))
+    assert lorries[1] > lorries[0] + 1.0
     factors = nox_g_per_km(np.array([10.0, 50.0, 120.0]), np.zeros(3))
     assert factors[1] < factors[0] and factors[1] < factors[2]
 
