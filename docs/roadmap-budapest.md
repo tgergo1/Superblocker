@@ -4,6 +4,17 @@ Working list for the automated superblock tool, targeted at Budapest. Sources: t
 
 Rules: free tools and open data only; every feature ships with tests; screening outputs stay outside the implementation gate.
 
+## December 2026: whole neighbourhoods
+
+The reevaluation of 2026-12-24 found that the plan was not airtight, that the traffic model failed the bridge counts, and that 7,434 closures are not a buildable plan. Entries under "Done" below that describe the small-cell plan, its through-route checks or its traffic effects are kept as history; their numbers are superseded by `docs/research/december-2026-runs.md`.
+
+- [x] Shortcut solver (`app/services/constraint/shortcut_solver.py`): tests every pair of main-road junctions and closes every residential route that saves 10 seconds or more, with resident access checked at each step.
+- [x] Whole neighbourhoods as the default planning mode: 565 areas, 2,578 closures instead of 7,434.
+- [x] Car-access tags and bus lanes from OpenStreetMap: closed, permit-only and destination-only streets are no longer offered to through traffic, and bus lanes no longer count as car capacity.
+- [x] Turn bans matched to the right street, with bans that close every way on ignored (8 junctions).
+- [x] Traffic model: 800 m zones, entries where main roads cross the city boundary, and a fit to published bridge counts, congestion and boundary traffic (`scripts/budapest_counts.json`).
+- [x] Test against two built schemes, Magdolna and Belső-Erzsébetváros.
+
 ## Done
 
 - [x] Coverage frontier: `app/services/optimization/coverage.py` scores each superblock by interior vehicle-km removed per unit of boundary vehicle-km added (from one full-plan assignment) and builds plans with only the best share. On Budapest (Nov 2026 run, 2,291 superblocks) 60% of superblocks carry no modelled through traffic; the best 25% remove 78% of the interior traffic the full plan removes at a little over half its trip-time penalty (+9.9% against +18.2%, fixed demand).
@@ -67,10 +78,8 @@ Rules: free tools and open data only; every feature ships with tests; screening 
 
 ## Next
 
-Superblock creation comes first; impact, health and data work support it.
-
-0. **Entry charge design.** Test a charge that keeps cross-river through traffic charged (bridges at the zone ends charged too, or a per-day charge for driving anywhere in the inner districts), a per-day rather than per-entry charge, and a spread of values of time in route choice, then check the ring and bridge loads against counts once any exist.
-
-1. **Health, next step.** Calibrate the NO2 share against OKIR stations. Resident weighting is done. The gap between people-weighted and per-superblock results came from outer districts left as single cells of 1,000-12,000 ha (no main road to split on) holding about 30% of residents; those now split along residential streets. Remaining: about 5,300 ha of motorway-only or hillside cells, and the 20-100 ha suburban cells that keep their residential streets inside.
-2. **Crossings and diverted traffic.** No main-road entry reaches another main-road junction through residential streets after the seal pass (up to 30 seals per entry, only on streets a superblock owns). About 690 minor streets still gain traffic in the screening; check which are split streets with a gate (residents only) and which are real detours. About 930 of the 1,308 destination-only gates come from split streets the access repair had to open; 760 of those are a single block-long section with no other place for a filter. Trying interior filters first instead saved only 68 gates and removed 5% less through traffic, so the order stays.
-3. **Performance.** A whole-Budapest plan takes about 97 s. Measured per stage: sizing cells 49 s, constraint enforcement 14 s, the access repair and redesigns 18 s, building the result (traffic screening) 11 s, the gate and crossing passes 6 s. Caching split trials within a cell gave no gain (the second, relaxed pass rarely runs). Next: parallel traffic screening per superblock, and cheaper graph copies in the access passes.
+1. **Pilot packages.** Three to five areas with one map, filter list, cost and counting plan each, reviewed by a district engineer.
+2. **Counts on residential streets.** The traffic model carries about half of the counted traffic around Újlipótváros and puts it on the wrong streets. It needs smaller zones and counts inside districts, or BKK's EFM 3.0, before it can say anything about a single street.
+3. **Main-road delay.** The solver slows every main road by 1.5. Replace that with measured peak speeds where they exist.
+4. **Very large areas.** Eight areas are over 1,000 ha. Decide with the districts where they should be divided.
+5. **Trim the code.** One traffic model and one design engine are enough; the older detectors and estimators can go once the app no longer calls them.

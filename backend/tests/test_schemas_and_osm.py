@@ -154,7 +154,7 @@ def test_exact_boundary_uses_polygon_graph_download(monkeypatch):
 
     result = asyncio.run(get_street_network_graph(bbox, boundary=boundary))
 
-    assert result is graph
+    assert set(result.nodes) == set(graph.nodes)
     assert captured["polygon"].equals(Polygon(boundary.coordinates[0]))
     assert captured["network_type"] == "drive"
 

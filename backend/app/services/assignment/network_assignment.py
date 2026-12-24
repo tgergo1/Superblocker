@@ -31,6 +31,7 @@ from app.models.schemas import (
     TurnRestriction,
     VehicleClass,
 )
+from app.services.network.car_access import car_lanes
 from app.services.network.turn_graph import TurnGraph, TurnGraphBuilder
 
 type EdgeRef = tuple[int, int, int]
@@ -65,7 +66,7 @@ def _edge_capacity_vph(data: Mapping[str, Any]) -> float:
     explicit = _as_float(data.get("capacity"), 0.0)
     if explicit > 0:
         return explicit
-    lanes = max(1.0, _as_float(data.get("lanes"), 1.0))
+    lanes = car_lanes(data)
     per_lane = {
         "motorway": 2_000.0,
         "trunk": 1_800.0,

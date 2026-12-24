@@ -1,5 +1,7 @@
 # November 2026 runs: sensitivity and improvements
 
+> **Withdrawn.** The traffic model behind these runs used 2.6 km zones, ignored streets closed to cars and failed Budapest's bridge counts, and the plan still left 435 shortcuts open. Do not quote these numbers. See [`december-2026-runs.md`](december-2026-runs.md).
+
 Whole-Budapest runs behind Section 5.4 of `docs/paper/superblocks-budapest.tex`. Result files (without per-link maps) are in `runs-2026-11/`.
 
 ## Setup

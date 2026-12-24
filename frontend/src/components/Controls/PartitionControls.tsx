@@ -140,7 +140,7 @@ export interface PartitionParameters {
   minAreaHectares: number;
   maxAreaHectares: number;
   keepResidentialInside?: boolean;
-  planningMode?: 'superblocks' | 'circulation_sectors';
+  planningMode?: 'neighbourhoods' | 'superblocks' | 'circulation_sectors';
 }
 
 interface PartitionControlsProps {
@@ -211,12 +211,13 @@ export function PartitionControls({
     [partition],
   );
 
-  const sectorMode = parameters.planningMode === 'circulation_sectors';
+  const planningMode = parameters.planningMode ?? 'neighbourhoods';
+  const sectorMode = planningMode === 'circulation_sectors';
   const ranges = sectorMode
     ? { target: [50, 300, 10], min: [10, 100, 5], max: [100, 600, 10] }
     : { target: [6, 25, 1], min: [2, 15, 1], max: [10, 40, 1] };
 
-  const handlePlanningModeChange = (mode: 'superblocks' | 'circulation_sectors') => {
+  const handlePlanningModeChange = (mode: 'neighbourhoods' | 'superblocks' | 'circulation_sectors') => {
     onParametersChange(
       mode === 'circulation_sectors'
         ? { ...parameters, planningMode: mode, targetSizeHectares: 150, minAreaHectares: 30, maxAreaHectares: 400 }
@@ -376,12 +377,12 @@ export function PartitionControls({
         <span className="planner-kicker">Automated analysis</span>
         <h2>Citywide superblock plan</h2>
         <p>
-          Loads the complete selected road network, extracts closed superblock cells,
-          and blocks cross-sector shortcuts inside every generated cell.
+          Loads the complete selected road network, finds the neighbourhoods between
+          main roads, and closes every residential shortcut through them.
         </p>
         <div className="planner-rule">
           <span aria-hidden="true">→</span>
-          Enter and return on the same side; cross-traffic stays on boundary roads.
+          Every street stays reachable by car; through traffic stays on the main roads.
         </div>
       </div>
 
@@ -531,11 +532,11 @@ export function PartitionControls({
             <span>
               <strong>
                 {allCrossTrafficBlocked
-                  ? 'Modeled cross-sector paths blocked'
+                  ? 'Modeled shortcuts closed'
                   : 'Modeled path validation incomplete'}
               </strong>
               <small>
-                {validatedSuperblocks}/{partition.total_superblocks} cells pass the graph path test; this is not field compliance
+                {validatedSuperblocks}/{partition.total_superblocks} areas pass the shortcut test; this is not field compliance
               </small>
             </span>
           </div>
@@ -771,8 +772,18 @@ export function PartitionControls({
             <button
               type="button"
               role="radio"
-              aria-checked={!sectorMode}
-              className={!sectorMode ? 'active' : ''}
+              aria-checked={planningMode === 'neighbourhoods'}
+              className={planningMode === 'neighbourhoods' ? 'active' : ''}
+              onClick={() => handlePlanningModeChange('neighbourhoods')}
+            >
+              Neighbourhoods
+              <small>Between main roads · fewest filters</small>
+            </button>
+            <button
+              type="button"
+              role="radio"
+              aria-checked={planningMode === 'superblocks'}
+              className={planningMode === 'superblocks' ? 'active' : ''}
               onClick={() => handlePlanningModeChange('superblocks')}
             >
               Superblocks
@@ -790,78 +801,86 @@ export function PartitionControls({
             </button>
           </div>
 
-          {/* Target Size */}
-          <div className="param-group">
-            <label className="param-label" htmlFor="partition-target-size">
-              <span>Target size</span>
-              <span className="param-value">{parameters.targetSizeHectares} ha</span>
-            </label>
-            <input
-              type="range"
-              id="partition-target-size"
-              min={ranges.target[0]}
-              max={ranges.target[1]}
-              step={ranges.target[2]}
-              value={parameters.targetSizeHectares}
-              onChange={(e) => handleTargetSizeChange(Number(e.target.value))}
-              className="param-slider"
-            />
+          {planningMode === 'neighbourhoods' ? (
             <span className="param-hint">
-              {sectorMode ? 'Ghent sectors: 100-300 ha, crossed only via the main road grid' : 'Barcelona standard: 9-16 ha'}
+              Main roads set the size. Filters go only where a residential route beats the main roads.
             </span>
-          </div>
+          ) : (
+            <>
+              {/* Target Size */}
+              <div className="param-group">
+                <label className="param-label" htmlFor="partition-target-size">
+                  <span>Target size</span>
+                  <span className="param-value">{parameters.targetSizeHectares} ha</span>
+                </label>
+                <input
+                  type="range"
+                  id="partition-target-size"
+                  min={ranges.target[0]}
+                  max={ranges.target[1]}
+                  step={ranges.target[2]}
+                  value={parameters.targetSizeHectares}
+                  onChange={(e) => handleTargetSizeChange(Number(e.target.value))}
+                  className="param-slider"
+                />
+                <span className="param-hint">
+                  {sectorMode ? 'Ghent sectors: 100-300 ha, crossed only via the main road grid' : 'Barcelona standard: 9-16 ha'}
+                </span>
+              </div>
 
-          {/* Min Area */}
-          <div className="param-group">
-            <label className="param-label" htmlFor="partition-min-area">
-              <span>Min area</span>
-              <span className="param-value">{parameters.minAreaHectares} ha</span>
-            </label>
-            <input
-              type="range"
-              id="partition-min-area"
-              min={ranges.min[0]}
-              max={ranges.min[1]}
-              step={ranges.min[2]}
-              value={parameters.minAreaHectares}
-              onChange={(e) => handleMinAreaChange(Number(e.target.value))}
-              className="param-slider"
-            />
-          </div>
+              {/* Min Area */}
+              <div className="param-group">
+                <label className="param-label" htmlFor="partition-min-area">
+                  <span>Min area</span>
+                  <span className="param-value">{parameters.minAreaHectares} ha</span>
+                </label>
+                <input
+                  type="range"
+                  id="partition-min-area"
+                  min={ranges.min[0]}
+                  max={ranges.min[1]}
+                  step={ranges.min[2]}
+                  value={parameters.minAreaHectares}
+                  onChange={(e) => handleMinAreaChange(Number(e.target.value))}
+                  className="param-slider"
+                />
+              </div>
 
-          {/* Max Area */}
-          <div className="param-group">
-            <label className="param-label" htmlFor="partition-max-area">
-              <span>Max area</span>
-              <span className="param-value">{parameters.maxAreaHectares} ha</span>
-            </label>
-            <input
-              type="range"
-              id="partition-max-area"
-              min={ranges.max[0]}
-              max={ranges.max[1]}
-              step={ranges.max[2]}
-              value={parameters.maxAreaHectares}
-              onChange={(e) => handleMaxAreaChange(Number(e.target.value))}
-              className="param-slider"
-            />
-          </div>
+              {/* Max Area */}
+              <div className="param-group">
+                <label className="param-label" htmlFor="partition-max-area">
+                  <span>Max area</span>
+                  <span className="param-value">{parameters.maxAreaHectares} ha</span>
+                </label>
+                <input
+                  type="range"
+                  id="partition-max-area"
+                  min={ranges.max[0]}
+                  max={ranges.max[1]}
+                  step={ranges.max[2]}
+                  value={parameters.maxAreaHectares}
+                  onChange={(e) => handleMaxAreaChange(Number(e.target.value))}
+                  className="param-slider"
+                />
+              </div>
 
-          <label className="checkbox-label" htmlFor="partition-keep-residential">
-            <input
-              type="checkbox"
-              id="partition-keep-residential"
-              checked={parameters.keepResidentialInside ?? true}
-              onChange={(e) => onParametersChange({ ...parameters, keepResidentialInside: e.target.checked })}
-            />
-            <span>Keep busy residential streets inside superblocks</span>
-          </label>
-          <span className="param-hint">
-            Busy residential streets are filtered instead of becoming boundary roads; quiet ones may split large cells.
-          </span>
+              <label className="checkbox-label" htmlFor="partition-keep-residential">
+                <input
+                  type="checkbox"
+                  id="partition-keep-residential"
+                  checked={parameters.keepResidentialInside ?? true}
+                  onChange={(e) => onParametersChange({ ...parameters, keepResidentialInside: e.target.checked })}
+                />
+                <span>Keep busy residential streets inside superblocks</span>
+              </label>
+              <span className="param-hint">
+                Busy residential streets are filtered instead of becoming boundary roads; quiet ones may split large cells.
+              </span>
+            </>
+          )}
 
           <span className="settings-note">
-            Directional sectors and cross-traffic blocking are always enforced.
+            Every residential shortcut between main roads is always closed.
           </span>
         </div>
       )}

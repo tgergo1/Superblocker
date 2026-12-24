@@ -68,17 +68,37 @@ class EntryChargeSettings(BaseModel):
         return ring
 
 
+class TrafficCount(BaseModel):
+    """Motor vehicles counted on one street, both directions together."""
+
+    name: str = Field(min_length=1, max_length=200, description="Street name as in OpenStreetMap")
+    lat: float = Field(ge=-90, le=90)
+    lon: float = Field(ge=-180, le=180)
+    vehicles_per_day: float = Field(gt=0)
+    # Fit the model to this count; otherwise it only checks the result.
+    calibrate: bool = True
+
+
 class CapacitySimulationSettings(BaseModel):
     """Assumptions for the synthetic peak-hour demand and the assignment."""
 
     zone_size_m: float = Field(default=800.0, ge=150.0, le=5_000.0)
-    max_zones: int = Field(default=100, ge=4, le=1_000)
+    # Fewer zones than the area needs make every zone larger than zone_size_m.
+    max_zones: int = Field(default=1_000, ge=4, le=2_000)
     connectors_per_zone: int = Field(default=8, ge=1, le=30)
     # Peak-hour car trips at demand level 1.0. Left empty, the level is
     # calibrated so today's average trip takes ``target_peak_travel_time_index``
     # times its empty-street time, a typical European capital at peak.
     peak_hour_trips: float | None = Field(default=None, gt=0, le=10_000_000)
     target_peak_travel_time_index: float = Field(default=1.3, gt=1, le=5)
+    # Street counts, for example a city's bridges. Where some are to be fitted,
+    # they set the number of trips, the travel time index sets how strongly
+    # traffic slows streets down, and a constant delay at each counted street
+    # stands for what makes drivers avoid it and the map does not show.
+    traffic_counts: list[TrafficCount] = Field(default_factory=list, max_length=500)
+    peak_hour_share_of_day: float = Field(default=0.07, gt=0, le=1)
+    fit_count_delays: bool = True
+    calibration_rounds: int = Field(default=10, ge=2, le=40)
     # Gravity model: share of trips falls by exp(-decay * free-flow minutes).
     distance_decay_per_minute: float = Field(default=0.12, ge=0, le=2)
     demand_levels: list[float] = Field(
@@ -90,6 +110,9 @@ class CapacitySimulationSettings(BaseModel):
     convergence_gap: float = Field(default=0.005, gt=0, le=1)
     bpr_alpha: float = Field(default=0.15, ge=0, le=10)
     bpr_beta: float = Field(default=4.0, ge=1, le=10)
+    # A street that ends at traffic lights passes its lane capacity only while
+    # the light is green.
+    signal_green_share: float = Field(default=0.5, gt=0, le=1)
     # The network is "full" when the average trip takes this many times as
     # long as on today's empty streets.
     breakdown_travel_time_index: float = Field(default=2.0, gt=1, le=10)
@@ -118,7 +141,10 @@ class CapacitySimulationSettings(BaseModel):
     # Share of peak car trips that start or end outside the simulated area and
     # enter or leave on its motorways, trunk and primary roads.
     external_trip_share: float = Field(default=0.15, ge=0, le=0.8)
-    gateway_band_m: float = Field(default=600.0, ge=50, le=5_000)
+    # The same as a number of vehicles in the peak hour, where the traffic over
+    # the edge is known; it replaces the share when trips follow counts.
+    external_peak_trips: float | None = Field(default=None, ge=0)
+    gateway_band_m: float = Field(default=300.0, ge=50, le=5_000)
     # How car trips between two zones respond to the plan's change in their
     # travel time: trips scale with (time with plan / time today) ** elasticity.
     # 0 keeps demand fixed (the worst case for the plan).
@@ -153,6 +179,19 @@ class CapacitySimulationRequest(BaseModel):
 
     partition: CityPartition
     settings: CapacitySimulationSettings = Field(default_factory=CapacitySimulationSettings)
+
+
+class TrafficCountFit(BaseModel):
+    """Modelled peak-hour traffic beside the count on one street."""
+
+    name: str
+    calibrated: bool
+    counted_vph: float
+    # Before each counted street got its own constant delay.
+    modelled_before_fit_vph: float | None = None
+    modelled_vph: float
+    planned_vph: float
+    delay_seconds: float = 0.0
 
 
 class SimulationLevelResult(BaseModel):
@@ -359,5 +398,8 @@ class CapacitySimulationResult(BaseModel):
     # Air and noise from this run's traffic, when stations and residents are given.
     environment: EnvironmentSummary | None = None
     entry_charge: EntryChargeSummary | None = None
+    # Congestion strength the run used, and how it compares with street counts.
+    bpr_alpha: float = 0.15
+    traffic_counts: list[TrafficCountFit] = Field(default_factory=list)
     limitations: list[str] = Field(default_factory=list)
     processing_time_seconds: float = Field(default=0.0, ge=0)

@@ -1,0 +1,662 @@
+{
+ "method": "static_user_equilibrium_frank_wolfe",
+ "settings": {
+  "zone_size_m": 800.0,
+  "max_zones": 1000,
+  "connectors_per_zone": 8,
+  "peak_hour_trips": null,
+  "target_peak_travel_time_index": 1.9,
+  "traffic_counts": [
+   {
+    "name": "\u00c1rp\u00e1d h\u00edd",
+    "lat": 47.53843,
+    "lon": 19.05039,
+    "vehicles_per_day": 101502.0,
+    "calibrate": true
+   },
+   {
+    "name": "Margit h\u00edd",
+    "lat": 47.51429,
+    "lon": 19.04312,
+    "vehicles_per_day": 51416.0,
+    "calibrate": true
+   },
+   {
+    "name": "Erzs\u00e9bet h\u00edd",
+    "lat": 47.49114,
+    "lon": 19.0499,
+    "vehicles_per_day": 70360.0,
+    "calibrate": true
+   },
+   {
+    "name": "Szabads\u00e1g h\u00edd",
+    "lat": 47.4857,
+    "lon": 19.05497,
+    "vehicles_per_day": 8740.0,
+    "calibrate": true
+   },
+   {
+    "name": "Pet\u0151fi h\u00edd",
+    "lat": 47.47895,
+    "lon": 19.06349,
+    "vehicles_per_day": 62174.0,
+    "calibrate": true
+   },
+   {
+    "name": "R\u00e1k\u00f3czi h\u00edd",
+    "lat": 47.46873,
+    "lon": 19.06694,
+    "vehicles_per_day": 84795.0,
+    "calibrate": true
+   },
+   {
+    "name": "Visegr\u00e1di utca",
+    "lat": 47.51172,
+    "lon": 19.05353,
+    "vehicles_per_day": 683.0,
+    "calibrate": false
+   },
+   {
+    "name": "Heged\u0171s Gyula utca",
+    "lat": 47.51219,
+    "lon": 19.05232,
+    "vehicles_per_day": 4457.0,
+    "calibrate": false
+   },
+   {
+    "name": "Pann\u00f3nia utca",
+    "lat": 47.51263,
+    "lon": 19.05106,
+    "vehicles_per_day": 6662.0,
+    "calibrate": false
+   },
+   {
+    "name": "T\u00e1tra utca",
+    "lat": 47.51334,
+    "lon": 19.0504,
+    "vehicles_per_day": 779.0,
+    "calibrate": false
+   },
+   {
+    "name": "Katona J\u00f3zsef utca",
+    "lat": 47.5149,
+    "lon": 19.04843,
+    "vehicles_per_day": 1646.0,
+    "calibrate": false
+   },
+   {
+    "name": "Radn\u00f3ti Mikl\u00f3s utca",
+    "lat": 47.51634,
+    "lon": 19.04938,
+    "vehicles_per_day": 3026.0,
+    "calibrate": false
+   },
+   {
+    "name": "Ipoly utca",
+    "lat": 47.52076,
+    "lon": 19.05228,
+    "vehicles_per_day": 1594.0,
+    "calibrate": false
+   },
+   {
+    "name": "Gogol utca",
+    "lat": 47.52156,
+    "lon": 19.05276,
+    "vehicles_per_day": 7254.0,
+    "calibrate": false
+   },
+   {
+    "name": "K\u00e1rp\u00e1t utca",
+    "lat": 47.52522,
+    "lon": 19.05658,
+    "vehicles_per_day": 11766.0,
+    "calibrate": false
+   },
+   {
+    "name": "Pann\u00f3nia utca",
+    "lat": 47.52518,
+    "lon": 19.05874,
+    "vehicles_per_day": 4934.0,
+    "calibrate": false
+   },
+   {
+    "name": "Heged\u0171s Gyula utca",
+    "lat": 47.52492,
+    "lon": 19.05985,
+    "vehicles_per_day": 3717.0,
+    "calibrate": false
+   },
+   {
+    "name": "Visegr\u00e1di utca",
+    "lat": 47.52463,
+    "lon": 19.06108,
+    "vehicles_per_day": 1301.0,
+    "calibrate": false
+   },
+   {
+    "name": "Gogol utca",
+    "lat": 47.51985,
+    "lon": 19.06,
+    "vehicles_per_day": 4932.0,
+    "calibrate": false
+   },
+   {
+    "name": "Victor Hugo utca",
+    "lat": 47.51733,
+    "lon": 19.05955,
+    "vehicles_per_day": 4747.0,
+    "calibrate": false
+   },
+   {
+    "name": "Csan\u00e1dy utca",
+    "lat": 47.51596,
+    "lon": 19.05883,
+    "vehicles_per_day": 7146.0,
+    "calibrate": false
+   },
+   {
+    "name": "Radn\u00f3ti Mikl\u00f3s utca",
+    "lat": 47.51379,
+    "lon": 19.05728,
+    "vehicles_per_day": 887.0,
+    "calibrate": false
+   }
+  ],
+  "peak_hour_share_of_day": 0.07,
+  "fit_count_delays": true,
+  "calibration_rounds": 16,
+  "distance_decay_per_minute": 0.12,
+  "demand_levels": [
+   1.0
+  ],
+  "max_iterations": 50,
+  "convergence_gap": 0.005,
+  "bpr_alpha": 0.15,
+  "bpr_beta": 4.0,
+  "signal_green_share": 0.5,
+  "breakdown_travel_time_index": 3.8,
+  "congested_volume_capacity_ratio": 0.9,
+  "max_map_links": 200000,
+  "min_map_volume_vph": 0.0,
+  "turn_model": true,
+  "signal_delay_straight_s": 15.0,
+  "signal_delay_right_s": 12.0,
+  "signal_delay_left_s": 25.0,
+  "give_way_delay_s": 6.0,
+  "give_way_left_extra_s": 6.0,
+  "priority_left_delay_s": 3.0,
+  "dead_end_u_turn_s": 20.0,
+  "gate_penalty_s": 600.0,
+  "external_trip_share": 0.15,
+  "external_peak_trips": 40653.846153846156,
+  "gateway_band_m": 300.0,
+  "demand_elasticity": -0.5,
+  "elastic_iterations": 4,
+  "entry_charge": null
+ },
+ "base_peak_hour_trips": 108579.483512084,
+ "demand_calibrated": true,
+ "zone_count": 771,
+ "connector_count": 5255,
+ "node_count": 24596,
+ "link_count": 63430,
+ "links_closed_by_plan": 4430,
+ "junctions_cut_off_by_plan": 67,
+ "baseline": {
+  "name": "without_superblocks",
+  "levels": [
+   {
+    "demand_multiplier": 1.0,
+    "trips": 108579.483512084,
+    "served_trips": 108579.48351208401,
+    "blocked_trips": 0.0,
+    "vehicle_km": 1045301.5386137668,
+    "vehicle_hours": 54426.49476515394,
+    "mean_trip_minutes": 30.075568424911534,
+    "mean_speed_kph": 19.20574791972478,
+    "travel_time_index": 1.9009513338617696,
+    "congested_km": 280.633071145374,
+    "over_capacity_km": 220.5789034973714,
+    "relative_gap": 0.004786076696845451,
+    "iterations": 33
+   }
+  ],
+  "capacity_multiplier": null,
+  "capacity_trips": null,
+  "capacity_reached": false,
+  "drivable_km": 7926.315471439241
+ },
+ "planned": {
+  "name": "with_superblocks",
+  "levels": [
+   {
+    "demand_multiplier": 1.0,
+    "trips": 108579.483512084,
+    "served_trips": 108579.48351208401,
+    "blocked_trips": 0.0,
+    "vehicle_km": 1086084.821593835,
+    "vehicle_hours": 61313.78488081463,
+    "mean_trip_minutes": 33.88142007913911,
+    "mean_speed_kph": 17.713550447179717,
+    "travel_time_index": 2.1415033552357503,
+    "congested_km": 297.7601416593681,
+    "over_capacity_km": 255.5865256182252,
+    "relative_gap": 0.004887319412854649,
+    "iterations": 47
+   }
+  ],
+  "capacity_multiplier": null,
+  "capacity_trips": null,
+  "capacity_reached": false,
+  "drivable_km": 7254.647254762638
+ },
+ "capacity_change_percent": null,
+ "mean_trip_minutes_change_percent": 12.654296671830135,
+ "vehicle_km_change_percent": 3.9015806897360283,
+ "vehicle_hours_change_percent": 12.654296671830156,
+ "planned_elastic": {
+  "demand_multiplier": 1.0,
+  "trips": 104578.71501108726,
+  "served_trips": 104578.71501108725,
+  "blocked_trips": 0.0,
+  "vehicle_km": 1042144.947495974,
+  "vehicle_hours": 56652.56372862792,
+  "mean_trip_minutes": 32.50330455253063,
+  "mean_speed_kph": 18.395371346087074,
+  "travel_time_index": 2.054398416386046,
+  "congested_km": 281.06207610207787,
+  "over_capacity_km": 228.26822038231077,
+  "relative_gap": 0.004974017336865064,
+  "iterations": 44
+ },
+ "trips_not_made_share": 0.03684644991474362,
+ "elastic_mean_trip_minutes_change_percent": 8.072120510973303,
+ "elastic_vehicle_km_change_percent": -0.30197899851739374,
+ "demand_source": "residents (GHS-POP, European Commission JRC (CC BY 4.0)) and jobs (jobs estimated from Overture Maps places and buildings (CDLA, ODbL))",
+ "external_trip_share": 0.37486846281614694,
+ "gateway_count": 13,
+ "turn_model": true,
+ "movements": 128247,
+ "turn_restrictions_applied": 2946,
+ "signalised_junctions": 2133,
+ "destination_gates": 100,
+ "environment": {
+  "background_no2": 12.210422078528161,
+  "near_coefficient": 0.17305388052093837,
+  "urban_coefficient": 0.398088409306057,
+  "r_squared": 0.594868210837728,
+  "rmse": 3.4049459343121042,
+  "leave_one_out_rmse": 4.853450445607666,
+  "residents": 2083187.5867224932,
+  "scenarios": {
+   "today": {
+    "name": "today",
+    "vehicle_km": 1045303.2589799999,
+    "nox_kg_per_hour": 402.7534061984787,
+    "population_weighted_no2": 22.091484229452917,
+    "residents_no2_over_40": 0.0,
+    "residents_no2_over_20": 1400909.1498832703,
+    "residents_no2_over_10": 2083187.5867224932,
+    "population_weighted_noise_db": 56.04869833188985,
+    "residents_noise_over_55": 1183144.9045211077,
+    "residents_noise_over_65": 245073.88706183434,
+    "residents_noise_over_70": 44130.12821483612
+   },
+   "plan": {
+    "name": "plan",
+    "vehicle_km": 1086084.8904499998,
+    "nox_kg_per_hour": 446.8575193713609,
+    "population_weighted_no2": 23.053214176886136,
+    "residents_no2_over_40": 0.0,
+    "residents_no2_over_20": 1525622.7563254237,
+    "residents_no2_over_10": 2083187.5867224932,
+    "population_weighted_noise_db": 55.70507089492633,
+    "residents_noise_over_55": 1134139.8550487757,
+    "residents_noise_over_65": 255813.50646400452,
+    "residents_noise_over_70": 55404.06733083725
+   },
+   "plan_with_response": {
+    "name": "plan_with_response",
+    "vehicle_km": 1042143.64184,
+    "nox_kg_per_hour": 422.82237565061985,
+    "population_weighted_no2": 22.50399194576675,
+    "residents_no2_over_40": 0.0,
+    "residents_no2_over_20": 1463950.0359396935,
+    "residents_no2_over_10": 2083187.5867224932,
+    "population_weighted_noise_db": 55.56968118314693,
+    "residents_noise_over_55": 1117982.0416294336,
+    "residents_noise_over_65": 246762.51870763302,
+    "residents_noise_over_70": 52995.2911939621
+   }
+  },
+  "stations": [
+   {
+    "name": "Budapest Honv\u00e9d",
+    "lon": 19.069867,
+    "lat": 47.522693,
+    "measured": 20.7,
+    "modelled": 26.780185659384816,
+    "left_out": 28.064310469103656
+   },
+   {
+    "name": "Budapest K\u0151rak\u00e1s park",
+    "lon": 19.144177,
+    "lat": 47.544291,
+    "measured": 18.32,
+    "modelled": 20.960196026109458,
+    "left_out": 21.439768640942752
+   },
+   {
+    "name": "Budapest Szena",
+    "lon": 19.02806699981771,
+    "lat": 47.508056000192234,
+    "measured": 28.32,
+    "modelled": 25.576772631365422,
+    "left_out": 25.154883306617542
+   },
+   {
+    "name": "Budapest Pesthidegkut",
+    "lon": 18.9600080000324,
+    "lat": 47.5619440001522,
+    "measured": 12.56,
+    "modelled": 16.012272192471674,
+    "left_out": 19.288916722164487
+   },
+   {
+    "name": "Budapest Gilice t\u00e9r",
+    "lon": 19.18111,
+    "lat": 47.43,
+    "measured": 24.28,
+    "modelled": 19.09383842568957,
+    "left_out": 17.59274045428368
+   },
+   {
+    "name": "Budapest Gergely utca",
+    "lon": 19.157219,
+    "lat": 47.466982,
+    "measured": 24.73,
+    "modelled": 23.4654594352261,
+    "left_out": 23.3119060478817
+   },
+   {
+    "name": "Budapest Erzs\u00e9bet t\u00e9r",
+    "lon": 19.051903,
+    "lat": 47.498948,
+    "measured": 32.25,
+    "modelled": 28.001246893497914,
+    "left_out": 24.70418716166757
+   },
+   {
+    "name": "Budapest Teleki",
+    "lon": 19.087781000058193,
+    "lat": 47.49194400023793,
+    "measured": 26.47,
+    "modelled": 28.716877176783907,
+    "left_out": 29.822783781151603
+   },
+   {
+    "name": "Budapest Budat\u00e9t\u00e9ny",
+    "lon": 19.0099,
+    "lat": 47.40605,
+    "measured": 21.61,
+    "modelled": 20.63117563708918,
+    "left_out": 20.43245975666712
+   },
+   {
+    "name": "Budapest Kosztol\u00e1nyi D. t\u00e9r",
+    "lon": 19.04094,
+    "lat": 47.474775,
+    "measured": 27.73,
+    "modelled": 27.731975922381967,
+    "left_out": 27.7345931478382
+   }
+  ],
+  "no2_better_residents": {
+   "plan": 0.0,
+   "plan_with_response": 0.0
+  },
+  "no2_worse_residents": {
+   "plan": 1028745.4693244696,
+   "plan_with_response": 58779.51005649567
+  },
+  "noise_better_residents": {
+   "plan": 217629.39990854263,
+   "plan_with_response": 231350.57073783875
+  },
+  "noise_worse_residents": {
+   "plan": 99365.64745116234,
+   "plan_with_response": 86401.82369685173
+  },
+  "limitations": [
+   "NO2 is fitted to measured annual means at the stations; the emission factors set only how traffic is spread by speed and road type.",
+   "Noise is peak-hour LAeq by CRTN with no screening by buildings, so it is loudest-fa\u00e7ade exposure; changes are more reliable than absolute levels."
+  ]
+ },
+ "entry_charge": null,
+ "bpr_alpha": 0.3493002718646745,
+ "traffic_counts": [
+  {
+   "name": "\u00c1rp\u00e1d h\u00edd",
+   "calibrated": true,
+   "counted_vph": 7105.14,
+   "modelled_before_fit_vph": 5405.515036560664,
+   "modelled_vph": 6671.377433519962,
+   "planned_vph": 6678.802316399579,
+   "delay_seconds": 0.0
+  },
+  {
+   "name": "Margit h\u00edd",
+   "calibrated": true,
+   "counted_vph": 3599.1200000000003,
+   "modelled_before_fit_vph": 4376.821440733654,
+   "modelled_vph": 3568.798072714995,
+   "planned_vph": 3334.272100271083,
+   "delay_seconds": 290.36282462296174
+  },
+  {
+   "name": "Erzs\u00e9bet h\u00edd",
+   "calibrated": true,
+   "counted_vph": 4925.200000000001,
+   "modelled_before_fit_vph": 4010.3447620453994,
+   "modelled_vph": 5257.524870012905,
+   "planned_vph": 5251.292682800979,
+   "delay_seconds": 143.6766137681625
+  },
+  {
+   "name": "Szabads\u00e1g h\u00edd",
+   "calibrated": true,
+   "counted_vph": 611.8000000000001,
+   "modelled_before_fit_vph": 3118.530106603561,
+   "modelled_vph": 567.6715478896506,
+   "planned_vph": 774.4703862001375,
+   "delay_seconds": 493.4915795729697
+  },
+  {
+   "name": "Pet\u0151fi h\u00edd",
+   "calibrated": true,
+   "counted_vph": 4352.18,
+   "modelled_before_fit_vph": 4355.151679894472,
+   "modelled_vph": 4741.8078064185775,
+   "planned_vph": 4759.07960083612,
+   "delay_seconds": 210.89972720679998
+  },
+  {
+   "name": "R\u00e1k\u00f3czi h\u00edd",
+   "calibrated": true,
+   "counted_vph": 5935.650000000001,
+   "modelled_before_fit_vph": 5262.726974162251,
+   "modelled_vph": 5721.910300066764,
+   "planned_vph": 5731.173708459213,
+   "delay_seconds": 153.89586854088213
+  },
+  {
+   "name": "Visegr\u00e1di utca",
+   "calibrated": false,
+   "counted_vph": 47.81,
+   "modelled_before_fit_vph": null,
+   "modelled_vph": 356.31576033233927,
+   "planned_vph": 464.535171875211,
+   "delay_seconds": 0.0
+  },
+  {
+   "name": "Heged\u0171s Gyula utca",
+   "calibrated": false,
+   "counted_vph": 311.99,
+   "modelled_before_fit_vph": null,
+   "modelled_vph": 383.6492441638012,
+   "planned_vph": 5.46431179264335,
+   "delay_seconds": 0.0
+  },
+  {
+   "name": "Pann\u00f3nia utca",
+   "calibrated": false,
+   "counted_vph": 466.34000000000003,
+   "modelled_before_fit_vph": null,
+   "modelled_vph": 8.756840793215359,
+   "planned_vph": 231.55301932568906,
+   "delay_seconds": 0.0
+  },
+  {
+   "name": "T\u00e1tra utca",
+   "calibrated": false,
+   "counted_vph": 54.53000000000001,
+   "modelled_before_fit_vph": null,
+   "modelled_vph": 0.0,
+   "planned_vph": 0.0,
+   "delay_seconds": 0.0
+  },
+  {
+   "name": "Katona J\u00f3zsef utca",
+   "calibrated": false,
+   "counted_vph": 115.22000000000001,
+   "modelled_before_fit_vph": null,
+   "modelled_vph": 0.0,
+   "planned_vph": 0.0,
+   "delay_seconds": 0.0
+  },
+  {
+   "name": "Radn\u00f3ti Mikl\u00f3s utca",
+   "calibrated": false,
+   "counted_vph": 211.82000000000002,
+   "modelled_before_fit_vph": null,
+   "modelled_vph": 0.0,
+   "planned_vph": 0.0,
+   "delay_seconds": 0.0
+  },
+  {
+   "name": "Ipoly utca",
+   "calibrated": false,
+   "counted_vph": 111.58000000000001,
+   "modelled_before_fit_vph": null,
+   "modelled_vph": 0.0,
+   "planned_vph": 0.0,
+   "delay_seconds": 0.0
+  },
+  {
+   "name": "Gogol utca",
+   "calibrated": false,
+   "counted_vph": 507.78000000000003,
+   "modelled_before_fit_vph": null,
+   "modelled_vph": 113.45962969360804,
+   "planned_vph": 0.0,
+   "delay_seconds": 0.0
+  },
+  {
+   "name": "K\u00e1rp\u00e1t utca",
+   "calibrated": false,
+   "counted_vph": 823.6200000000001,
+   "modelled_before_fit_vph": null,
+   "modelled_vph": 238.67061153964207,
+   "planned_vph": 0.0,
+   "delay_seconds": 0.0
+  },
+  {
+   "name": "Pann\u00f3nia utca",
+   "calibrated": false,
+   "counted_vph": 345.38000000000005,
+   "modelled_before_fit_vph": null,
+   "modelled_vph": 0.0,
+   "planned_vph": 39.29252143600629,
+   "delay_seconds": 0.0
+  },
+  {
+   "name": "Heged\u0171s Gyula utca",
+   "calibrated": false,
+   "counted_vph": 260.19,
+   "modelled_before_fit_vph": null,
+   "modelled_vph": 0.06516806016916658,
+   "planned_vph": 0.0,
+   "delay_seconds": 0.0
+  },
+  {
+   "name": "Visegr\u00e1di utca",
+   "calibrated": false,
+   "counted_vph": 91.07000000000001,
+   "modelled_before_fit_vph": null,
+   "modelled_vph": 0.8910944396878056,
+   "planned_vph": 0.0,
+   "delay_seconds": 0.0
+  },
+  {
+   "name": "Gogol utca",
+   "calibrated": false,
+   "counted_vph": 345.24,
+   "modelled_before_fit_vph": null,
+   "modelled_vph": 224.58941433506178,
+   "planned_vph": 31.277916171521188,
+   "delay_seconds": 0.0
+  },
+  {
+   "name": "Victor Hugo utca",
+   "calibrated": false,
+   "counted_vph": 332.29,
+   "modelled_before_fit_vph": null,
+   "modelled_vph": 580.0279188742354,
+   "planned_vph": 879.8639284956312,
+   "delay_seconds": 0.0
+  },
+  {
+   "name": "Csan\u00e1dy utca",
+   "calibrated": false,
+   "counted_vph": 500.22,
+   "modelled_before_fit_vph": null,
+   "modelled_vph": 227.01504089863076,
+   "planned_vph": 164.3318035267746,
+   "delay_seconds": 0.0
+  },
+  {
+   "name": "Radn\u00f3ti Mikl\u00f3s utca",
+   "calibrated": false,
+   "counted_vph": 62.09,
+   "modelled_before_fit_vph": null,
+   "modelled_vph": 0.0,
+   "planned_vph": 67.94078904465924,
+   "delay_seconds": 0.0
+  }
+ ],
+ "limitations": [
+  "Static peak-hour equilibrium with BPR link delays and fixed junction delays: queues spilling back between junctions are not modelled (export to SUMO for that).",
+  "7% of residents live too far from a drivable junction to be given a zone and generate no car trips.",
+  "37% of peak trips enter or leave through the area's main-road gateways; that share is an input, not a result.",
+  "Trips between zones respond to the plan's change in their travel time with an elasticity of -0.5; trips not made are counted as switching mode, time or destination, which is not modelled further.",
+  "Junction delays are typical values by control type (signals or priority), not timed signal plans; turn restrictions come only from the supplied data.",
+  "Trips, congestion and a constant delay on each of 6 counted streets are fitted to their traffic counts and to a travel time index of 1.9. Other streets are not checked, and trips inside one zone are left out, so traffic on a single residential street is not a forecast.",
+  "67 junctions have no car route in and out once the plan's closures are in place; trips start and end only at junctions both networks reach.",
+  "At least one network never reached the breakdown threshold in the tested range; its capacity is higher than the largest demand level."
+ ],
+ "processing_time_seconds": 1396.7586381359997,
+ "superblocks_simulated": 565,
+ "wall_seconds": 1397.2,
+ "link_summary": {
+  "boundary_vkm_today": 839667.1,
+  "boundary_vkm_plan": 977734.7,
+  "boundary_vkm_plan_response": 940484.8,
+  "interior_vkm_today": 205636.2,
+  "interior_vkm_plan": 108350.2,
+  "interior_vkm_plan_response": 101658.9,
+  "gated_links": 78,
+  "gated_vkm_plan": 0.0,
+  "main_km_over_10pct": 504.1,
+  "main_km_over_10pct_response": 465.0
+ }
+}

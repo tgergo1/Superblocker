@@ -649,6 +649,9 @@ export interface CityPartition {
   stranded_junctions?: number;
   access_changes_reopened?: number;
   crossings_sealed?: number;
+  shortcuts_found?: number;
+  shortcut_filters?: number;
+  remaining_shortcuts?: number;
   destination_gates?: number;
   total_modal_filters: number;
   total_one_way_conversions: number;

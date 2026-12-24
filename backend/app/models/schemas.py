@@ -1039,6 +1039,15 @@ class HealthEstimate(BaseModel):
     limitations: list[str] = Field(default_factory=list)
 
 
+class ShortcutSettings(BaseModel):
+    """When a residential route between two main-road junctions counts as a shortcut."""
+
+    # Main roads are this much slower than free flow at the peak, when drivers
+    # look for a way round. 1.0 tests an empty city at night.
+    main_road_delay_factor: float = Field(default=1.5, ge=1.0, le=3.0)
+    min_saving_seconds: float = Field(default=10.0, ge=0.0, le=120.0)
+
+
 class EvaporationScenario(BaseModel):
     """Share of displaced through traffic assumed to disappear rather than reroute."""
 
@@ -1653,6 +1662,14 @@ class CityPartition(BaseModel):
     stranded_junctions: int = 0
     access_changes_reopened: int = 0
     crossings_sealed: int = 0
+    # Residential routes that beat the main roads: how many the last design
+    # step found, the closures it added, and how many the final check still sees.
+    shortcuts_found: int = 0
+    shortcut_filters: int = 0
+    remaining_shortcuts: int = 0
+    # Shortcuts that only an existing "destination traffic only" sign stops, so
+    # they stay closed only where the sign is enforced.
+    sign_only_shortcuts: int = 0
     destination_gates: int = 0
     total_modal_filters: int
     total_one_way_conversions: int
@@ -1711,9 +1728,17 @@ class PartitionRequest(BaseModel):
     minor_road_boundaries: Literal["allow", "avoid"] = "avoid"
     osm_context: OsmContext | None = None
     fetch_osm_context: bool = True
+    # "neighbourhoods" (default) keeps each area between main roads whole and
+    # closes only the residential routes that beat the main roads; the size
+    # settings below do not apply. "superblocks" cuts the city into cells of the
+    # target size and blocks every route between two sides of a cell, which
+    # needs about three times as many filters on the offline Budapest graph.
     # "circulation_sectors" is Ghent's circulation plan: a few large sectors
     # bounded only by the main road grid, crossed by car only via that grid.
-    planning_mode: Literal["superblocks", "circulation_sectors"] = "superblocks"
+    planning_mode: Literal["neighbourhoods", "superblocks", "circulation_sectors"] = (
+        "neighbourhoods"
+    )
+    shortcut_settings: ShortcutSettings = Field(default_factory=ShortcutSettings)
     target_size_hectares: float = Field(default=12.0, ge=4.0, le=400.0)
     min_area_hectares: float = Field(default=6.0, ge=1.0)
     max_area_hectares: float = Field(default=20.0, le=800.0)

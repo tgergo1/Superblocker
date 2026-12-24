@@ -42,6 +42,7 @@ from __future__ import annotations
 
 import logging
 import math
+import multiprocessing
 import time
 from collections import defaultdict
 from collections.abc import Callable, Iterable, Mapping
@@ -50,9 +51,12 @@ from typing import Any
 
 import networkx as nx
 import numpy as np
+import shapely
 from scipy.sparse import csr_matrix
 from scipy.sparse.csgraph import connected_components, dijkstra
 from scipy.spatial import cKDTree
+from shapely.geometry import LineString, Point, box, shape
+from shapely.geometry.base import BaseGeometry
 
 from app.models.schemas import (
     CityPartition,
@@ -71,6 +75,8 @@ from app.models.simulation import (
     SimulatedLink,
     SimulationLevelResult,
     SimulationScenarioSummary,
+    TrafficCount,
+    TrafficCountFit,
 )
 from app.services.assignment.network_assignment import _edge_capacity_vph
 from app.services.importers.open_data import AirQualityStation
@@ -127,6 +133,15 @@ ACTIVITY_WEIGHT = {
     "tertiary_link": 0.0,
 }
 ORIGIN_BATCH = 48
+# A count belongs to the nearest street of its name within this distance.
+COUNT_MATCH_M = 120.0
+# Counted streets may miss their counts by this much. The first step moves a
+# street's delay by this many seconds per e-fold of the miss. A new delay on one
+# street hardly shows in the citywide gap, so drivers always get this many steps
+# to react to it.
+COUNT_FIT_TOLERANCE = 0.1
+COUNT_DELAY_STEP_S = 120.0
+COUNT_FIT_ITERATIONS = 12
 METRES_PER_DEGREE_LAT = 110_540.0
 METRES_PER_DEGREE_LON = 111_320.0
 
@@ -217,6 +232,63 @@ class _Assignment:
 
 
 @dataclass
+class _CountedStreet:
+    """The links of one street count and how the model was fitted to it."""
+
+    count: TrafficCount
+    links: np.ndarray
+    counted_vph: float
+    before_fit_vph: float | None = None
+    delay_s: float = 0.0
+    # The search for the delay: how far to move it, the last delay tried with
+    # the log of modelled over counted traffic it gave, and the delays known to
+    # leave too much and too little traffic.
+    step_s: float = COUNT_DELAY_STEP_S
+    last_delay_s: float = 0.0
+    last_level: float = 0.0
+    too_short_s: float | None = None
+    too_long_s: float | None = None
+
+    def next_delay(self, level: float) -> float:
+        """The delay to try next, given the log of modelled over counted traffic."""
+        delay = self.delay_s
+        moved, gained = delay - self.last_delay_s, self.last_level - level
+        if self.last_level and abs(moved) > 5.0 and gained * moved > 0:
+            # Seconds per e-fold of traffic, from the last round's response.
+            self.step_s = min(max(moved / gained, 30.0), 600.0)
+        self.last_delay_s, self.last_level = delay, level
+        if abs(math.expm1(level)) <= COUNT_FIT_TOLERANCE:
+            return delay  # Chasing the last few percent would only push the others away.
+        if level > 0:
+            self.too_short_s = delay
+            if self.too_long_s is not None and self.too_long_s <= delay:
+                self.too_long_s = None  # The other streets have changed since.
+        else:
+            self.too_long_s = delay
+            if self.too_short_s is not None and self.too_short_s >= delay:
+                self.too_short_s = None
+        following = delay + min(max(self.step_s * level, -180.0), 180.0)
+        low, high = self.too_short_s, self.too_long_s
+        if low is not None and high is not None and not low < following < high:
+            return (low + high) / 2.0
+        return following
+
+    def forget_levels(self) -> None:
+        """Start the search again from the present delay."""
+        self.last_level = 0.0
+        self.too_short_s = self.too_long_s = None
+
+    def shift(self, seconds: float) -> None:
+        """Take the same seconds off every delay; only differences matter."""
+        self.delay_s -= seconds
+        self.last_delay_s -= seconds
+        if self.too_short_s is not None:
+            self.too_short_s -= seconds
+        if self.too_long_s is not None:
+            self.too_long_s -= seconds
+
+
+@dataclass
 class _Network:
     """Fixed inputs of one simulation run."""
 
@@ -260,8 +332,11 @@ class CapacitySimulator:
         jobs: PopulationGrid | None = None,
         turn_restrictions: Iterable[TurnRestriction] = (),
         stations: Iterable[AirQualityStation] = (),
+        workers: int = 1,
     ) -> None:
         self.graph = graph
+        # Processes that search routes; more than one only from the command line.
+        self.workers = workers
         # NO2 measuring stations; with residents, the run also models air and noise.
         self.stations = list(stations)
         self.partition = partition
@@ -281,6 +356,8 @@ class CapacitySimulator:
             self.turn_restrictions += list(partition.turn_restrictions)
         self._cut_off = 0
         self._external_share = 0.0
+        self._alpha = self.settings.bpr_alpha
+        self._counts: list[_CountedStreet] = []
         self._land_use_dropped = 0.0
 
     # ------------------------------------------------------------------ public
@@ -435,6 +512,10 @@ class CapacitySimulator:
                 charged=charged,
             ),
             entry_charge=charge_summary,
+            bpr_alpha=self._alpha,
+            traffic_counts=self._count_fits(
+                detail["without_superblocks"], detail["with_superblocks"]
+            ),
             limitations=self._limitations(calibrated, baseline, planned),
         )
         result.environment = self._environment(
@@ -540,9 +621,12 @@ class CapacitySimulator:
             data=data_list,
         )
         street_nodes = len(node_ids)
-        movements, restricted, signalised = self._movements(links, street_nodes)
+        movements, restricted, signals = self._movements(links, street_nodes)
 
         zones, connectors, gateways = self._zones(street_nodes, lon, lat, links, movements)
+        if settings.turn_model:
+            at_lights = np.isin(links.head, np.fromiter(signals, dtype=np.int64))
+            links.capacity[at_lights] *= settings.signal_green_share
         zone_count = int(zones.max()) + 1
         link_count = links.tail.size
         sources = link_count + np.arange(zone_count)
@@ -609,7 +693,7 @@ class CapacitySimulator:
             gateway_count=gateways,
             movements=int(m_from.size),
             restrictions_applied=restricted,
-            signalised=signalised,
+            signalised=len(signals),
             connector_zones=zones,
         )
 
@@ -653,8 +737,8 @@ class CapacitySimulator:
 
     def _movements(
         self, links: _Links, node_count: int
-    ) -> tuple[tuple[np.ndarray, np.ndarray, np.ndarray], int, int]:
-        """Legal movements between links at every junction, with their delays."""
+    ) -> tuple[tuple[np.ndarray, np.ndarray, np.ndarray], int, set[int]]:
+        """Legal movements between links at every junction, and the signalised ones."""
         settings = self.settings
         out_links: dict[int, list[int]] = defaultdict(list)
         in_links: dict[int, list[int]] = defaultdict(list)
@@ -726,7 +810,7 @@ class CapacitySimulator:
                 np.array(delay_list),
             ),
             restricted,
-            len(signals),
+            signals,
         )
 
     def _signalised(
@@ -911,7 +995,14 @@ class CapacitySimulator:
         attraction = np.array(zone_attraction)
         production /= production.sum()
         attraction /= attraction.sum()
-        gateways = self._gateways(links, x, y, in_core, settings.gateway_band_m)
+        if self.partition is not None and self.partition.boundary is not None:
+            area = shapely.transform(
+                shape(self.partition.boundary.model_dump()),
+                lambda lonlat: np.column_stack(project(lonlat[:, 0], lonlat[:, 1])),
+            )
+        else:
+            area = box(x[in_core].min(), y[in_core].min(), x[in_core].max(), y[in_core].max())
+        gateways = self._gateways(links, x, y, in_core, area.buffer(-settings.gateway_band_m))
         share = settings.external_trip_share if gateways else 0.0
         self._external_share = share
         capacity = np.array([weight for _nodes, weight in gateways])
@@ -971,23 +1062,23 @@ class CapacitySimulator:
 
     @staticmethod
     def _gateways(
-        links: _Links, x: np.ndarray, y: np.ndarray, in_core: np.ndarray, band: float
+        links: _Links, x: np.ndarray, y: np.ndarray, in_core: np.ndarray, inner: BaseGeometry
     ) -> list[tuple[list[int], float]]:
-        """Clusters of main-road junctions near the edge of the area, with their capacity."""
-        nodes = np.nonzero(in_core)[0]
-        if nodes.size < 4:
+        """Where main roads leave ``inner``, the area less a band along its edge.
+
+        Returns, for each group of crossings, its junctions just outside
+        ``inner`` and the capacity of the roads that cross there.
+        """
+        if inner.is_empty:
             return []
-        xmin, xmax = x[nodes].min(), x[nodes].max()
-        ymin, ymax = y[nodes].min(), y[nodes].max()
-        edge_distance = np.minimum.reduce([x - xmin, xmax - x, y - ymin, ymax - y])
+        inside = shapely.contains_xy(inner, x, y)
         gateway_highways = np.array([_highway(data) in GATEWAY_ROAD_TYPES for data in links.data])
+        crosses = inside[links.tail] != inside[links.head]
         weight: dict[int, float] = defaultdict(float)
-        for link in np.nonzero(gateway_highways & links.enabled_base)[0]:
-            for node in (int(links.tail[link]), int(links.head[link])):
-                if in_core[node] and edge_distance[node] <= band:
-                    weight[node] += float(links.capacity[link])
-        if not weight:
-            return []
+        for link in np.nonzero(gateway_highways & links.enabled_base & crosses)[0]:
+            outer = int(links.tail[link] if inside[links.head[link]] else links.head[link])
+            if in_core[outer]:
+                weight[outer] += float(links.capacity[link])
         clusters: dict[tuple[int, int], list[int]] = defaultdict(list)
         for node in weight:
             clusters[(int(x[node] // 1_500), int(y[node] // 1_500))].append(node)
@@ -1023,8 +1114,13 @@ class CapacitySimulator:
         unit = self._all_or_nothing(network, False, network.links.free_time, shares)
         reference_seconds = unit.cost / max(unit.served, 1e-12)
         self._reference_seconds = reference_seconds
+        self._counts = self._counted_streets(network)
         if settings.peak_hour_trips is not None:
             return reference_seconds, float(settings.peak_hour_trips), False
+        fitted = [item for item in self._counts if item.count.calibrate]
+        if fitted:
+            trips = self._fit_to_counts(network, minutes, fitted)
+            return self._reference_seconds, trips, True
         links = network.links
         enabled = links.enabled_base
         main = enabled & links.is_main
@@ -1114,6 +1210,166 @@ class CapacitySimulator:
             factor = math.exp((math.log(target - 1.0) - math.log(excess)) / slope)
             trips *= min(max(factor, 0.1), 10.0)
         return best[1]
+
+    def _counted_streets(self, network: _Network) -> list[_CountedStreet]:
+        """Find the links each traffic count was taken on, one per direction."""
+        links = network.links
+        found = []
+        for count in self.settings.traffic_counts:
+            name = count.name.casefold()
+            scale_x = METRES_PER_DEGREE_LON * math.cos(math.radians(count.lat))
+            near: list[tuple[float, int]] = []
+            for link in np.nonzero(links.enabled_base)[0]:
+                names = links.data[link].get("name")
+                names = names if isinstance(names, (list, tuple, set)) else [names]
+                if name not in {str(item).casefold() for item in names}:
+                    continue
+                line = links.data[link].get("geometry")
+                if line is None:
+                    ends = (int(links.tail[link]), int(links.head[link]))
+                    line = LineString([(network.lon[node], network.lat[node]) for node in ends])
+                local = shapely.transform(
+                    line,
+                    lambda c, at=count, scale=scale_x: np.column_stack(
+                        [(c[:, 0] - at.lon) * scale, (c[:, 1] - at.lat) * METRES_PER_DEGREE_LAT]
+                    ),
+                )
+                distance = float(shapely.distance(local, Point(0, 0)))
+                if distance <= COUNT_MATCH_M:
+                    near.append((distance, int(link)))
+            if not near:
+                logger.warning("No open street named %s near its traffic count", count.name)
+                continue
+            near.sort()
+            first = near[0][1]
+            chosen = [first]
+            for _distance, link in near[1:]:
+                turn = abs(links.start_bearing[link] - links.end_bearing[first]) % 360.0
+                if min(turn, 360.0 - turn) > 120.0:
+                    chosen.append(link)
+                    break
+            found.append(
+                _CountedStreet(
+                    count=count,
+                    links=np.array(chosen),
+                    counted_vph=count.vehicles_per_day * self.settings.peak_hour_share_of_day,
+                )
+            )
+        return found
+
+    def _fit_to_counts(
+        self, network: _Network, minutes: np.ndarray, fitted: list[_CountedStreet]
+    ) -> float:
+        """Set trips, congestion and street delays so that the model meets the counts.
+
+        The number of trips makes the counted streets together carry their
+        counted traffic, so the split between them tests the route choice.
+        The strength of congestion (BPR alpha) makes the average trip take the
+        target travel time index. Then each counted street gets a constant
+        delay until its own traffic fits; only differences between these
+        delays matter, so the smallest is zero.
+
+        Rounds that go on from the last flows are quick, but some drivers stay
+        on the routes of an earlier delay. So once the counts fit, the last
+        rounds solve the network afresh, the way the simulation itself does,
+        and the best of those is kept.
+        """
+        settings = self.settings
+        counted = sum(item.counted_vph for item in fitted)
+        free = network.links.free_time
+        delay = network.arcs.delay.copy()
+        trips = 5.0 * counted  # any start will do: the first round rescales it
+        start: tuple[np.ndarray, np.ndarray] | None = None
+        fresh = False
+        best: tuple[tuple[bool, float], float, float, list[float]] | None = None
+        rounds = settings.calibration_rounds
+        steps = min(settings.max_iterations, COUNT_FIT_ITERATIONS)
+        for number in range(rounds):
+            if settings.external_peak_trips is not None and number < 3:
+                # Changes the pattern of trips, so the old flows cannot be reused.
+                self._external_share = min(0.8, settings.external_peak_trips / trips)
+                network.demand = self._gravity_shares(minutes)
+                start = None
+            assignment = self._equilibrium(
+                network,
+                False,
+                network.demand * trips,
+                None if fresh else start,
+                max_iterations=None if fresh else steps,
+                min_iterations=0 if fresh or fitted[0].before_fit_vph is None else steps,
+            )
+            unit = self._all_or_nothing(network, False, free, network.demand)
+            self._reference_seconds = unit.cost / max(unit.served, 1e-12)
+            index = self._real_cost(network, False, assignment) / max(assignment.served, 1e-9)
+            index /= self._reference_seconds
+            flows = [float(assignment.flows[item.links].sum()) for item in fitted]
+            worst = max(
+                abs(flow / item.counted_vph - 1.0) for flow, item in zip(flows, fitted, strict=True)
+            )
+            logger.info(
+                "Counts round %d%s: %.0f trips, index %.2f, alpha %.3f, worst street %.0f%%",
+                *(number + 1, " (fresh)" if fresh else "", trips, index, self._alpha, worst * 100),
+            )
+            if number >= 2 and abs(index - settings.target_peak_travel_time_index) < 0.05:
+                for item, flow in zip(fitted, flows, strict=True):
+                    if item.before_fit_vph is None:
+                        item.before_fit_vph = flow * counted / max(sum(flows), 1e-9)
+                if best is None or (not fresh, worst) < best[0]:
+                    delays = [item.delay_s for item in fitted]
+                    best = ((not fresh, worst), trips, self._alpha, delays)
+                if not settings.fit_count_delays or (fresh and worst <= COUNT_FIT_TOLERANCE):
+                    break
+                if worst <= COUNT_FIT_TOLERANCE or (not fresh and number >= rounds - 5):
+                    fresh = True
+                    for item in fitted:
+                        item.forget_levels()
+                    continue
+            if number == rounds - 1:
+                break
+            factor = counted / max(sum(flows), 1e-9)
+            trips *= factor
+            start = (assignment.flows * factor, assignment.arc_flows * factor)
+            excess = (settings.target_peak_travel_time_index - 1.0) / max(index - 1.0, 1e-3)
+            self._alpha *= min(max(excess, 0.3), 3.0)
+            if fitted[0].before_fit_vph is None:
+                continue
+            for item, flow in zip(fitted, flows, strict=True):
+                item.delay_s = item.next_delay(math.log(max(flow, 1.0) / item.counted_vph))
+            self._apply_count_delays(network, fitted, delay)
+        if best is not None:
+            _rank, trips, self._alpha, delays = best
+            for item, seconds in zip(fitted, delays, strict=True):
+                item.delay_s = seconds
+            self._apply_count_delays(network, fitted, delay)
+        for item in fitted:
+            if item.before_fit_vph is None:
+                item.before_fit_vph = float(assignment.flows[item.links].sum())
+        return trips
+
+    @staticmethod
+    def _apply_count_delays(
+        network: _Network, fitted: list[_CountedStreet], delay: np.ndarray
+    ) -> None:
+        """Put the counted streets' delays on top of the network's own ``delay``."""
+        least = min(item.delay_s for item in fitted)
+        network.arcs.delay = delay.copy()
+        for item in fitted:
+            item.shift(least)
+            network.arcs.delay[np.isin(network.arcs.link, item.links)] += item.delay_s
+
+    def _count_fits(self, baseline: _Assignment, planned: _Assignment) -> list[TrafficCountFit]:
+        return [
+            TrafficCountFit(
+                name=item.count.name,
+                calibrated=item.count.calibrate,
+                counted_vph=item.counted_vph,
+                modelled_before_fit_vph=item.before_fit_vph,
+                modelled_vph=float(baseline.flows[item.links].sum()),
+                planned_vph=float(planned.flows[item.links].sum()),
+                delay_seconds=item.delay_s,
+            )
+            for item in self._counts
+        ]
 
     def _elastic(
         self,
@@ -1517,44 +1773,55 @@ class CapacitySimulator:
                 ),
             )[:, sinks]
 
-        arc_flows = np.zeros(arcs.tail.size)
-        cost = served = blocked = 0.0
         sinks = network.sinks
-        skim = np.full((network.zone_count, network.zone_count), np.inf) if skims else None
-        crossings = np.zeros((network.zone_count,) * 2) if counting else None
-        distance = np.full((network.zone_count,) * 2, np.inf) if distances else None
-        for start in range(0, network.zone_count, ORIGIN_BATCH):
-            zones = np.arange(start, min(start + ORIGIN_BATCH, network.zone_count))
-            distances, predecessors = dijkstra(
+
+        def load(zones: np.ndarray) -> tuple:
+            """Route one batch of origins; returns its flows, totals and skims."""
+            from_origin, predecessors = dijkstra(
                 matrix, directed=True, indices=network.sources[zones], return_predecessors=True
             )
-            trips = demand[zones]
-            to_sinks = distances[:, sinks]
-            if skim is not None:
+            to_sinks = from_origin[:, sinks]
+            minutes = crossed = driven = None
+            if skims:
                 real = to_sinks
                 if penalised is not None:
                     real = to_sinks - path_sums(predecessors, penalised)
-                skim[zones] = real / 60.0
-            if crossings is not None:
-                crossings[zones] = path_sums(predecessors, arcs.cordon)
-            if distance is not None:
-                distance[zones] = np.where(
+                minutes = real / 60.0
+            if counting:
+                crossed = path_sums(predecessors, arcs.cordon)
+            if distances:
+                driven = np.where(
                     np.isfinite(to_sinks), path_sums(predecessors, lengths) / 1000.0, np.inf
                 )
             reach = np.isfinite(to_sinks)
-            blocked += float(trips[~reach].sum())
-            trips = np.where(reach, trips, 0.0)
-            served += float(trips.sum())
-            cost += float((trips * np.where(reach, to_sinks, 0.0)).sum())
+            trips = np.where(reach, demand[zones], 0.0)
+            missing = float(demand[zones][~reach].sum())
+            spent = float((trips * np.where(reach, to_sinks, 0.0)).sum())
             loads = np.zeros((zones.size, size))
             loads[:, sinks] = trips
             child, parent, carried = _tree_loads(predecessors, loads)
-            if child.size == 0:
-                continue
             position = np.searchsorted(sorted_keys, parent * size + child)
-            arc_flows += np.bincount(
-                arc_ids[key_order[position]], weights=carried, minlength=arc_flows.size
+            part = np.bincount(
+                arc_ids[key_order[position]], weights=carried, minlength=arcs.tail.size
             )
+            return part, spent, float(trips.sum()), missing, minutes, crossed, driven
+
+        batches = [
+            np.arange(start, min(start + ORIGIN_BATCH, network.zone_count))
+            for start in range(0, network.zone_count, ORIGIN_BATCH)
+        ]
+        arc_flows = np.zeros(arcs.tail.size)
+        cost = served = blocked = 0.0
+        parts = [], [], []
+        for part, spent, made, missing, *tables in _spread(load, batches, self.workers):
+            arc_flows += part
+            cost += spent
+            served += made
+            blocked += missing
+            for kept, table in zip(parts, tables, strict=True):
+                if table is not None:
+                    kept.append(table)
+        skim, crossings, distance = (np.vstack(kept) if kept else None for kept in parts)
         flows = self._link_flows(network, arc_flows)
         return self._Loaded(
             flows=flows,
@@ -1577,7 +1844,7 @@ class CapacitySimulator:
 
     def _bpr(self, links: _Links, flows: np.ndarray) -> np.ndarray:
         ratio = flows / links.capacity
-        return links.free_time * (1.0 + self.settings.bpr_alpha * ratio**self.settings.bpr_beta)
+        return links.free_time * (1.0 + self._alpha * ratio**self.settings.bpr_beta)
 
     def _equilibrium(
         self,
@@ -1588,8 +1855,15 @@ class CapacitySimulator:
         max_iterations: int | None = None,
         skims: bool = False,
         charge: bool = False,
+        min_iterations: int = 0,
     ) -> _Assignment:
-        """Frank-Wolfe user equilibrium with an exact line search."""
+        """User equilibrium by bi-conjugate Frank-Wolfe with an exact line search.
+
+        Plain Frank-Wolfe zigzags near the solution. Each target here mixes the
+        new shortest-path loading with the last two targets, weighted so that
+        the step does not undo the previous ones (Mitradjieva and Lindberg,
+        Transportation Science 47(2), 2013).
+        """
         settings = self.settings
         links = network.links
         arcs = network.arcs
@@ -1605,23 +1879,36 @@ class CapacitySimulator:
         iterations = 0
         served = blocked = 0.0
         limit = max_iterations or settings.max_iterations
-        target = None
+        # The last two targets, newest first, as (link flows, arc flows).
+        past: list[tuple[np.ndarray, np.ndarray]] = []
+        step = 0.0
         for iteration in range(1, limit + 1):
             iterations = iteration
             times = self._bpr(links, flows)
-            target = self._all_or_nothing(network, plan, times, demand, charge=charge)
-            served, blocked = target.served, target.blocked
+            loaded = self._all_or_nothing(network, plan, times, demand, charge=charge)
+            served, blocked = loaded.served, loaded.blocked
             total = float((flows * times).sum() + (arc_flows * constant).sum())
-            gap = max(0.0, (total - target.cost) / total) if total > 0 else 0.0
-            if gap <= settings.convergence_gap:
+            gap = max(0.0, (total - loaded.cost) / total) if total > 0 else 0.0
+            if gap <= settings.convergence_gap and iteration > min_iterations:
                 break
-            direction = target.flows - flows
-            arc_direction = target.arc_flows - arc_flows
+            shares = self._conjugate_shares(links, flows, loaded.flows, past, step)
+            target = tuple(
+                shares[0] * new
+                + sum(share * old[i] for share, old in zip(shares[1:], past, strict=True))
+                for i, new in enumerate((loaded.flows, loaded.arc_flows))
+            )
+            direction, arc_direction = target[0] - flows, target[1] - arc_flows
+            slope = float((direction * times).sum() + (arc_direction * constant).sum())
+            if past and slope >= 0:  # not downhill: start again from plain Frank-Wolfe
+                target = (loaded.flows, loaded.arc_flows)
+                direction, arc_direction = target[0] - flows, target[1] - arc_flows
+                past = []
             step = self._line_search(
                 links, flows, direction, float((arc_direction * constant).sum())
             )
             flows = flows + step * direction
             arc_flows = arc_flows + step * arc_direction
+            past = [] if step > 0.99 else [target, *past[:1]]
         times = self._bpr(links, flows)
         skim = crossing = None
         if skims:
@@ -1638,6 +1925,35 @@ class CapacitySimulator:
             skims=skim,
             crossings=crossing,
         )
+
+    def _conjugate_shares(
+        self,
+        links: _Links,
+        flows: np.ndarray,
+        new: np.ndarray,
+        past: list[tuple[np.ndarray, np.ndarray]],
+        step: float,
+    ) -> list[float]:
+        """Weights of the new loading and of the past targets in the next target."""
+        if not past:
+            return [1.0]
+        beta = self.settings.bpr_beta
+        # Slope of each street's travel time at its present flow.
+        slope = links.free_time * self._alpha * beta / links.capacity
+        slope = slope * (flows / links.capacity) ** (beta - 1.0)
+        towards = (new - flows) * slope
+        last = past[0][0] - flows
+        size = float((last * last * slope).sum())
+        nu = -float((last * towards).sum()) / size if size > 0 else 0.0
+        if len(past) == 1:
+            nu = max(0.0, nu)
+            return [1.0 / (1.0 + nu), nu / (1.0 + nu)]
+        older = step * past[0][0] + (1.0 - step) * past[1][0] - flows
+        size = float((older * (past[1][0] - past[0][0]) * slope).sum())
+        mu = max(0.0, -float((older * towards).sum()) / size) if size else 0.0
+        nu = max(0.0, nu + mu * step / (1.0 - step))
+        whole = 1.0 + mu + nu
+        return [1.0 / whole, nu / whole, mu / whole]
 
     def _line_search(
         self, links: _Links, flows: np.ndarray, direction: np.ndarray, fixed_slope: float
@@ -1912,7 +2228,7 @@ class CapacitySimulator:
         if self._external_share > 0:
             notes.append(
                 f"{self._external_share:.0%} of peak trips enter or leave through the area's "
-                "main-road gateways; that share is an assumption, not a count."
+                "main-road gateways; that share is an input, not a result."
             )
         if settings.demand_elasticity < 0:
             notes.append(
@@ -1931,11 +2247,20 @@ class CapacitySimulator:
                 "Junction delays are typical values by control type (signals or priority), "
                 "not timed signal plans; turn restrictions come only from the supplied data."
             )
-        if calibrated:
+        fitted = [item for item in self._counts if item.count.calibrate]
+        if calibrated and fitted:
+            notes.append(
+                f"Trips, congestion and a constant delay on each of {len(fitted)} counted "
+                "streets are fitted to their traffic counts and to a travel time index of "
+                f"{settings.target_peak_travel_time_index:g}. Other streets are not checked, "
+                "and trips inside one zone are left out, so traffic on a single residential "
+                "street is not a forecast."
+            )
+        elif calibrated:
             notes.append(
                 "Demand level 1.0 is calibrated so the average trip today takes "
                 f"{settings.target_peak_travel_time_index:g}x as long as on empty streets; "
-                "set peak_hour_trips to anchor it to counted traffic."
+                "set traffic_counts or peak_hour_trips to anchor it to counted traffic."
             )
         if self._cut_off:
             notes.append(
@@ -2030,6 +2355,38 @@ def _tree_path_sums(
     return total.reshape(origins, size)
 
 
+def _spread(work: Callable[[Any], Any], items: list, workers: int) -> Iterable[Any]:
+    """Run ``work`` over ``items`` in order, in forked processes if there are workers.
+
+    A fork shares the network's arrays without copying them. It is not safe in
+    a process that runs other threads, so only command-line runs ask for it.
+    """
+    if workers <= 1 or len(items) < 2:
+        return map(work, items)
+    global _FORKED_WORK
+    _FORKED_WORK = work
+    try:
+        with multiprocessing.get_context("fork").Pool(min(workers, len(items))) as pool:
+            return pool.map(_run_forked, items, chunksize=1)
+    finally:
+        _FORKED_WORK = None
+
+
+_FORKED_WORK: Callable[[Any], Any] | None = None
+
+
+def _run_forked(item: Any) -> Any:
+    assert _FORKED_WORK is not None
+    return _FORKED_WORK(item)
+
+
+def _first_of_each(items: np.ndarray, stamp: np.ndarray) -> np.ndarray:
+    """Drop repeated entries without sorting; ``stamp`` is scratch space."""
+    order = np.arange(items.size)
+    stamp[items] = order
+    return items[stamp[items] == order]
+
+
 def _tree_loads(
     predecessors: np.ndarray, loads: np.ndarray
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
@@ -2037,24 +2394,34 @@ def _tree_loads(
 
     ``predecessors`` and ``loads`` are (origins, nodes). Returns, for every tree
     edge that carries traffic, its child node, parent node and the trips that
-    cross it. Depths come from pointer jumping, then each depth level is added
-    to its parents in one vectorised step, deepest first.
+    cross it. Only the branches that end in demand are visited: a first walk
+    up from the loaded nodes counts each node's loaded branches, and a second
+    passes a node's trips on once all its branches have arrived.
     """
-    _origins, size = predecessors.shape
-    parent, depth = _depths(predecessors)
-    valid = parent >= 0
+    origins, size = predecessors.shape
+    offsets = np.repeat(np.arange(origins, dtype=np.int64) * size, size)
+    parent = predecessors.astype(np.int64).ravel()
+    parent = np.where(parent >= 0, parent + offsets, -1)
     carried = loads.ravel().copy()
-    members = np.nonzero(valid)[0]
-    if members.size == 0:
-        return np.array([], dtype=np.int64), np.array([], dtype=np.int64), np.array([])
-    by_depth = members[np.argsort(depth[members], kind="stable")[::-1]]
-    depths = depth[by_depth]
-    level_breaks = np.flatnonzero(np.diff(depths)) + 1
-    for level in np.split(by_depth, level_breaks):
-        values = carried[level]
-        keep = values > 0
-        if keep.any():
-            np.add.at(carried, parent[level[keep]], values[keep])
+    branches = np.zeros(carried.size, dtype=np.int64)
+    seen = np.zeros(carried.size, dtype=bool)
+    stamp = np.zeros(carried.size, dtype=np.int64)
 
-    used = members[carried[members] > 0]
+    frontier = np.nonzero((carried > 0) & (parent >= 0))[0]
+    visited = [frontier]
+    seen[frontier] = True
+    while frontier.size:
+        above = parent[frontier]
+        np.add.at(branches, above, 1)
+        frontier = _first_of_each(above[(parent[above] >= 0) & ~seen[above]], stamp)
+        seen[frontier] = True
+        visited.append(frontier)
+    used = np.concatenate(visited)
+
+    level = used[branches[used] == 0]
+    while level.size:
+        above = parent[level]
+        np.add.at(carried, above, carried[level])
+        np.subtract.at(branches, above, 1)
+        level = _first_of_each(above[(parent[above] >= 0) & (branches[above] == 0)], stamp)
     return used % size, parent[used] % size, carried[used]

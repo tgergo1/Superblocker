@@ -40,13 +40,17 @@ def _edge_osm_ids(graph: nx.MultiDiGraph, modification: StreetModification) -> s
         if not graph.has_edge(u, v):
             continue
         for data in graph[u][v].values():
-            value = data.get("osmid", [])
-            values = value if isinstance(value, (list, tuple, set)) else [value]
-            for item in values:
-                try:
-                    ids.add(int(item))
-                except (TypeError, ValueError):
-                    continue
+            ids |= _way_ids(data.get("osmid"))
+    return ids
+
+
+def _way_ids(value) -> set[int]:
+    ids = set()
+    for item in value if isinstance(value, (list, tuple, set)) else [value]:
+        try:
+            ids.add(int(item))
+        except (TypeError, ValueError):
+            continue
     return ids
 
 
@@ -78,6 +82,10 @@ class FilterDesigner:
                 "turned into bus gates."
             )
         self._protected: set[str] = set()
+
+    def on_transit_route(self, data: dict) -> bool:
+        """Whether a street with these attributes carries a bus, trolleybus or tram."""
+        return any(way in self._refs_by_way for way in _way_ids(data.get("osmid")))
 
     def route_refs(self, modification: StreetModification) -> list[str]:
         refs: set[str] = set()

@@ -23,11 +23,21 @@ export function useCapacitySimulation(partition: CityPartition | null) {
   }, []);
 
   // A new plan makes the previous comparison stale.
-  useEffect(() => {
-    cancel();
+  const [shownFor, setShownFor] = useState(partition);
+  if (partition !== shownFor) {
+    setShownFor(partition);
     setResult(null);
+    setProgress(null);
     setError(null);
-  }, [partition, cancel]);
+    setIsRunning(false);
+  }
+  useEffect(
+    () => () => {
+      controller.current?.abort();
+      controller.current = null;
+    },
+    [partition],
+  );
 
   const run = useCallback(
     async (peakHourTrips: number | null, entryCharge: number | null = null) => {

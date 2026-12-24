@@ -11,8 +11,18 @@ BBOX = BoundingBox(north=47.52, south=47.49, east=19.08, west=19.04)
 def test_superblock_mode_keeps_neighbourhood_sizes():
     with pytest.raises(ValidationError, match="circulation_sectors"):
         PartitionRequest(
-            bbox=BBOX, target_size_hectares=150, min_area_hectares=30, max_area_hectares=400
+            bbox=BBOX,
+            planning_mode="superblocks",
+            target_size_hectares=150,
+            min_area_hectares=30,
+            max_area_hectares=400,
         )
+
+
+def test_whole_neighbourhoods_are_the_default_plan():
+    request = PartitionRequest(bbox=BBOX)
+    assert request.planning_mode == "neighbourhoods"
+    assert request.shortcut_settings.main_road_delay_factor == 1.5
 
 
 def test_circulation_sector_mode_allows_district_sized_cells():

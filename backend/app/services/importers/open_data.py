@@ -202,7 +202,38 @@ def match_turn_restrictions(
                 source=TURN_SOURCE,
             )
         )
-    return rules
+    return _without_dead_ends(rules, graph)
+
+
+def _without_dead_ends(
+    rules: list[TurnRestriction], graph: nx.MultiDiGraph
+) -> list[TurnRestriction]:
+    """Drop bans that together close every way on from a street.
+
+    No open street ends like that, so the source is wrong there. One such set
+    closed Erzsébet Bridge towards Pest to all cars.
+    """
+    from app.services.network.turn_graph import _osm_ids
+
+    banned: dict[tuple[int, Any], set[int]] = defaultdict(set)
+    for rule in rules:
+        if rule.kind == "no_turn":
+            banned[(rule.from_osm_id, rule.via_node_id)].add(rule.to_osm_id)
+    wrong = set()
+    for (from_way, via), bans in banned.items():
+        for start, _via, data in graph.in_edges(via, data=True):
+            if from_way not in _osm_ids(data.get("osmid")):
+                continue
+            ways_on = [
+                _osm_ids(out.get("osmid"))
+                for _via, end, out in graph.out_edges(via, data=True)
+                if end != start
+            ]
+            if ways_on and all(ids & bans for ids in ways_on):
+                wrong.add((from_way, via))
+    if wrong:
+        logger.warning("Ignored turn bans that close every way on at %d junctions", len(wrong))
+    return [rule for rule in rules if (rule.from_osm_id, rule.via_node_id) not in wrong]
 
 
 def load_configured_turn_restrictions(graph: nx.MultiDiGraph) -> list[TurnRestriction]:

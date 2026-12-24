@@ -12,6 +12,7 @@ from app.models.schemas import (
     TurnRestriction,
     VehicleClass,
 )
+from app.services.network.car_access import CarAccess, car_access
 
 type DirectedEdgeRef = tuple[int, int, int]
 
@@ -41,14 +42,16 @@ def _osm_ids(value: Any) -> set[int]:
 
 def _speed_kph(data: dict[str, Any]) -> float:
     values = data.get("maxspeed")
-    if isinstance(values, (list, tuple, set)):
-        values = next(iter(values), None)
-    try:
-        speed = float(str(values).lower().replace("km/h", "").strip())
-        if speed > 0:
-            return speed
-    except (TypeError, ValueError):
-        pass
+    speeds = []
+    for value in values if isinstance(values, (list, tuple, set)) else [values]:
+        try:
+            speeds.append(float(str(value).lower().replace("km/h", "").strip()))
+        except ValueError:
+            continue
+    speeds = [speed for speed in speeds if speed > 0]
+    if speeds:
+        # A street merged from several ways lists all their limits, in no order.
+        return sum(speeds) / len(speeds)
     highway = data.get("highway", "residential")
     if isinstance(highway, (list, tuple, set)):
         highway = next(iter(highway), "residential")
@@ -86,6 +89,11 @@ def _permission_keys(vehicle_class: VehicleClass) -> tuple[str, ...]:
 
 def edge_allows_vehicle(data: dict[str, Any], vehicle_class: VehicleClass) -> bool:
     """Resolve common OSM access tags for one modeled vehicle class."""
+    if vehicle_class in {VehicleClass.CAR, VehicleClass.PERMIT}:
+        access = car_access(data)
+        if vehicle_class == VehicleClass.PERMIT:
+            return access != CarAccess.CLOSED
+        return access in {CarAccess.OPEN, CarAccess.DESTINATION}
     denied = {"no", "private", "agricultural", "forestry"}
     allowed = {"yes", "designated", "permissive", "destination", "delivery"}
     for key in _permission_keys(vehicle_class):

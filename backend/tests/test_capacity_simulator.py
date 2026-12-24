@@ -1,3 +1,5 @@
+import math
+
 import networkx as nx
 import numpy as np
 import pytest
@@ -8,9 +10,13 @@ from app.models.schemas import (
     TurnRestriction,
     VehicleClass,
 )
-from app.models.simulation import CapacitySimulationSettings
+from app.models.simulation import CapacitySimulationSettings, TrafficCount
 from app.services.importers.population import PopulationGrid
-from app.services.simulation.capacity_simulator import CapacitySimulator, _tree_loads
+from app.services.simulation.capacity_simulator import (
+    CapacitySimulator,
+    _CountedStreet,
+    _tree_loads,
+)
 
 STEP = 0.0009  # about 100 m
 
@@ -253,8 +259,8 @@ def test_turn_restrictions_remove_movements():
 
 
 def test_trips_follow_residents_and_jobs_and_enter_through_gateways():
-    graph = grid_city()
-    # Primary roads along the edges make gateways.
+    graph = grid_city(21)
+    # Primary roads that reach the edge make gateways.
     for _u, _v, data in graph.edges(data=True):
         if data["highway"] == "secondary":
             data["highway"] = "primary"
@@ -262,11 +268,41 @@ def test_trips_follow_residents_and_jobs_and_enter_through_gateways():
     lat = np.array([47.5 + 1 * STEP, 47.5 + 11 * STEP])
     residents = PopulationGrid(lon=lon[:1], lat=lat[:1], residents=np.array([5_000.0]), source="t")
     jobs = PopulationGrid(lon=lon[1:], lat=lat[1:], residents=np.array([3_000.0]), source="j")
-    settings = CapacitySimulationSettings(zone_size_m=250, demand_levels=[1.0])
+    settings = CapacitySimulationSettings(
+        zone_size_m=250, demand_levels=[1.0], gateway_band_m=150, turn_model=False
+    )
     result = CapacitySimulator(graph, settings=settings, residents=residents, jobs=jobs).run()
     assert result.demand_source == "residents (t) and jobs (j)"
     assert result.gateway_count > 0
     assert result.external_trip_share == pytest.approx(settings.external_trip_share)
+
+
+def test_gateways_sit_where_main_roads_leave_the_area():
+    graph = grid_city(21)
+    for u, v, data in graph.edges(data=True):
+        if data["highway"] == "secondary":
+            data["highway"] = "primary" if u % 21 == v % 21 == 4 else "tertiary"
+    simulator = CapacitySimulator(
+        graph, settings=CapacitySimulationSettings(zone_size_m=250, gateway_band_m=150)
+    )
+    network = simulator._build_network()
+    # One primary road runs south to north through column 4; it leaves twice.
+    assert len(simulator._gateway_weights) == 2
+    assert network.zone_count == simulator._production.size + 2
+
+
+def test_worker_processes_give_the_same_flows():
+    graph = grid_city()
+    simulator = CapacitySimulator(graph, settings=CapacitySimulationSettings(zone_size_m=150))
+    network = simulator._build_network()
+    demand = np.random.default_rng(1).random((network.zone_count,) * 2)
+    times = network.links.free_time
+    alone = simulator._all_or_nothing(network, False, times, demand, skims=True)
+    simulator.workers = 2
+    shared = simulator._all_or_nothing(network, False, times, demand, skims=True)
+    assert network.zone_count > 48  # more than one batch of origins
+    assert np.allclose(alone.flows, shared.flows)
+    assert np.array_equal(alone.skims, shared.skims)
 
 
 def test_elastic_demand_drops_trips_when_the_plan_slows_them():
@@ -532,3 +568,70 @@ def test_coverage_keeps_the_superblocks_with_most_benefit_per_boundary_burden():
     assert len(partition.superblocks) == 2
     with pytest.raises(ValueError):
         select_coverage(partition, scores, 0)
+
+
+def test_counts_set_trips_congestion_and_street_delays():
+    graph = grid_city()
+    for u, v, data in graph.edges(data=True):
+        data["name"] = f"street {data['osmid']}"
+        if data["highway"] == "secondary" and u // 13 == v // 13:
+            data["name"] = f"row {u // 13}"
+    middle = 19.0 + 5.5 * STEP * 1.48
+    counts = [
+        # Two parallel streets that the model on its own loads about equally.
+        {"name": "row 4", "lat": 47.5 + 4 * STEP, "lon": middle, "vehicles_per_day": 24_000},
+        {"name": "row 8", "lat": 47.5 + 8 * STEP, "lon": middle, "vehicles_per_day": 16_000},
+        {
+            "name": "row 0",
+            "lat": 47.5,
+            "lon": middle,
+            "vehicles_per_day": 5_000,
+            "calibrate": False,
+        },
+        {"name": "nowhere", "lat": 47.5, "lon": middle, "vehicles_per_day": 1_000},
+    ]
+    settings = CapacitySimulationSettings(
+        zone_size_m=200,
+        demand_levels=[1.0],
+        demand_elasticity=0.0,
+        traffic_counts=counts,
+        turn_model=False,
+        peak_hour_share_of_day=0.1,
+        target_peak_travel_time_index=1.3,
+        max_iterations=25,
+        convergence_gap=0.001,
+        calibration_rounds=25,
+    )
+    result = CapacitySimulator(graph, settings=settings).run()
+    first, second, check = result.traffic_counts  # the unknown street is left out
+    assert result.demand_calibrated
+    assert first.modelled_vph == pytest.approx(2_400, rel=0.1)
+    assert second.modelled_vph == pytest.approx(1_600, rel=0.1)
+    assert first.delay_seconds == 0.0 < second.delay_seconds
+    assert abs(first.modelled_before_fit_vph - 2_400) > abs(first.modelled_vph - 2_400)
+    assert not check.calibrated and check.modelled_before_fit_vph is None
+    assert result.baseline.levels[0].travel_time_index == pytest.approx(1.3, abs=0.06)
+    assert any("fitted to their traffic counts" in note for note in result.limitations)
+
+
+def test_count_delay_search_does_not_overshoot():
+    # Traffic falls slowly at first and then collapses, as on a bridge that
+    # drivers leave all at once when the next one becomes quicker.
+    street = _CountedStreet(
+        count=TrafficCount(name="bridge", lat=47.5, lon=19.05, vehicles_per_day=8_000),
+        links=np.array([0]),
+        counted_vph=600.0,
+    )
+
+    def traffic(delay: float) -> float:
+        return 3_000.0 / (1.0 + math.exp((delay - 400.0) / 15.0)) + 1.0
+
+    flows = []
+    for _ in range(16):
+        flows.append(traffic(street.delay_s))
+        street.delay_s = street.next_delay(math.log(flows[-1] / street.counted_vph))
+        street.shift(1.0)  # moving all delays together must not disturb the search
+        street.shift(-1.0)
+    assert min(flows) < 300.0  # it did run past the count on the way
+    assert flows[-1] == pytest.approx(600.0, rel=0.1)
+    assert flows[-1] == flows[-2]
