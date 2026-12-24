@@ -82,4 +82,5 @@ The reevaluation of 2026-12-24 found that the plan was not airtight, that the tr
 2. **Counts on residential streets.** The traffic model carries about half of the counted traffic around Újlipótváros and puts it on the wrong streets. It needs smaller zones and counts inside districts, or BKK's EFM 3.0, before it can say anything about a single street.
 3. **Main-road delay.** The solver slows every main road by 1.5. Replace that with measured peak speeds where they exist.
 4. **Very large areas.** Eight areas are over 1,000 ha. Decide with the districts where they should be divided.
-5. **Trim the code.** One traffic model and one design engine are enough; the older detectors and estimators can go once the app no longer calls them.
+5. **Two small fixes for the next full run** (each changes the published numbers slightly, so rerun plan, traffic and paper together). Apply turn bans to the residential side of the shortcut search (`ShortcutSolver._minor_routes`): measured at 38 shortcuts fewer of 26,382 and 10 closures fewer of 2,355. Recompute the share of outside trips in every fitting round, not only the first three (`_fit_to_counts`): the total moved by 0.1% after round 3.
+6. **Trim the code.** One traffic model and one design engine are enough; the older detectors and estimators can go once the app no longer calls them.
