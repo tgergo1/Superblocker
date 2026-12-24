@@ -1,3 +1,5 @@
+import math
+
 import networkx as nx
 import numpy as np
 import pytest
@@ -8,9 +10,13 @@ from app.models.schemas import (
     TurnRestriction,
     VehicleClass,
 )
-from app.models.simulation import CapacitySimulationSettings
+from app.models.simulation import CapacitySimulationSettings, TrafficCount
 from app.services.importers.population import PopulationGrid
-from app.services.simulation.capacity_simulator import CapacitySimulator, _tree_loads
+from app.services.simulation.capacity_simulator import (
+    CapacitySimulator,
+    _CountedStreet,
+    _tree_loads,
+)
 
 STEP = 0.0009  # about 100 m
 
@@ -606,3 +612,26 @@ def test_counts_set_trips_congestion_and_street_delays():
     assert not check.calibrated and check.modelled_before_fit_vph is None
     assert result.baseline.levels[0].travel_time_index == pytest.approx(1.3, abs=0.06)
     assert any("fitted to their traffic counts" in note for note in result.limitations)
+
+
+def test_count_delay_search_does_not_overshoot():
+    # Traffic falls slowly at first and then collapses, as on a bridge that
+    # drivers leave all at once when the next one becomes quicker.
+    street = _CountedStreet(
+        count=TrafficCount(name="bridge", lat=47.5, lon=19.05, vehicles_per_day=8_000),
+        links=np.array([0]),
+        counted_vph=600.0,
+    )
+
+    def traffic(delay: float) -> float:
+        return 3_000.0 / (1.0 + math.exp((delay - 400.0) / 15.0)) + 1.0
+
+    flows = []
+    for _ in range(16):
+        flows.append(traffic(street.delay_s))
+        street.delay_s = street.next_delay(math.log(flows[-1] / street.counted_vph))
+        street.shift(1.0)  # moving all delays together must not disturb the search
+        street.shift(-1.0)
+    assert min(flows) < 300.0  # it did run past the count on the way
+    assert flows[-1] == pytest.approx(600.0, rel=0.1)
+    assert flows[-1] == flows[-2]

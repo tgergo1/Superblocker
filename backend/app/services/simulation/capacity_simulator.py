@@ -136,8 +136,10 @@ ORIGIN_BATCH = 48
 # A count belongs to the nearest street of its name within this distance.
 COUNT_MATCH_M = 120.0
 # Counted streets may miss their counts by this much. The first step moves a
-# street's delay by this many seconds per e-fold of the miss.
-COUNT_FIT_TOLERANCE = 0.08
+# street's delay by this many seconds per e-fold of the miss. A new delay on one
+# street hardly shows in the citywide gap, so drivers always get this many steps
+# to react to it.
+COUNT_FIT_TOLERANCE = 0.1
 COUNT_DELAY_STEP_S = 120.0
 COUNT_FIT_ITERATIONS = 12
 METRES_PER_DEGREE_LAT = 110_540.0
@@ -238,11 +240,47 @@ class _CountedStreet:
     counted_vph: float
     before_fit_vph: float | None = None
     delay_s: float = 0.0
-    # The search for the delay: how far to move it, and the last delay tried
-    # with the log of modelled over counted traffic it gave.
+    # The search for the delay: how far to move it, the last delay tried with
+    # the log of modelled over counted traffic it gave, and the delays known to
+    # leave too much and too little traffic.
     step_s: float = COUNT_DELAY_STEP_S
     last_delay_s: float = 0.0
     last_level: float = 0.0
+    too_short_s: float | None = None
+    too_long_s: float | None = None
+
+    def next_delay(self, level: float) -> float:
+        """The delay to try next, given the log of modelled over counted traffic."""
+        delay = self.delay_s
+        moved, gained = delay - self.last_delay_s, self.last_level - level
+        if self.last_level and abs(moved) > 5.0 and gained * moved > 0:
+            # Seconds per e-fold of traffic, from the last round's response.
+            self.step_s = min(max(moved / gained, 30.0), 600.0)
+        self.last_delay_s, self.last_level = delay, level
+        if abs(math.expm1(level)) <= COUNT_FIT_TOLERANCE:
+            return delay  # Chasing the last few percent would only push the others away.
+        if level > 0:
+            self.too_short_s = delay
+            if self.too_long_s is not None and self.too_long_s <= delay:
+                self.too_long_s = None  # The other streets have changed since.
+        else:
+            self.too_long_s = delay
+            if self.too_short_s is not None and self.too_short_s >= delay:
+                self.too_short_s = None
+        following = delay + min(max(self.step_s * level, -180.0), 180.0)
+        low, high = self.too_short_s, self.too_long_s
+        if low is not None and high is not None and not low < following < high:
+            return (low + high) / 2.0
+        return following
+
+    def shift(self, seconds: float) -> None:
+        """Take the same seconds off every delay; only differences matter."""
+        self.delay_s -= seconds
+        self.last_delay_s -= seconds
+        if self.too_short_s is not None:
+            self.too_short_s -= seconds
+        if self.too_long_s is not None:
+            self.too_long_s -= seconds
 
 
 @dataclass
@@ -1224,7 +1262,7 @@ class CapacitySimulator:
         The strength of congestion (BPR alpha) makes the average trip take the
         target travel time index. Then each counted street gets a constant
         delay until its own traffic fits; only differences between these
-        delays matter, so the smallest is zero.
+        delays matter, so the smallest is zero. The best round is kept.
         """
         settings = self.settings
         counted = sum(item.counted_vph for item in fitted)
@@ -1232,7 +1270,9 @@ class CapacitySimulator:
         delay = network.arcs.delay.copy()
         trips = 5.0 * counted  # any start will do: the first round rescales it
         start: tuple[np.ndarray, np.ndarray] | None = None
+        best: tuple[float, float, float, list[float]] | None = None
         rounds = settings.calibration_rounds
+        steps = min(settings.max_iterations, COUNT_FIT_ITERATIONS)
         for number in range(rounds):
             if settings.external_peak_trips is not None and number < 3:
                 # Changes the pattern of trips, so the old flows cannot be reused.
@@ -1245,7 +1285,8 @@ class CapacitySimulator:
                 False,
                 network.demand * trips,
                 start,
-                max_iterations=min(settings.max_iterations, COUNT_FIT_ITERATIONS),
+                max_iterations=steps,
+                min_iterations=0 if fitted[0].before_fit_vph is None else steps,
             )
             unit = self._all_or_nothing(network, False, free, network.demand)
             self._reference_seconds = unit.cost / max(unit.served, 1e-12)
@@ -1263,6 +1304,8 @@ class CapacitySimulator:
                 for item, flow in zip(fitted, flows, strict=True):
                     if item.before_fit_vph is None:
                         item.before_fit_vph = flow * counted / max(sum(flows), 1e-9)
+                if best is None or worst < best[0]:
+                    best = (worst, trips, self._alpha, [item.delay_s for item in fitted])
                 if not settings.fit_count_delays or worst <= COUNT_FIT_TOLERANCE:
                     break
             if number == rounds - 1:
@@ -1275,24 +1318,28 @@ class CapacitySimulator:
             if fitted[0].before_fit_vph is None:
                 continue
             for item, flow in zip(fitted, flows, strict=True):
-                level = math.log(max(flow, 1.0) * factor / item.counted_vph)
-                moved, gained = item.delay_s - item.last_delay_s, item.last_level - level
-                if item.last_level and abs(moved) > 5.0 and gained * moved > 0:
-                    # Seconds per e-fold of traffic, from the last round's response.
-                    item.step_s = min(max(moved / gained, 30.0), 600.0)
-                item.last_delay_s, item.last_level = item.delay_s, level
-                item.delay_s += min(max(item.step_s * level, -180.0), 180.0)
-            least = min(item.delay_s for item in fitted)
-            network.arcs.delay = delay.copy()
-            for item in fitted:
-                item.delay_s -= least
-                item.last_delay_s -= least
-                onto = np.isin(network.arcs.link, item.links)
-                network.arcs.delay[onto] += item.delay_s
+                item.delay_s = item.next_delay(math.log(max(flow, 1.0) / item.counted_vph))
+            self._apply_count_delays(network, fitted, delay)
+        if best is not None:
+            _worst, trips, self._alpha, delays = best
+            for item, seconds in zip(fitted, delays, strict=True):
+                item.delay_s = seconds
+            self._apply_count_delays(network, fitted, delay)
         for item in fitted:
             if item.before_fit_vph is None:
                 item.before_fit_vph = float(assignment.flows[item.links].sum())
         return trips
+
+    @staticmethod
+    def _apply_count_delays(
+        network: _Network, fitted: list[_CountedStreet], delay: np.ndarray
+    ) -> None:
+        """Put the counted streets' delays on top of the network's own ``delay``."""
+        least = min(item.delay_s for item in fitted)
+        network.arcs.delay = delay.copy()
+        for item in fitted:
+            item.shift(least)
+            network.arcs.delay[np.isin(network.arcs.link, item.links)] += item.delay_s
 
     def _count_fits(self, baseline: _Assignment, planned: _Assignment) -> list[TrafficCountFit]:
         return [
@@ -1792,6 +1839,7 @@ class CapacitySimulator:
         max_iterations: int | None = None,
         skims: bool = False,
         charge: bool = False,
+        min_iterations: int = 0,
     ) -> _Assignment:
         """User equilibrium by bi-conjugate Frank-Wolfe with an exact line search.
 
@@ -1825,7 +1873,7 @@ class CapacitySimulator:
             served, blocked = loaded.served, loaded.blocked
             total = float((flows * times).sum() + (arc_flows * constant).sum())
             gap = max(0.0, (total - loaded.cost) / total) if total > 0 else 0.0
-            if gap <= settings.convergence_gap:
+            if gap <= settings.convergence_gap and iteration > min_iterations:
                 break
             shares = self._conjugate_shares(links, flows, loaded.flows, past, step)
             target = tuple(
