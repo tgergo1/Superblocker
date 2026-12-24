@@ -13,8 +13,8 @@ Every result carries machine-readable evidence provenance and a release gate. A 
 3. **Load evidence.** The UI accepts measured traffic counts keyed by OSM way ID and GeoJSON Point access targets from an address, parcel, building, delivery, or emergency-service dataset.
 4. **Find boundary roads.** Main roads are the streets OpenStreetMap classes as tertiary or above. When matching traffic counts are supplied, the measured volumes select the boundary network instead. Without counts the result is tagged `modeled_topology` and blocked from implementation.
 5. **Take whole neighbourhoods.** The areas the main roads enclose are kept whole, clipped to the administrative geometry.
-6. **Find shortcuts.** Every pair of main-road junctions is tested. A shortcut is a residential route at least 10 seconds faster than the main roads, with main roads slowed by 1.5 for the peak. Turn bans and streets closed to cars in OpenStreetMap are respected.
-7. **Close them.** The solver closes the street that stops the most shortcuts, searches again and repeats until none is left. Streets with public transport are avoided and get a bus gate when they must close; a street that is some residents' only way in gets a gate that lets them through.
+6. **Find shortcuts.** Every pair of main-road junctions is tested. A shortcut is a residential route at least 10 seconds faster than the main roads at the peak. Main roads queue as BKK's timetable says each of them does (or by a factor of 1.5 without a timetable), and every route pays for lights, giving way and turning. Turn bans and streets closed to cars in OpenStreetMap are respected.
+7. **Close them.** An integer programme picks the cheapest set of closures that stops every known shortcut, the search looks for shortcuts it missed, and the two repeat until none is left. The result comes with a lower bound: the least that any plan that works could cost. Streets with public transport are avoided and get a bus gate when they must close; a street that is some residents' only way in gets a gate that lets them through.
 8. **Validate separate claims.** The graph test reports shortcuts left and junctions residents can no longer reach. Supplied access targets are snapped to the road graph and checked for both an inbound and return path. Neither result is called real-world compliance.
 9. **Apply the release gate.** `implementation_ready` requires all model checks, complete evidence, a transport-engineering attestation, and an on-site inspection attestation. Otherwise the API returns the exact blockers.
 10. **Render and inspect.** MapLibre displays OpenStreetMap raster tiles; deck.gl displays the road graph, cell polygons, boundary roads, entry points, access signs, and test routes.
@@ -66,7 +66,7 @@ All four are screening outputs: they inform the plan but do not count toward the
 Cities that built superblocks well started small: a reversible trial with planters, removable bollards and signs, then permanent works where the trial succeeded. The **Where to start** panel ranks every superblock for such a trial and puts numbered badges on the map. Clicking a row zooms to that superblock.
 
 - Measures are split into a trial stage and a build stage, with indicative central European unit costs. Explicit engineering estimates replace them when present.
-- Interior injury risk is given as a range. It combines the through traffic removed with a 30 km/h limit, using the speed power model (injury crashes scale with roughly the square of mean speed).
+- Interior injury risk is given as a range. It scales what was measured inside 113 London low-traffic neighbourhoods (35% fewer injuries, 95% interval 29–40%, with about 47% less traffic) to the through traffic removed.
 - The ranking weighs, by percentile:
   - interior traffic cut: 25%;
   - through traffic removed: 15%;
@@ -76,7 +76,7 @@ Cities that built superblocks well started small: a reversible trial with plante
   - safety: 15%.
 - It is lowered for long detours and for superblocks whose emergency response gets more than a minute slower.
 
-For Budapest (December 2026 run) the ten top trials cost about €770k. Trial versions of every closure in the city cost about €16M and permanent ones about €29M, by the tool's indicative unit prices.
+For Budapest (December 2026 run) the ten top trials cost about €705k. Trial versions of every closure in the city cost about €14M and permanent ones about €25M, by the tool's indicative unit prices.
 
 ![Budapest pilot ranking](docs/screenshots/budapest-pilot-ranking.png)
 
@@ -96,14 +96,15 @@ Run on 2026-12-24 with default settings on the exact administrative polygon ([fu
 | Result | Value |
 | --- | ---: |
 | Neighbourhoods between main roads | 565 |
-| Already free of shortcuts | 208 |
-| Closures | 2,578 (2,324 bollards, 191 bus gates, 63 resident gates) |
+| Already free of shortcuts | 203 |
+| Closures | 2,277 (2,052 bollards, 194 bus gates, 31 resident gates) |
 | Closures per neighbourhood that needs any, median | 5 |
-| Shortcuts found, then left | 26,382, then 0 |
-| Shortcuts left in a separate check | 0 of 18,653 junction pairs |
+| Blocks of streets whose closures are proven to be the cheapest | 601 of 608 |
+| Shortcuts found, then left | 27,444, then 0 |
+| Shortcuts left in a separate check | 0 of 18,547 junction pairs |
 | Junctions residents can no longer reach by car | 0 of 24,327 |
 | Release status | `model_only`; no traffic counts or address dataset |
-| Run time | 208 seconds |
+| Run time | 14 minutes with `--rounds 40`; the default of 12 rounds is faster and proves fewer blocks |
 
 ## Evidence inputs
 
@@ -220,9 +221,9 @@ Set `POPULATION_PATH` to a population grid and every plan counts the residents i
 
 ### Open data for traffic, air and noise
 
-`backend/scripts/fetch_open_data.py` downloads the layers that an Overpass download lacks, from public sources that need no account, and writes files the settings point at: residents from Meta's 30 m HRSL grid (`POPULATION_PATH`), jobs estimated from Overture Maps places and buildings (`JOBS_PATH`), fire and ambulance stations and schools (`FACILITIES_PATH`), OpenStreetMap turn restrictions via Overture (`TURN_RESTRICTIONS_PATH`), the operator's GTFS feed (`GTFS_PATH`, whose shapes also give the streets buses, trolleybuses and trams run on) and annual NO2 at air quality stations from the OpenAQ archive (`AIR_QUALITY_STATIONS_PATH`). With them, plans keep bus routes open and check facilities even when Overpass is unreachable, and the traffic simulator generates trips from homes and jobs.
+`backend/scripts/fetch_open_data.py` downloads the layers that an Overpass download lacks, from public sources that need no account, and writes files the settings point at: residents from Meta's 30 m HRSL grid (`POPULATION_PATH`), jobs estimated from Overture Maps places and buildings (`JOBS_PATH`), fire and ambulance stations and schools (`FACILITIES_PATH`), OpenStreetMap turn restrictions via Overture (`TURN_RESTRICTIONS_PATH`), the operator's GTFS feed (`GTFS_PATH`, whose shapes also give the streets buses, trolleybuses and trams run on, and whose timetable shows how much each main road slows down at the peak) and annual NO2 at air quality stations from the OpenAQ archive (`AIR_QUALITY_STATIONS_PATH`). With them, plans keep bus routes open and check facilities even when Overpass is unreachable, and the traffic simulator generates trips from homes and jobs.
 
-The traffic simulator (`POST /api/v1/simulation/capacity`) routes movement by movement: OSM turn restrictions apply, U-turns only at dead ends, and each turn pays a typical delay for its junction (signals by direction, give-way from the minor road). Destination-only camera gates stay open to residents, so through traffic avoids them while nobody is cut off. Trips also enter and leave where main roads cross the city boundary. When published counts are supplied (`settings.traffic_counts`), the number of trips, the congestion curve and one delay per counted street are fitted to them; `backend/scripts/budapest_counts.json` holds Budapest's bridge counts. The fit is too coarse for single residential streets. Trips respond to the plan's change in travel time with a demand elasticity (default -0.5), so the result shows both the fixed-demand worst case and the plan once some trips are not made. An optional entry charge (`settings.entry_charge`: a cordon polygon and a price) adds three more cases: the charge alone, the charge with the plan, and both again at the low and high ends of the elasticity range. Routes treat the charge as time at a value of time, so through traffic can go round the zone, and trips that still enter fall with an elasticity on their generalised cost calibrated from London, Stockholm, Gothenburg, Milan and New York (`docs/research/congestion-charging.md`). Residents of the zone and a share of exempt vehicles pay nothing. The app offers Budapest's Hungária-ring zone when the plan reaches it. `app/services/impact/environment.py` turns the simulated volumes and speeds into NO2 (emissions spread near-road and city-wide, fitted to the stations' measured annual means) and peak-hour noise (CRTN), and counts residents by the levels at their homes.
+The traffic simulator (`POST /api/v1/simulation/capacity`) routes movement by movement: OSM turn restrictions apply, U-turns only at dead ends, and each turn pays a typical delay for its junction (signals by direction, give-way from the minor road). Destination-only camera gates stay open to residents, so through traffic avoids them while nobody is cut off. Trips also enter and leave where main roads cross the city boundary. When published counts are supplied (`settings.traffic_counts`), the number of trips, the congestion curve and one delay per counted street are fitted to them; `backend/scripts/budapest_counts.json` holds Budapest's bridge counts. The fit is too coarse for single residential streets. Trips respond to the plan's change in travel time with a demand elasticity (default -0.5), so the result shows both the fixed-demand worst case and the plan once some trips are not made. An optional entry charge (`settings.entry_charge`: a cordon polygon and a price) adds three more cases: the charge alone, the charge with the plan, and both again at the low and high ends of the elasticity range. Routes treat the charge as time at a value of time, so through traffic can go round the zone, and trips that still enter fall with an elasticity on their generalised cost calibrated from London, Stockholm, Gothenburg, Milan and New York (`docs/research/congestion-charging.md`). Residents of the zone and a share of exempt vehicles pay nothing. The app offers Budapest's Hungária-ring zone when the plan reaches it. `app/services/impact/environment.py` turns the simulated volumes and speeds into NO2 (emissions spread near-road and city-wide, fitted to the stations' measured annual means) and peak-hour noise (CNOSSOS-EU), and counts residents by the levels at their homes.
 
 ### Walking access to public transport
 
