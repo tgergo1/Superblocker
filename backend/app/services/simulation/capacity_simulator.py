@@ -1331,7 +1331,7 @@ class CapacitySimulator:
         for number in range(rounds):
             if settings.external_peak_trips is not None:
                 share = min(0.8, settings.external_peak_trips / trips)
-                if number < 3 or abs(share / self._external_share - 1.0) > 0.005:
+                if number < 3 or abs(share - self._external_share) > 0.005 * share:
                     # Changes the pattern of trips, so the old flows cannot be reused.
                     self._external_share = share
                     network.demand = self._gravity_shares(minutes)

@@ -115,8 +115,10 @@ class _Block:
     # Which street each step of the route graph enters, or -1.
     street_of_step: np.ndarray
     street_of_state: np.ndarray
-    # Main-road seconds between the junctions around the block.
+    # Main-road seconds between the junctions around the block, and how far the
+    # search for them went. A longer route shows as infinite.
     by_main: np.ndarray | None = None
+    main_horizon_s: float = 0.0
 
     @property
     def first_start(self) -> int:
@@ -389,25 +391,22 @@ class ShortcutSolver:
         )
         minor = seconds[:, block.first_end :]
         np.fill_diagonal(minor, np.inf)
-        if block.by_main is None:
-            # Closures only lengthen residential routes, so the first search,
-            # made before any closure, sets how far to look on the main roads.
-            block.by_main = self._by_main(block, minor)
         reached = np.isfinite(minor)
+        needed = float(minor[reached].max(initial=0.0)) + MISSING_MAIN_ROUTE_S
+        if block.by_main is None or needed > block.main_horizon_s:
+            # Closures lengthen residential routes. Look further than needed, so
+            # that the next longer one seldom starts another search.
+            block.main_horizon_s = 2.0 * needed
+            block.by_main = self._by_main(block)
         saving = np.full(minor.shape, -np.inf)
         saving[reached] = np.minimum(block.by_main[reached] - minor[reached], MISSING_MAIN_ROUTE_S)
         return minor, saving, before
 
-    def _by_main(self, block: _Block, minor: np.ndarray) -> np.ndarray:
-        reached = minor[np.isfinite(minor)]
-        if not reached.size:
-            return np.full(minor.shape, np.inf)
+    def _by_main(self, block: _Block) -> np.ndarray:
         numbers = np.array([self._main_junction[node] for node in block.junctions])
         first_end = self._main_states + len(self._main_junction)
         return dijkstra(
-            self._main_routes,
-            indices=self._main_states + numbers,
-            limit=float(reached.max()) + MISSING_MAIN_ROUTE_S,
+            self._main_routes, indices=self._main_states + numbers, limit=block.main_horizon_s
         )[:, first_end + numbers]
 
     def _found(
