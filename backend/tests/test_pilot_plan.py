@@ -75,9 +75,9 @@ def test_ranks_by_benefit_and_penalises_slow_emergency_response():
     assert top.centroid_lat == 47.5
     assert top.trial_cost_eur == 5_000
     assert top.emergency_delay_seconds == 10
-    # 60% less traffic, then a 0.64-0.85 speed factor on what remains.
-    assert top.interior_injury_reduction_low_percent == pytest.approx(66.0)
-    assert top.interior_injury_reduction_high_percent == pytest.approx(74.4)
+    # 60% less traffic, at the rate seen inside London's low-traffic neighbourhoods.
+    assert top.interior_injury_reduction_low_percent == pytest.approx(39.0)
+    assert top.interior_injury_reduction_high_percent == pytest.approx(52.0)
     assert summary.total_trial_cost_eur == 12_500
     assert summary.limitations
 

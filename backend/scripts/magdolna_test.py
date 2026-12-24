@@ -21,6 +21,7 @@ import run_budapest
 
 from app.services.constraint.shortcut_solver import ShortcutSolver
 from app.services.importers.open_data import load_configured_turn_restrictions
+from app.services.importers.timetable_delay import load_configured_peak_delays
 from app.services.osm_service import get_street_network_graph
 
 # Half of each split junction (at Dankó, Lujza and Koszorú utca) -> the other half.
@@ -65,7 +66,8 @@ def _old_overpass(two_way: set[int]) -> dict:
     return data
 
 
-def _graph(two_way: set[int] | None):
+def _network(two_way: set[int] | None):
+    """The streets around the quarter, and the peak delays of the city's main roads."""
     original = os.environ["OVERPASS_CACHE"]
     with tempfile.TemporaryDirectory() as folder:
         if two_way is not None:
@@ -78,24 +80,31 @@ def _graph(two_way: set[int] | None):
             graph = asyncio.run(get_street_network_graph(bbox, boundary=boundary))
         finally:
             os.environ["OVERPASS_CACHE"] = original
-    return graph.subgraph(n for n, node in graph.nodes(data=True) if _inside(node, AROUND)).copy()
+    delays = load_configured_peak_delays(graph)
+    near = [n for n, node in graph.nodes(data=True) if _inside(node, AROUND)]
+    return graph.subgraph(near).copy(), delays
 
 
-def _solver(graph) -> ShortcutSolver:
+def _solver(graph, delays) -> ShortcutSolver:
     main = set()
     for u, v, edge in graph.edges(data=True):
         kind = edge.get("highway")
         if (kind[0] if isinstance(kind, list) else kind) in MAIN:
             main.add((u, v))
-    return ShortcutSolver(graph, main, turn_restrictions=load_configured_turn_restrictions(graph))
+    return ShortcutSolver(
+        graph,
+        main,
+        turn_restrictions=load_configured_turn_restrictions(graph),
+        peak_delays=delays,
+    )
 
 
 def main() -> None:
     for name, two_way in {**OLD_NETWORKS, "today, with the built scheme": None}.items():
-        graph = _graph(two_way)
+        graph, delays = _network(two_way)
         found = [
             item
-            for item in _solver(graph).find()
+            for item in _solver(graph, delays).find()
             if any(
                 _inside(graph.nodes[a], QUARTER) and _inside(graph.nodes[b], QUARTER)
                 for a, b in item.streets
@@ -109,7 +118,7 @@ def main() -> None:
         print(f"{name}: {len(found)} shortcuts through the quarter")
         for street in STREETS:
             print(f"  {street}: used by {used[street]}, saving up to {saved[street]} s")
-        design = _solver(graph).solve()
+        design = _solver(graph, delays).solve()
         for kind, closed in (("filter", design.filters), ("gate", design.gates)):
             for a, b in closed:
                 if _inside(graph.nodes[a], QUARTER) and _inside(graph.nodes[b], QUARTER):

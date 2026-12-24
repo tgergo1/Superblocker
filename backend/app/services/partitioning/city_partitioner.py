@@ -95,6 +95,8 @@ from app.services.impact.emergency_access import EmergencyAccessChecker
 from app.services.impact.health import HealthEstimator
 from app.services.impact.transit_access import POORLY_SERVED_SHARE, TransitAccessChecker
 from app.services.importers.population import PopulationGrid, summarize_population
+from app.services.importers.timetable_delay import PeakDelays
+from app.services.network.junction_delay import JunctionDelays
 from app.services.network.turn_graph import TurnGraphBuilder
 from app.services.partitioning.fast_centrality import sampled_edge_betweenness
 
@@ -542,6 +544,8 @@ class CityPartitioner:
         use_centrality_boundaries: bool = True,
         design_method: Literal["sectors", "shortcuts"] = "sectors",
         shortcut_settings: ShortcutSettings | None = None,
+        peak_delays: PeakDelays | None = None,
+        workers: int = 1,
         progress_callback: Callable[[PartitionProgress], None] | None = None,
     ):
         """
@@ -558,6 +562,8 @@ class CityPartitioner:
                 sides of a cell. "shortcuts" keeps whole neighbourhoods between
                 main roads and closes only the routes that beat the main roads.
             shortcut_settings: What counts as a shortcut, for either method
+            peak_delays: Queues on each main road, read from a bus timetable
+            workers: Processes for the closure search; only for command-line runs
             progress_callback: Optional callback for progress updates
         """
         self.graph = graph
@@ -611,8 +617,14 @@ class CityPartitioner:
         self.use_centrality_boundaries = use_centrality_boundaries
         self.design_method = design_method
         self.shortcut_settings = shortcut_settings or ShortcutSettings()
+        self.peak_delays = peak_delays
+        self.workers = workers
         self.shortcuts_found = 0
         self.shortcut_filters = 0
+        self.closure_cost = 0.0
+        self.closure_cost_lower_bound = 0.0
+        self.closure_blocks = 0
+        self.closure_blocks_proven_best = 0
         self.remaining_shortcuts = 0
         self.sign_only_shortcuts = 0
         # Residential streets busy enough to be boundaries, kept inside cells
@@ -2451,18 +2463,19 @@ class CityPartitioner:
             for u, v, _key in self._main_road_edges
             if street(u, v) not in self._quiet_split_streets
         }
-        design = ShortcutSolver(
+        design = self._shortcut_solver(
             builder.road_graph(VehicleClass.CAR, changes),
             main_streets,
             access=builder.road_graph(VehicleClass.PERMIT, changes),
-            turn_restrictions=self.turn_restrictions,
-            main_delay_factor=self.shortcut_settings.main_road_delay_factor,
-            min_saving_seconds=self.shortcut_settings.min_saving_seconds,
             closure_cost=self._closure_cost,
-        ).solve()
+        ).solve(max_rounds=self.shortcut_settings.search_rounds, workers=self.workers)
         self.shortcuts_found = design.shortcuts_before
         self.shortcut_filters = len(design.filters) + len(design.gates)
         self.remaining_shortcuts = len(design.remaining)
+        self.closure_cost = design.cost
+        self.closure_cost_lower_bound = design.lower_bound
+        self.closure_blocks = design.blocks
+        self.closure_blocks_proven_best = design.blocks_proven
 
         by_id = {superblock.id: superblock for superblock in self.superblocks}
         inputs = {item.superblock_id: item for item in self._impact_inputs}
@@ -2488,13 +2501,8 @@ class CityPartitioner:
         # Shortcuts that only an existing "destination traffic only" sign stops.
         changes = [item for sb in self.superblocks for item in sb.modifications]
         self.sign_only_shortcuts = len(
-            ShortcutSolver(
-                builder.road_graph(VehicleClass.CAR, changes),
-                main_streets,
-                turn_restrictions=self.turn_restrictions,
-                main_delay_factor=self.shortcut_settings.main_road_delay_factor,
-                min_saving_seconds=self.shortcut_settings.min_saving_seconds,
-                obey_signs=False,
+            self._shortcut_solver(
+                builder.road_graph(VehicleClass.CAR, changes), main_streets, obey_signs=False
             ).find()
         ) - len(design.remaining)
 
@@ -2513,6 +2521,19 @@ class CityPartitioner:
             superblock.constraint_validated = closed
             superblock.modeled_directional_validation_passed = closed
             superblock.turn_aware_validation_passed = closed
+
+    def _shortcut_solver(self, car, main_streets, **options) -> ShortcutSolver:
+        settings = self.shortcut_settings
+        return ShortcutSolver(
+            car,
+            main_streets,
+            turn_restrictions=self.turn_restrictions,
+            main_delay_factor=settings.main_road_delay_factor,
+            peak_delays=self.peak_delays if settings.use_timetable_delays else None,
+            junction_delays=JunctionDelays() if settings.count_junction_delays else None,
+            min_saving_seconds=settings.min_saving_seconds,
+            **options,
+        )
 
     def _closure_cost(self, u: int, v: int) -> float:
         edges = [
@@ -3617,6 +3638,15 @@ class CityPartitioner:
             shortcut_filters=self.shortcut_filters,
             remaining_shortcuts=self.remaining_shortcuts,
             sign_only_shortcuts=self.sign_only_shortcuts,
+            closure_cost=self.closure_cost,
+            closure_cost_lower_bound=self.closure_cost_lower_bound,
+            closure_blocks=self.closure_blocks,
+            closure_blocks_proven_best=self.closure_blocks_proven_best,
+            timetable_covered_main_road_percent=(
+                round(100 * self.peak_delays.covered_share, 1)
+                if self.peak_delays is not None and self.shortcut_settings.use_timetable_delays
+                else 0.0
+            ),
             destination_gates=self.destination_gates,
             undersized_superblocks=sum(
                 1

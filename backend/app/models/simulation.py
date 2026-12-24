@@ -84,7 +84,7 @@ class CapacitySimulationSettings(BaseModel):
 
     zone_size_m: float = Field(default=800.0, ge=150.0, le=5_000.0)
     # Fewer zones than the area needs make every zone larger than zone_size_m.
-    max_zones: int = Field(default=1_000, ge=4, le=2_000)
+    max_zones: int = Field(default=1_000, ge=4, le=4_000)
     connectors_per_zone: int = Field(default=8, ge=1, le=30)
     # Peak-hour car trips at demand level 1.0. Left empty, the level is
     # calibrated so today's average trip takes ``target_peak_travel_time_index``
@@ -108,6 +108,10 @@ class CapacitySimulationSettings(BaseModel):
     )
     max_iterations: int = Field(default=6, ge=1, le=50)
     convergence_gap: float = Field(default=0.005, gt=0, le=1)
+    # Variance of a driver's error about a street's time, per second of that
+    # time: 10 makes the spread between routes of 15 minutes about 95 seconds.
+    # Zero sends everyone along the fastest route.
+    route_perception_variance_s: float = Field(default=0.0, ge=0, le=120)
     bpr_alpha: float = Field(default=0.15, ge=0, le=10)
     bpr_beta: float = Field(default=4.0, ge=1, le=10)
     # A street that ends at traffic lights passes its lane capacity only while

@@ -305,6 +305,24 @@ def test_worker_processes_give_the_same_flows():
     assert np.array_equal(alone.skims, shared.skims)
 
 
+def test_drivers_who_misjudge_streets_spread_over_more_of_them():
+    def base_year(variance: float, workers: int = 1):
+        settings = CapacitySimulationSettings(
+            zone_size_m=150, route_perception_variance_s=variance, relative_gap=0.005
+        )
+        simulator = CapacitySimulator(grid_city(), settings=settings, workers=workers)
+        network = simulator._build_network()
+        demand = np.full((network.zone_count,) * 2, 0.5)
+        return simulator._equilibrium(network, False, demand, None)
+
+    exact, spread = base_year(0.0), base_year(10.0)
+    assert (spread.flows > 1.0).sum() > (exact.flows > 1.0).sum()
+    assert spread.gap < 0.005
+    assert spread.served == pytest.approx(exact.served)
+    # The errors belong to the drivers, so another run meets the same ones.
+    assert np.allclose(spread.flows, base_year(10.0, workers=2).flows)
+
+
 def test_elastic_demand_drops_trips_when_the_plan_slows_them():
     fixed = simulate(demand_levels=[1.0], demand_elasticity=0.0)
     elastic = simulate(demand_levels=[1.0], demand_elasticity=-0.5)

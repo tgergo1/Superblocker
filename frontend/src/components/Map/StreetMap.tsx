@@ -912,7 +912,7 @@ export function StreetMap({
             `${Math.round(item.displaced_peak_vph)} veh/h of through traffic removed; trial with ` +
             `${item.trial_measures} removable measures for about €${Math.round(item.trial_cost_eur / 1000)}k; ` +
             `interior injury risk −${item.interior_injury_reduction_low_percent.toFixed(0)} to ` +
-            `−${item.interior_injury_reduction_high_percent.toFixed(0)}% at 30 km/h.` +
+            `−${item.interior_injury_reduction_high_percent.toFixed(0)}%.` +
             (item.transit_covered_share != null && item.transit_covered_share < POORLY_SERVED_SHARE
               ? ` Only ${Math.round(item.transit_covered_share * 100)}% of its streets are a short walk from a stop, so add a stop or crossing first.`
               : ''),

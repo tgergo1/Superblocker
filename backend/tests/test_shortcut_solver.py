@@ -3,6 +3,8 @@ import pytest
 
 from app.models.schemas import BoundingBox, ModificationType, TurnRestriction, VehicleClass
 from app.services.constraint.shortcut_solver import ShortcutSolver
+from app.services.importers.timetable_delay import PeakDelays
+from app.services.network.junction_delay import JunctionDelays
 from app.services.network.turn_graph import TurnGraphBuilder
 from app.services.partitioning.city_partitioner import CityPartitioner
 
@@ -46,7 +48,11 @@ def test_shortcut_between_two_main_roads_is_closed_with_one_filter():
 
 def test_one_filter_goes_where_it_stops_the_most_shortcuts():
     # Four arms meet in a street that every shortcut uses.
-    design = solve(network((1, 10), (2, 10), (10, 11), (11, 4), (11, 5)), min_saving_seconds=30.0)
+    design = solve(
+        network((1, 10), (2, 10), (10, 11), (11, 4), (11, 5)),
+        min_saving_seconds=30.0,
+        junction_delays=None,
+    )
     assert design.filters == [(10, 11)]
 
 
@@ -58,8 +64,69 @@ def test_slow_route_past_the_main_road_is_left_open():
 def test_shortcuts_appear_when_main_roads_slow_down():
     # 30 km/h for 3 x 110 m against 50 km/h for 400 m: slower at night, faster at the peak.
     graph = network((1, 10), (10, 11), (11, 2), length=110.0)
-    assert solve(graph, main_delay_factor=1.0).filters == []
-    assert len(solve(graph, main_delay_factor=2.0).filters) == 1
+    assert solve(graph, main_delay_factor=1.0, junction_delays=None).filters == []
+    assert len(solve(graph, main_delay_factor=2.0, junction_delays=None).filters) == 1
+
+
+def test_the_timetable_decides_which_main_road_drivers_avoid():
+    # The same side street beside two main roads; only the first one queues.
+    graph = network((1, 10), (10, 11), (11, 2), (4, 12), (12, 13), (13, 5), length=110.0)
+    queue = PeakDelays({(1, 2): 100.0, (2, 1): 100.0, (4, 5): 0.0, (5, 4): 0.0})
+    design = solve(graph, peak_delays=queue, junction_delays=None)
+    assert design.shortcuts_before == 2
+    assert len(design.filters) == 1
+    assert set(design.filters[0]) <= {1, 2, 10, 11}
+
+
+def test_giving_way_and_turning_make_a_side_street_slower():
+    # 1-2 has no junction on the way; the side street gives way where it ends.
+    graph = network((1, 10), (10, 11), (11, 2), length=70.0)
+    plain = ShortcutSolver(graph, MAIN, main_delay_factor=1.3, junction_delays=None).find()
+    assert {(item.path[0], item.path[-1]) for item in plain} == {(1, 2), (2, 1)}
+    costly = JunctionDelays(give_way_s=30.0, signal_straight_s=0, signal_right_s=0, signal_left_s=0)
+    for node in graph:
+        graph.nodes[node]["highway"] = ""
+    for _u, _v, data in graph.edges(data=True):
+        data["name"] = data["highway"]  # one main road round the block: no lights
+    slowed = ShortcutSolver(graph, MAIN, main_delay_factor=1.3, junction_delays=costly).find()
+    assert slowed == []
+
+
+def test_a_turn_ban_on_a_side_street_ends_its_shortcut():
+    graph = network((1, 10), (10, 11), (11, 4))
+    ban = TurnRestriction(
+        restriction_id="ban",
+        from_osm_id=106,
+        to_osm_id=107,
+        via_node_id=10,
+        kind="no_turn",
+        source="test",
+    )
+    found = ShortcutSolver(graph, MAIN, turn_restrictions=[ban]).find()
+    assert [item.path for item in found] == [(4, 11, 10, 1)]
+
+
+def test_a_street_nobody_may_turn_into_is_no_shortcut():
+    graph = network((1, 10), (10, 4))
+    bans = [
+        TurnRestriction(
+            restriction_id=f"ban-{main}",
+            from_osm_id=main,
+            to_osm_id=106,
+            via_node_id=1,
+            kind="no_turn",
+            source="test",
+        )
+        for main in (100, 105)
+    ]
+    found = ShortcutSolver(graph, MAIN, turn_restrictions=bans).find()
+    assert [item.path for item in found] == [(4, 10, 1)]
+
+
+def test_the_design_says_how_good_it_can_get():
+    design = solve(network((1, 10), (10, 11), (11, 4), (10, 3), (11, 6), (11, 12)))
+    assert design.blocks == design.blocks_proven == 1
+    assert design.cost == design.lower_bound == len(design.filters)
 
 
 def test_link_between_the_carriageways_of_one_road_is_never_closed():
