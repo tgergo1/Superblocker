@@ -172,6 +172,7 @@ def test_partition_regular_stream_and_route_with_supplied_partition(client, monk
         _school_street_settings=None,
         _minor_road_boundaries="allow",
         _planning_mode="superblocks",
+        _shortcut_settings=None,
     ):
         progress_queue.put(
             {

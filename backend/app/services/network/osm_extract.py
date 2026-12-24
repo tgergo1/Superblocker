@@ -21,6 +21,8 @@ import osmium
 import osmnx as ox
 from shapely.geometry import Polygon
 
+from app.services.network.car_access import keep_access_tags, simplify_by_access
+
 # OSMnx's "drive" filter, as of osmnx 2.1.
 _DRIVE_EXCLUDED_HIGHWAYS = re.compile(
     r"abandoned|bridleway|bus_guideway|construction|corridor|cycleway|elevator|escalator|"
@@ -158,7 +160,10 @@ def graph_from_extract(
             _RoadWriter(writer, collector.way_ids, collector.node_ids).apply_file(str(path))
         finally:
             writer.close()
-        graph = ox.graph_from_xml(clipped, bidirectional=False, simplify=True, retain_all=True)
+        keep_access_tags()
+        graph = simplify_by_access(
+            ox.graph_from_xml(clipped, bidirectional=False, simplify=False, retain_all=True)
+        )
 
     if polygon is not None:
         graph = ox.truncate.truncate_graph_polygon(graph, polygon, truncate_by_edge=True)

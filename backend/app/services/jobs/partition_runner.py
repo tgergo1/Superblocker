@@ -109,6 +109,7 @@ class PartitionJobRunner:
                 request.school_street_settings,
                 request.minor_road_boundaries,
                 request.planning_mode,
+                request.shortcut_settings,
             )
             if cancel_event.is_set():
                 self.store.mark_job_cancelled(job_id, actor_id="partition-worker")

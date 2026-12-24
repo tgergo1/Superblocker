@@ -15,6 +15,7 @@ from shapely.geometry import mapping, shape
 from app.core.config import get_settings
 from app.models.schemas import AdministrativeBoundary, BoundingBox, StreetNetworkResponse
 from app.services.cache_service import get_cache_service
+from app.services.network.car_access import keep_access_tags, simplify_by_access
 from app.services.network.osm_extract import (
     SUPPORTED_NETWORK_TYPES,
     extract_identity,
@@ -30,6 +31,7 @@ ox.settings.timeout = settings.osm_timeout
 ox.settings.memory = settings.osm_memory_limit
 ox.settings.use_cache = True
 ox.settings.log_console = settings.debug
+keep_access_tags()
 
 
 # Road type hierarchy for classification
@@ -249,14 +251,16 @@ def _download_graph(
         )
     common = {
         "network_type": network_type,
-        "simplify": True,
+        "simplify": False,
         "retain_all": False,
         "truncate_by_edge": True,
     }
     if boundary is not None:
-        return ox.graph_from_polygon(shape(boundary.model_dump()), **common)
+        return simplify_by_access(
+            ox.graph_from_polygon(shape(boundary.model_dump()), **common),
+        )
     bbox_tuple = (bbox.west, bbox.south, bbox.east, bbox.north)
-    return ox.graph_from_bbox(bbox=bbox_tuple, **common)
+    return simplify_by_access(ox.graph_from_bbox(bbox=bbox_tuple, **common))
 
 
 async def get_street_network(

@@ -21,6 +21,7 @@ import uuid
 from collections import defaultdict, deque
 from collections.abc import Callable
 from dataclasses import dataclass
+from typing import Literal
 
 import networkx as nx
 import numpy as np
@@ -62,6 +63,7 @@ from app.models.schemas import (
     PublicSpaceSettings,
     ReadinessGate,
     SchoolStreetSettings,
+    ShortcutSettings,
     SizeStatus,
     StreetModification,
     StudyAreaMode,
@@ -80,6 +82,7 @@ from app.services.assignment.network_assignment import (
 from app.services.constraint.active_mode_validator import ActiveModeValidator
 from app.services.constraint.constraint_enforcer import KEEP_OPEN_ATTRIBUTE, ConstraintEnforcer
 from app.services.constraint.operational_validator import OperationalValidator
+from app.services.constraint.shortcut_solver import ShortcutSolver, street
 from app.services.design.filter_design import FilterDesigner
 from app.services.design.pilot_plan import PilotPlanner
 from app.services.design.public_space import PublicSpaceEstimator
@@ -142,6 +145,12 @@ LIVING_STREET_SPLIT_HIERARCHIES = frozenset({7})
 # an oversized superblock: splitting it would only divide fields and forest.
 STREET_REACH_M = 100.0
 MAX_ACCESS_REPAIR_ROUNDS = 10
+# When it chooses where to close a shortcut, the solver counts a street on a bus
+# route as this many ordinary ones, because a camera bus gate costs about 16
+# times as much as a bollard, and a street too short to hold a filter as this many.
+TRANSIT_CLOSURE_COST = 16.0
+SHORT_STREET_CLOSURE_COST = 3.0
+SHORT_STREET_M = 15.0
 THROUGH_CORRIDOR_HIGHWAYS = frozenset({"motorway", "motorway_link", "trunk", "trunk_link"})
 
 
@@ -525,6 +534,8 @@ class CityPartitioner:
         school_street_settings: SchoolStreetSettings | None = None,
         minor_boundary_policy: str = "avoid",
         use_centrality_boundaries: bool = True,
+        design_method: Literal["sectors", "shortcuts"] = "sectors",
+        shortcut_settings: ShortcutSettings | None = None,
         progress_callback: Callable[[PartitionProgress], None] | None = None,
     ):
         """
@@ -537,6 +548,10 @@ class CityPartitioner:
             min_area_ha: Minimum superblock size
             max_area_ha: Maximum superblock size
             num_sectors: Number of angular sectors per superblock
+            design_method: "sectors" blocks every route between two compass
+                sides of a cell. "shortcuts" keeps whole neighbourhoods between
+                main roads and closes only the routes that beat the main roads.
+            shortcut_settings: What counts as a shortcut, for either method
             progress_callback: Optional callback for progress updates
         """
         self.graph = graph
@@ -588,6 +603,12 @@ class CityPartitioner:
         self.school_street_settings = school_street_settings or SchoolStreetSettings()
         self.minor_boundary_policy = minor_boundary_policy
         self.use_centrality_boundaries = use_centrality_boundaries
+        self.design_method = design_method
+        self.shortcut_settings = shortcut_settings or ShortcutSettings()
+        self.shortcuts_found = 0
+        self.shortcut_filters = 0
+        self.remaining_shortcuts = 0
+        self.sign_only_shortcuts = 0
         # Residential streets busy enough to be boundaries, kept inside cells
         # by the "avoid" policy; never used as split lines either.
         self._busy_minor_streets: set[tuple[int, int]] = set()
@@ -619,6 +640,7 @@ class CityPartitioner:
         self.cells: list[SuperblockCell] = []
         self.superblocks: list[EnforcedSuperblock] = []
         self._superblock_cells: dict[str, SuperblockCell] = {}
+        self._street_owner: dict[tuple[int, int], str] | None = None
         self._main_road_nodes: set[int] = set()
         self._main_road_edges: set[tuple[int, int, int]] = set()
         self._corridor_edges: set[tuple[int, int, int]] = set()
@@ -667,13 +689,31 @@ class CityPartitioner:
         self._report_progress("cells", 55, f"Created {len(self.cells)} initial cells")
 
         # Step 4: Optimize cell sizes
-        self._report_progress("cells", 60, "Optimizing cell sizes...")
-        self._optimize_cell_sizes()
-        self._report_progress("cells", 70, f"Optimized to {len(self.cells)} cells")
+        if self.design_method == "shortcuts":
+            # A neighbourhood is whatever the main roads enclose. Cutting it up
+            # to reach a target size would only add filters.
+            self._report_progress("cells", 70, f"Kept {len(self.cells)} neighbourhoods whole")
+        else:
+            self._report_progress("cells", 60, "Optimizing cell sizes...")
+            self._optimize_cell_sizes()
+            self._report_progress("cells", 70, f"Optimized to {len(self.cells)} cells")
 
         # Step 5: Enforce constraints for each cell
         self._report_progress("constraints", 75, "Enforcing superblock constraints...")
         self._enforce_all_constraints()
+        if self.design_method == "sectors":
+            self._repair_sector_designs()
+        self._gate_stranded()
+        self._close_shortcuts()
+        self._report_progress("constraints", 95, f"Created {len(self.superblocks)} superblocks")
+
+        # Step 6: Compute statistics
+        self._report_progress("complete", 100, "Partitioning complete")
+
+        return self._build_result()
+
+    def _repair_sector_designs(self) -> None:
+        """Give back the access that filters inside single cells took away."""
         self._repair_access()
         for _round in range(MAX_REDESIGN_ROUNDS):
             if not self._redesign_after_repair():
@@ -690,13 +730,6 @@ class CityPartitioner:
             self.num_sectors = sectors
         self._gate_unresolved()
         self._seal_crossings()
-        self._gate_stranded()
-        self._report_progress("constraints", 95, f"Created {len(self.superblocks)} superblocks")
-
-        # Step 6: Compute statistics
-        self._report_progress("complete", 100, "Partitioning complete")
-
-        return self._build_result()
 
     def _report_progress(self, stage: str, percent: int, message: str):
         """Report progress through callback if available."""
@@ -1749,7 +1782,7 @@ class CityPartitioner:
                 self.non_street_cells += 1
             if superblock is not None:
                 superblock.cell_kind = self._cell_kind(cell)
-                if cell.area_hectares > self.max_area_ha:
+                if self.design_method == "sectors" and cell.area_hectares > self.max_area_ha:
                     superblock.street_area_hectares = round(self._street_area_hectares(cell), 2)
                 superblock.size_status = self._size_status(
                     cell.area_hectares, superblock.street_area_hectares, cell.no_street_split
@@ -2395,6 +2428,121 @@ class CityPartitioner:
                     item for item in superblock.modifications if id(item) not in known
                 )
 
+    def _close_shortcuts(self) -> None:
+        """Close every residential route that beats the main roads, and check it.
+
+        The sector design only compares opposite sides of one cell, so a
+        shortcut between two main roads on the same side passes it. This
+        search covers every pair of main-road junctions in the network.
+        """
+        if not self.superblocks or not self.enforce_constraints:
+            return
+        self._report_progress("constraints", 92, "Closing shortcuts between main roads...")
+        changes = [item for sb in self.superblocks for item in sb.modifications]
+        builder = TurnGraphBuilder(self.graph)
+        main_streets = {
+            (u, v)
+            for u, v, _key in self._main_road_edges
+            if street(u, v) not in self._quiet_split_streets
+        }
+        design = ShortcutSolver(
+            builder.road_graph(VehicleClass.CAR, changes),
+            main_streets,
+            access=builder.road_graph(VehicleClass.PERMIT, changes),
+            turn_restrictions=self.turn_restrictions,
+            main_delay_factor=self.shortcut_settings.main_road_delay_factor,
+            min_saving_seconds=self.shortcut_settings.min_saving_seconds,
+            closure_cost=self._closure_cost,
+        ).solve()
+        self.shortcuts_found = design.shortcuts_before
+        self.shortcut_filters = len(design.filters) + len(design.gates)
+        self.remaining_shortcuts = len(design.remaining)
+
+        by_id = {superblock.id: superblock for superblock in self.superblocks}
+        inputs = {item.superblock_id: item for item in self._impact_inputs}
+        for streets, gated in ((design.filters, False), (design.gates, True)):
+            for u, v in streets:
+                if not self.graph.has_edge(u, v):
+                    u, v = v, u
+                item = self._street_filter(
+                    u,
+                    v,
+                    "Modal filter on a residential street that would otherwise be a "
+                    "faster way between two main roads",
+                )
+                if gated:
+                    item = self._destination_gate(item)
+                    self.destination_gates += 1
+                superblock = by_id[self._owner_of_street(u, v)]
+                superblock.modifications.append(item)
+                superblock.modal_filter_count += 1
+                if superblock.id in inputs:
+                    inputs[superblock.id].modifications.append(item)
+
+        # Shortcuts that only an existing "destination traffic only" sign stops.
+        changes = [item for sb in self.superblocks for item in sb.modifications]
+        self.sign_only_shortcuts = len(
+            ShortcutSolver(
+                builder.road_graph(VehicleClass.CAR, changes),
+                main_streets,
+                turn_restrictions=self.turn_restrictions,
+                main_delay_factor=self.shortcut_settings.main_road_delay_factor,
+                min_saving_seconds=self.shortcut_settings.min_saving_seconds,
+                obey_signs=False,
+            ).find()
+        ) - len(design.remaining)
+
+        failing = {
+            self._owner_of_street(u, v) for item in design.remaining for u, v in item.streets
+        }
+        for superblock in self.superblocks:
+            closed = superblock.id not in failing
+            if self.design_method == "shortcuts":
+                superblock.vehicle_class_validation = {VehicleClass.CAR.value: closed}
+                superblock.cell_kind = (
+                    CellKind.SUPERBLOCK if superblock.modifications else CellKind.NATURALLY_CALM
+                )
+            else:
+                closed = closed and superblock.constraint_validated
+            superblock.constraint_validated = closed
+            superblock.modeled_directional_validation_passed = closed
+            superblock.turn_aware_validation_passed = closed
+
+    def _closure_cost(self, u: int, v: int) -> float:
+        edges = [
+            data
+            for a, b in ((u, v), (v, u))
+            for data in (self.graph.get_edge_data(a, b) or {}).values()
+        ]
+        cost = 1.0
+        if any(self.filter_designer.on_transit_route(data) for data in edges):
+            cost *= TRANSIT_CLOSURE_COST
+        if min((float(data.get("length", 0) or 0) for data in edges), default=0) < SHORT_STREET_M:
+            cost *= SHORT_STREET_CLOSURE_COST
+        return cost
+
+    def _owner_of_street(self, u: int, v: int) -> str:
+        """The superblock a street belongs to: inside it, else on its edge, else nearest."""
+        if self._street_owner is None:
+            self._street_owner = {}
+            for edges in ("interior_edges", "boundary_edges"):
+                for superblock in self.superblocks:
+                    cell = self._superblock_cells[superblock.id]
+                    for a, b, _key in getattr(cell, edges):
+                        self._street_owner.setdefault(street(a, b), superblock.id)
+        owner = self._street_owner.get(street(u, v))
+        if owner is None:
+            nodes = [self.graph.nodes[node] for node in (u, v)]
+            middle = Point(
+                sum(node["x"] for node in nodes) / 2, sum(node["y"] for node in nodes) / 2
+            )
+            owner = min(
+                self.superblocks,
+                key=lambda item: self._superblock_cells[item.id].polygon.distance(middle),
+            ).id
+            self._street_owner[street(u, v)] = owner
+        return owner
+
     def _crossing_filter(self, u: int, v: int) -> StreetModification:
         return self._street_filter(
             u,
@@ -2494,6 +2642,8 @@ class CityPartitioner:
         street_area_hectares: float | None = None,
         no_street_split: bool = False,
     ) -> SizeStatus:
+        if self.design_method == "shortcuts":
+            return SizeStatus.WITHIN  # Main roads set the size, not a target.
         if area_hectares > self.max_area_ha:
             if (
                 street_area_hectares is not None
@@ -2513,6 +2663,10 @@ class CityPartitioner:
         """
         Enforce constraints for a single cell and create an EnforcedSuperblock.
         """
+        if self.design_method == "shortcuts":
+            # Filters come later, from one search over the whole network.
+            return self._create_simple_superblock(cell, index) if cell.interior_edges else None
+
         if not cell.entry_nodes:
             # A road-bearing cell without a connection to the boundary network
             # is not a valid access design. Empty faces are accounting areas,
@@ -3452,6 +3606,10 @@ class CityPartitioner:
             stranded_junctions=self.stranded_junctions,
             access_changes_reopened=self.reopened_for_access,
             crossings_sealed=self.crossings_sealed,
+            shortcuts_found=self.shortcuts_found,
+            shortcut_filters=self.shortcut_filters,
+            remaining_shortcuts=self.remaining_shortcuts,
+            sign_only_shortcuts=self.sign_only_shortcuts,
             destination_gates=self.destination_gates,
             undersized_superblocks=sum(
                 1

@@ -544,6 +544,7 @@ def run_partition_sync(
     school_street_settings=None,
     minor_road_boundaries="avoid",
     planning_mode="superblocks",
+    shortcut_settings=None,
 ):
     """
     Run city partitioning synchronously in a thread.
@@ -642,7 +643,9 @@ def run_partition_sync(
                 if planning_mode == "circulation_sectors"
                 else arterial_road_types
             ),
-            use_centrality_boundaries=planning_mode != "circulation_sectors",
+            use_centrality_boundaries=planning_mode == "superblocks",
+            design_method="shortcuts" if planning_mode == "neighbourhoods" else "sectors",
+            shortcut_settings=shortcut_settings,
             enforce_constraints=enforce_constraints,
             traffic_evidence=traffic_evidence,
             access_targets=access_targets,
@@ -758,6 +761,7 @@ async def partition_city(
             request.school_street_settings,
             request.minor_road_boundaries,
             request.planning_mode,
+            request.shortcut_settings,
         )
 
         partition = result["partition"]
@@ -837,6 +841,7 @@ async def partition_city_stream(
             request.school_street_settings,
             request.minor_road_boundaries,
             request.planning_mode,
+            request.shortcut_settings,
         )
         logger.info("Partition streaming started")
 

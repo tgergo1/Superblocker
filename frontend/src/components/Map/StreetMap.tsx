@@ -1640,6 +1640,12 @@ export function StreetMap({
                     <span>{partition.destination_gates}</span>
                   </div>
                 )}
+                {partition.remaining_shortcuts !== undefined && (
+                  <div className={`info-row${partition.remaining_shortcuts ? ' warning' : ''}`}>
+                    <span>Shortcuts still open:</span>
+                    <span>{partition.remaining_shortcuts}</span>
+                  </div>
+                )}
                 {!!partition.stranded_junctions && (
                   <div className="info-row warning">
                     <span>Junctions left without car access:</span>

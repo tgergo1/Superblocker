@@ -12,6 +12,7 @@ from app.models.schemas import (
     TurnRestriction,
     VehicleClass,
 )
+from app.services.network.car_access import CarAccess, car_access
 
 type DirectedEdgeRef = tuple[int, int, int]
 
@@ -86,6 +87,11 @@ def _permission_keys(vehicle_class: VehicleClass) -> tuple[str, ...]:
 
 def edge_allows_vehicle(data: dict[str, Any], vehicle_class: VehicleClass) -> bool:
     """Resolve common OSM access tags for one modeled vehicle class."""
+    if vehicle_class in {VehicleClass.CAR, VehicleClass.PERMIT}:
+        access = car_access(data)
+        if vehicle_class == VehicleClass.PERMIT:
+            return access != CarAccess.CLOSED
+        return access in {CarAccess.OPEN, CarAccess.DESTINATION}
     denied = {"no", "private", "agricultural", "forestry"}
     allowed = {"yes", "designated", "permissive", "destination", "delivery"}
     for key in _permission_keys(vehicle_class):

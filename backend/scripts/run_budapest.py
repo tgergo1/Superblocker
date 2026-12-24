@@ -59,11 +59,17 @@ def _boundary():
 def plan(args) -> None:
     _patch_overpass()
     from app.api.routes.analysis import _evidence_context, run_partition_sync
-    from app.models.schemas import FilterDesignSettings, PartitionRequest
+    from app.models.schemas import FilterDesignSettings, PartitionRequest, ShortcutSettings
 
     bbox, boundary = _boundary()
     filter_settings = FilterDesignSettings()
-    request = PartitionRequest(bbox=bbox, boundary=boundary, filter_design_settings=filter_settings)
+    request = PartitionRequest(
+        bbox=bbox,
+        boundary=boundary,
+        filter_design_settings=filter_settings,
+        planning_mode=args.mode,
+        shortcut_settings=ShortcutSettings(main_road_delay_factor=args.main_road_delay),
+    )
     started = time.time()
     result = run_partition_sync(
         bbox,
@@ -92,6 +98,8 @@ def plan(args) -> None:
         filter_design_settings=filter_settings,
         public_space_settings=request.public_space_settings,
         school_street_settings=request.school_street_settings,
+        planning_mode=request.planning_mode,
+        shortcut_settings=request.shortcut_settings,
     )
     partition = result["partition"]
     with open(args.out, "wb") as handle:
@@ -208,6 +216,17 @@ def main() -> None:
     sub = parser.add_subparsers(dest="command", required=True)
     p = sub.add_parser("plan")
     p.add_argument("--out", required=True)
+    p.add_argument(
+        "--mode",
+        default="neighbourhoods",
+        choices=["neighbourhoods", "superblocks", "circulation_sectors"],
+    )
+    p.add_argument(
+        "--main-road-delay",
+        type=float,
+        default=1.5,
+        help="how much slower than free flow main roads are when shortcuts are judged",
+    )
     s = sub.add_parser("simulate")
     s.add_argument("--plan", required=True)
     s.add_argument("--out", required=True)
