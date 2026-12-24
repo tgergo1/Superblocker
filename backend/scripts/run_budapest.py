@@ -140,6 +140,7 @@ def _count_settings() -> dict:
         "breakdown_travel_time_index": 2 * record["travel_time_index"],
         "demand_levels": [1.0],
         "max_iterations": 50,
+        "calibration_rounds": 16,
         "max_map_links": 200_000,
         "min_map_volume_vph": 0,
     }

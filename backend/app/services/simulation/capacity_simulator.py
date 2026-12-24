@@ -273,6 +273,11 @@ class _CountedStreet:
             return (low + high) / 2.0
         return following
 
+    def forget_levels(self) -> None:
+        """Start the search again from the present delay."""
+        self.last_level = 0.0
+        self.too_short_s = self.too_long_s = None
+
     def shift(self, seconds: float) -> None:
         """Take the same seconds off every delay; only differences matter."""
         self.delay_s -= seconds
@@ -1262,7 +1267,12 @@ class CapacitySimulator:
         The strength of congestion (BPR alpha) makes the average trip take the
         target travel time index. Then each counted street gets a constant
         delay until its own traffic fits; only differences between these
-        delays matter, so the smallest is zero. The best round is kept.
+        delays matter, so the smallest is zero.
+
+        Rounds that go on from the last flows are quick, but some drivers stay
+        on the routes of an earlier delay. So once the counts fit, the last
+        rounds solve the network afresh, the way the simulation itself does,
+        and the best of those is kept.
         """
         settings = self.settings
         counted = sum(item.counted_vph for item in fitted)
@@ -1270,7 +1280,8 @@ class CapacitySimulator:
         delay = network.arcs.delay.copy()
         trips = 5.0 * counted  # any start will do: the first round rescales it
         start: tuple[np.ndarray, np.ndarray] | None = None
-        best: tuple[float, float, float, list[float]] | None = None
+        fresh = False
+        best: tuple[tuple[bool, float], float, float, list[float]] | None = None
         rounds = settings.calibration_rounds
         steps = min(settings.max_iterations, COUNT_FIT_ITERATIONS)
         for number in range(rounds):
@@ -1279,14 +1290,13 @@ class CapacitySimulator:
                 self._external_share = min(0.8, settings.external_peak_trips / trips)
                 network.demand = self._gravity_shares(minutes)
                 start = None
-            # Each round goes on from the last one's flows, so a few steps do.
             assignment = self._equilibrium(
                 network,
                 False,
                 network.demand * trips,
-                start,
-                max_iterations=steps,
-                min_iterations=0 if fitted[0].before_fit_vph is None else steps,
+                None if fresh else start,
+                max_iterations=None if fresh else steps,
+                min_iterations=0 if fresh or fitted[0].before_fit_vph is None else steps,
             )
             unit = self._all_or_nothing(network, False, free, network.demand)
             self._reference_seconds = unit.cost / max(unit.served, 1e-12)
@@ -1297,17 +1307,23 @@ class CapacitySimulator:
                 abs(flow / item.counted_vph - 1.0) for flow, item in zip(flows, fitted, strict=True)
             )
             logger.info(
-                "Counts round %d: %.0f trips, index %.2f, alpha %.3f, worst street %.0f%%",
-                *(number + 1, trips, index, self._alpha, worst * 100),
+                "Counts round %d%s: %.0f trips, index %.2f, alpha %.3f, worst street %.0f%%",
+                *(number + 1, " (fresh)" if fresh else "", trips, index, self._alpha, worst * 100),
             )
             if number >= 2 and abs(index - settings.target_peak_travel_time_index) < 0.05:
                 for item, flow in zip(fitted, flows, strict=True):
                     if item.before_fit_vph is None:
                         item.before_fit_vph = flow * counted / max(sum(flows), 1e-9)
-                if best is None or worst < best[0]:
-                    best = (worst, trips, self._alpha, [item.delay_s for item in fitted])
-                if not settings.fit_count_delays or worst <= COUNT_FIT_TOLERANCE:
+                if best is None or (not fresh, worst) < best[0]:
+                    delays = [item.delay_s for item in fitted]
+                    best = ((not fresh, worst), trips, self._alpha, delays)
+                if not settings.fit_count_delays or (fresh and worst <= COUNT_FIT_TOLERANCE):
                     break
+                if worst <= COUNT_FIT_TOLERANCE or (not fresh and number >= rounds - 5):
+                    fresh = True
+                    for item in fitted:
+                        item.forget_levels()
+                    continue
             if number == rounds - 1:
                 break
             factor = counted / max(sum(flows), 1e-9)
@@ -1321,7 +1337,7 @@ class CapacitySimulator:
                 item.delay_s = item.next_delay(math.log(max(flow, 1.0) / item.counted_vph))
             self._apply_count_delays(network, fitted, delay)
         if best is not None:
-            _worst, trips, self._alpha, delays = best
+            _rank, trips, self._alpha, delays = best
             for item, seconds in zip(fitted, delays, strict=True):
                 item.delay_s = seconds
             self._apply_count_delays(network, fitted, delay)
