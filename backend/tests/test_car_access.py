@@ -50,6 +50,19 @@ def test_simplifying_keeps_the_point_where_access_changes():
     assert car_access(result.edges[3, 4, 0]) == CarAccess.CLOSED
 
 
+def test_merged_tags_always_come_in_the_same_order():
+    graph = nx.MultiDiGraph(crs="EPSG:4326", simplified=False)
+    for node in range(1, 5):
+        graph.add_node(node, x=node / 1000, y=0.0)
+    pieces = (("residential", "B utca"), ("tertiary", "C utca"), ("living_street", "A utca"))
+    for u, (highway, name) in enumerate(pieces, start=1):
+        for a, b in ((u, u + 1), (u + 1, u)):
+            graph.add_edge(a, b, osmid=u, highway=highway, name=name, length=80.0)
+    for _u, _v, data in simplify_by_access(graph).edges(data=True):
+        assert data["highway"] == ["tertiary", "residential", "living_street"]
+        assert data["name"] == ["A utca", "B utca", "C utca"]
+
+
 def test_signed_street_is_a_shortcut_only_for_drivers_who_ignore_the_sign():
     graph = network((1, 10), (10, 11), (11, 4))
     for a, b in ((10, 11), (11, 10)):

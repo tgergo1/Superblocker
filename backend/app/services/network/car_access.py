@@ -17,6 +17,25 @@ from typing import Any
 import networkx as nx
 import osmnx as ox
 
+# Road type hierarchy for classification
+ROAD_HIERARCHY = {
+    "motorway": 1,
+    "motorway_link": 1,
+    "trunk": 2,
+    "trunk_link": 2,
+    "primary": 3,
+    "primary_link": 3,
+    "secondary": 4,
+    "secondary_link": 4,
+    "tertiary": 5,
+    "tertiary_link": 5,
+    "residential": 6,
+    "living_street": 7,
+    "unclassified": 8,
+    "service": 9,
+    "pedestrian": 10,
+}
+
 # Most specific first: "vehicle=no, motorcar=destination" lets cars in.
 CAR_ACCESS_TAGS = ("motorcar", "motor_vehicle", "vehicle", "access")
 CAR_ACCESS_ATTRIBUTE = "car_access"
@@ -115,15 +134,28 @@ def keep_access_tags() -> None:
 
 
 def simplify_by_access(graph: nx.MultiDiGraph) -> nx.MultiDiGraph:
-    """Merge the pieces of each street, but not across a change of car access."""
+    """Merge the pieces of each street, but not across a change of car access.
+
+    A street whose pieces carry different tags gets them as a list. OSMnx leaves
+    that list in random order, and much of the code reads its first entry, so
+    the lists are sorted here, main road classes first. Without this the same
+    data gives a slightly different plan on every run.
+    """
     for _u, _v, data in graph.edges(data=True):
         data[CAR_ACCESS_ATTRIBUTE] = car_access(data).value
         data[CAR_LANES_ATTRIBUTE] = car_lanes(data)
         for tag in LANE_TAGS:
             if tag != "lanes":
                 data.pop(tag, None)
-    return ox.simplify_graph(
+    merged = ox.simplify_graph(
         graph,
         edge_attrs_differ=[CAR_ACCESS_ATTRIBUTE],
         edge_attr_aggs={"length": sum, "travel_time": sum, CAR_LANES_ATTRIBUTE: min},
     )
+    for _u, _v, data in merged.edges(data=True):
+        for tag, value in data.items():
+            if isinstance(value, list) and any(isinstance(item, str) for item in value):
+                data[tag] = sorted(
+                    value, key=lambda item: (ROAD_HIERARCHY.get(str(item), 99), str(item))
+                )
+    return merged

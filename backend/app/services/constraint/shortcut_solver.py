@@ -96,14 +96,15 @@ class ShortcutSolver:
         # permit streets and bus-only roads. A shortcut along one is a matter
         # for enforcement, and a main road that is one gives no main-road route.
         allowed = {CarAccess.OPEN} if obey_signs else {CarAccess.OPEN, CarAccess.DESTINATION}
-        barred = {(u, v) for u, v, data in car.edges(data=True) if car_access(data) not in allowed}
+        # Two streets can join the same junctions; the open one keeps the pair open.
+        roads = [(u, v, data) for u, v, data in car.edges(data=True) if car_access(data) in allowed]
+        barred = {(u, v) for u, v in car.edges()} - {(u, v) for u, v, _data in roads}
         main = {(u, v) for u, v in main_streets} | {(v, u) for u, v in main_streets}
         main -= barred
         self.main_nodes = {node for pair in main for node in pair}
-        for u, v, data in car.edges(data=True):
+        for u, v, data in roads:
             if (
                 (u, v) not in main
-                and (u, v) not in barred
                 and u in self.main_nodes
                 and v in self.main_nodes
                 and float(data.get("length", 0) or 0) < JUNCTION_LINK_MAX_M
@@ -111,8 +112,8 @@ class ShortcutSolver:
                 main |= {(u, v), (v, u)} - barred
         self._main = main
         self._minor: dict[int, dict[int, float]] = defaultdict(dict)
-        for u, v, data in car.edges(data=True):
-            if u == v or (u, v) in main or (u, v) in barred:
+        for u, v, data in roads:
+            if u == v or (u, v) in main:
                 continue
             seconds = max(0.5, _travel_time_seconds(data))
             self._minor[u][v] = min(seconds, self._minor[u].get(v, float("inf")))

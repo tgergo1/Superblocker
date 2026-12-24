@@ -79,6 +79,15 @@ def test_street_that_is_the_only_way_home_gets_a_gate():
     assert design.remaining == []
 
 
+def test_a_signed_street_beside_an_open_one_does_not_hide_the_shortcut():
+    graph = network((1, 10), (10, 11), (11, 4))
+    for a, b in ((10, 11), (11, 10)):
+        graph.add_edge(
+            a, b, 1, osmid=900, highway="living_street", length=250.0, access="destination"
+        )
+    assert solve(graph).shortcuts_before == 2
+
+
 def test_a_turn_ban_on_the_main_road_creates_a_shortcut():
     # Without the turn at 2, the main-road way from 1 to 3 is the long way round.
     graph = network((1, 10), (10, 11), (11, 3), length=200.0)

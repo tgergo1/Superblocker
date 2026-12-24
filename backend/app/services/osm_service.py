@@ -15,7 +15,11 @@ from shapely.geometry import mapping, shape
 from app.core.config import get_settings
 from app.models.schemas import AdministrativeBoundary, BoundingBox, StreetNetworkResponse
 from app.services.cache_service import get_cache_service
-from app.services.network.car_access import keep_access_tags, simplify_by_access
+from app.services.network.car_access import (
+    ROAD_HIERARCHY,
+    keep_access_tags,
+    simplify_by_access,
+)
 from app.services.network.osm_extract import (
     SUPPORTED_NETWORK_TYPES,
     extract_identity,
@@ -32,26 +36,6 @@ ox.settings.memory = settings.osm_memory_limit
 ox.settings.use_cache = True
 ox.settings.log_console = settings.debug
 keep_access_tags()
-
-
-# Road type hierarchy for classification
-ROAD_HIERARCHY = {
-    "motorway": 1,
-    "motorway_link": 1,
-    "trunk": 2,
-    "trunk_link": 2,
-    "primary": 3,
-    "primary_link": 3,
-    "secondary": 4,
-    "secondary_link": 4,
-    "tertiary": 5,
-    "tertiary_link": 5,
-    "residential": 6,
-    "living_street": 7,
-    "unclassified": 8,
-    "service": 9,
-    "pedestrian": 10,
-}
 
 
 def is_missing_osm_value(value: Any) -> bool:

@@ -1,9 +1,10 @@
 {
-  "about": "Published traffic figures the citywide model is fitted to (scripts/run_budapest.py simulate).",
+  "about": "Published traffic figures the citywide model is fitted to (scripts/run_budapest.py simulate). The checks are only compared with the result, never fitted.",
   "sources": {
     "bridges": "BKK, average workday 2024, all motor vehicles, both directions: https://bkk.hu/downloads/32305/",
     "boundary": "Budapest Mobility Plan 2030, p. 26: 755,000 people a day cross the city boundary by car, both directions: https://bkk.hu/downloads/31919",
-    "congestion": "TomTom Traffic Index 2025, Budapest, morning peak congestion level 88.9%: https://www.tomtom.com/traffic-index/budapest-traffic/"
+    "congestion": "TomTom Traffic Index 2025, Budapest, morning peak congestion level 88.9%: https://www.tomtom.com/traffic-index/budapest-traffic/",
+    "checks": "District XIII cordon survey of Újlipótváros, 9 October 2024, both directions: https://www.budapest13.hu/wp-content/uploads/2025/01/Ujlipotvaros-forgalmi-vizsgalat.pdf"
   },
   "assumptions": {
     "peak_hour_share_of_day": 0.07,
@@ -17,6 +18,24 @@
     {"name": "Szabadság híd", "lat": 47.4857, "lon": 19.05497, "vehicles_per_day": 8740},
     {"name": "Petőfi híd", "lat": 47.47895, "lon": 19.06349, "vehicles_per_day": 62174},
     {"name": "Rákóczi híd", "lat": 47.46873, "lon": 19.06694, "vehicles_per_day": 84795}
+  ],
+  "checks": [
+    {"name": "Visegrádi utca", "lat": 47.51172, "lon": 19.05353, "vehicles_per_day": 683, "at": "Szent István körút"},
+    {"name": "Hegedűs Gyula utca", "lat": 47.51219, "lon": 19.05232, "vehicles_per_day": 4457, "at": "Szent István körút"},
+    {"name": "Pannónia utca", "lat": 47.51263, "lon": 19.05106, "vehicles_per_day": 6662, "at": "Szent István körút"},
+    {"name": "Tátra utca", "lat": 47.51334, "lon": 19.0504, "vehicles_per_day": 779, "at": "Szent István körút"},
+    {"name": "Katona József utca", "lat": 47.5149, "lon": 19.04843, "vehicles_per_day": 1646, "at": "Újpesti rakpart"},
+    {"name": "Radnóti Miklós utca", "lat": 47.51634, "lon": 19.04938, "vehicles_per_day": 3026, "at": "Újpesti rakpart"},
+    {"name": "Ipoly utca", "lat": 47.52076, "lon": 19.05228, "vehicles_per_day": 1594, "at": "Újpesti rakpart"},
+    {"name": "Gogol utca", "lat": 47.52156, "lon": 19.05276, "vehicles_per_day": 7254, "at": "Újpesti rakpart"},
+    {"name": "Kárpát utca", "lat": 47.52522, "lon": 19.05658, "vehicles_per_day": 11766, "at": "Dráva utca"},
+    {"name": "Pannónia utca", "lat": 47.52518, "lon": 19.05874, "vehicles_per_day": 4934, "at": "Dráva utca"},
+    {"name": "Hegedűs Gyula utca", "lat": 47.52492, "lon": 19.05985, "vehicles_per_day": 3717, "at": "Dráva utca"},
+    {"name": "Visegrádi utca", "lat": 47.52463, "lon": 19.06108, "vehicles_per_day": 1301, "at": "Dráva utca"},
+    {"name": "Gogol utca", "lat": 47.51985, "lon": 19.06, "vehicles_per_day": 4932, "at": "Váci út"},
+    {"name": "Victor Hugo utca", "lat": 47.51733, "lon": 19.05955, "vehicles_per_day": 4747, "at": "Váci út"},
+    {"name": "Csanády utca", "lat": 47.51596, "lon": 19.05883, "vehicles_per_day": 7146, "at": "Váci út"},
+    {"name": "Radnóti Miklós utca", "lat": 47.51379, "lon": 19.05728, "vehicles_per_day": 887, "at": "Váci út"}
   ],
   "people_by_car_over_the_boundary_per_day": 755000,
   "travel_time_index": 1.9

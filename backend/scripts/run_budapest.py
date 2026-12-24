@@ -127,8 +127,13 @@ def _count_settings() -> dict:
     record = json.loads(Path(__file__).with_name("budapest_counts.json").read_text("utf-8"))
     peak_share = record["assumptions"]["peak_hour_share_of_day"]
     boundary = record["people_by_car_over_the_boundary_per_day"]
+    checks = [
+        {key: count[key] for key in ("name", "lat", "lon", "vehicles_per_day")}
+        | {"calibrate": False}
+        for count in record["checks"]
+    ]
     return {
-        "traffic_counts": record["bridges"],
+        "traffic_counts": record["bridges"] + checks,
         "peak_hour_share_of_day": peak_share,
         "external_peak_trips": boundary / record["assumptions"]["people_per_car"] * peak_share,
         "target_peak_travel_time_index": record["travel_time_index"],
@@ -204,6 +209,7 @@ def _link_summary(links) -> dict:
         "boundary_vkm_plan_response": 0.0,
         "interior_vkm_today": 0.0,
         "interior_vkm_plan": 0.0,
+        "interior_vkm_plan_response": 0.0,
         "gated_links": 0,
         "gated_vkm_plan": 0.0,
         "main_km_over_10pct": 0.0,
@@ -225,6 +231,7 @@ def _link_summary(links) -> dict:
         else:
             out["interior_vkm_today"] += link.baseline_vph * km
             out["interior_vkm_plan"] += link.planned_vph * km
+            out["interior_vkm_plan_response"] += response * km
         if link.gated_in_plan:
             out["gated_links"] += 1
             out["gated_vkm_plan"] += link.planned_vph * km
