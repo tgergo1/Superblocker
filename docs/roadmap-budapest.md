@@ -85,7 +85,7 @@ The reevaluation of 2026-12-24 found that the plan was not airtight, that the tr
 ## Next
 
 1. **Pilot packages.** Three to five areas with one map, filter list, cost and counting plan each, reviewed by a district engineer.
-2. **Counts on residential streets.** The traffic model carries about half of the counted traffic around Újlipótváros and puts it on the wrong streets. It needs smaller zones and counts inside districts, or BKK's EFM 3.0, before it can say anything about a single street.
+2. **Counts on residential streets.** The traffic model carries 72% of the counted traffic around Újlipótváros, with a correlation of 0.56 street by street. It needs smaller zones and counts inside districts, or BKK's EFM 3.0, before it can say anything about a single street.
 3. **Main-road delay.** The timetable covers 63.5% of the main-road length and sees buses, not cars. Replace it with measured car speeds where BKK shares them.
 4. **Very large areas.** Eight areas are over 1,000 ha. Decide with the districts where they should be divided.
 5. **Trim the code.** One traffic model and one design engine are enough; the older detectors and estimators can go once the app no longer calls them.
