@@ -1,0 +1,23 @@
+{
+  "about": "Published traffic figures the citywide model is fitted to (scripts/run_budapest.py simulate).",
+  "sources": {
+    "bridges": "BKK, average workday 2024, all motor vehicles, both directions: https://bkk.hu/downloads/32305/",
+    "boundary": "Budapest Mobility Plan 2030, p. 26: 755,000 people a day cross the city boundary by car, both directions: https://bkk.hu/downloads/31919",
+    "congestion": "TomTom Traffic Index 2025, Budapest, morning peak congestion level 88.9%: https://www.tomtom.com/traffic-index/budapest-traffic/"
+  },
+  "assumptions": {
+    "peak_hour_share_of_day": 0.07,
+    "people_per_car": 1.3
+  },
+  "left_out": "Széchenyi lánchíd (8,589 a day) is closed to private cars.",
+  "bridges": [
+    {"name": "Árpád híd", "lat": 47.53843, "lon": 19.05039, "vehicles_per_day": 101502},
+    {"name": "Margit híd", "lat": 47.51429, "lon": 19.04312, "vehicles_per_day": 51416},
+    {"name": "Erzsébet híd", "lat": 47.49114, "lon": 19.0499, "vehicles_per_day": 70360},
+    {"name": "Szabadság híd", "lat": 47.4857, "lon": 19.05497, "vehicles_per_day": 8740},
+    {"name": "Petőfi híd", "lat": 47.47895, "lon": 19.06349, "vehicles_per_day": 62174},
+    {"name": "Rákóczi híd", "lat": 47.46873, "lon": 19.06694, "vehicles_per_day": 84795}
+  ],
+  "people_by_car_over_the_boundary_per_day": 755000,
+  "travel_time_index": 1.9
+}

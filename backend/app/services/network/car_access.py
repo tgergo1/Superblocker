@@ -1,9 +1,11 @@
-"""Read who may drive on a street from its OpenStreetMap access tags.
+"""Read from OpenStreetMap tags who may drive on a street, and on how many lanes.
 
 Many streets are already closed to through traffic by a sign: "behajtani tilos,
 kivéve célforgalom" (destination traffic only) or a resident permit. Losing
 those tags makes a street look open to everybody, so the plan would close it a
-second time and the traffic model would send cars over a bus-only bridge.
+second time and the traffic model would send cars over a bus-only bridge. The
+"lanes" tag counts both directions and the bus lanes too, so it cannot be read
+as the number of lanes a driver has.
 """
 
 from __future__ import annotations
@@ -18,6 +20,15 @@ import osmnx as ox
 # Most specific first: "vehicle=no, motorcar=destination" lets cars in.
 CAR_ACCESS_TAGS = ("motorcar", "motor_vehicle", "vehicle", "access")
 CAR_ACCESS_ATTRIBUTE = "car_access"
+CAR_LANES_ATTRIBUTE = "car_lanes"
+# "psv:lanes=yes|designated" lists the lanes one by one; "lanes:psv=1" counts them.
+LISTED_LANE_TAGS = ("access:lanes", "vehicle:lanes", "psv:lanes", "bus:lanes")
+COUNTED_BUS_LANE_TAGS = ("lanes:psv", "lanes:bus")
+LANE_TAGS = tuple(
+    f"{tag}{direction}"
+    for tag in ("lanes", *LISTED_LANE_TAGS, *COUNTED_BUS_LANE_TAGS)
+    for direction in ("", ":forward", ":backward")
+)
 
 
 class CarAccess(StrEnum):
@@ -61,9 +72,45 @@ def car_access(data: Mapping[str, Any]) -> CarAccess:
     return CarAccess.OPEN
 
 
+def _number(value: Any) -> float | None:
+    try:
+        number = float(str(value).split(";")[0])
+    except ValueError:
+        return None
+    return number if number > 0 else None
+
+
+def car_lanes(data: Mapping[str, Any]) -> float:
+    """Lanes open to cars in the direction of this edge.
+
+    Half a lane means that both directions share the middle one.
+    """
+    known = _number(data.get(CAR_LANES_ATTRIBUTE))
+    if known:
+        return known
+    value = data.get("lanes")
+    # A street merged from several ways is as wide as its narrowest part.
+    counts = [_number(item) for item in (value if isinstance(value, list) else [value])]
+    total = min((count for count in counts if count), default=None)
+    if data.get("oneway") is True:
+        lanes, directions = total or 1.0, ("", ":forward")
+    else:
+        direction = ":backward" if data.get("reversed") is True else ":forward"
+        lanes = _number(data.get(f"lanes{direction}")) or (total or 2.0) / 2
+        directions = (direction,)
+    bus_lanes = [0.0]
+    for suffix in directions:
+        bus_lanes += [_number(data.get(tag + suffix)) or 0.0 for tag in COUNTED_BUS_LANE_TAGS]
+        for tag in LISTED_LANE_TAGS:
+            reserved = "no" if tag in {"access:lanes", "vehicle:lanes"} else "designated"
+            bus_lanes.append(float(str(data.get(tag + suffix, "")).split("|").count(reserved)))
+    return max(1.0, lanes - max(bus_lanes))
+
+
 def keep_access_tags() -> None:
     """Make OSMnx keep the tags read here; by default it drops most of them."""
-    missing = [tag for tag in CAR_ACCESS_TAGS if tag not in ox.settings.useful_tags_way]
+    wanted = (*CAR_ACCESS_TAGS, *LANE_TAGS)
+    missing = [tag for tag in wanted if tag not in ox.settings.useful_tags_way]
     ox.settings.useful_tags_way = [*ox.settings.useful_tags_way, *missing]
 
 
@@ -71,4 +118,12 @@ def simplify_by_access(graph: nx.MultiDiGraph) -> nx.MultiDiGraph:
     """Merge the pieces of each street, but not across a change of car access."""
     for _u, _v, data in graph.edges(data=True):
         data[CAR_ACCESS_ATTRIBUTE] = car_access(data).value
-    return ox.simplify_graph(graph, edge_attrs_differ=[CAR_ACCESS_ATTRIBUTE])
+        data[CAR_LANES_ATTRIBUTE] = car_lanes(data)
+        for tag in LANE_TAGS:
+            if tag != "lanes":
+                data.pop(tag, None)
+    return ox.simplify_graph(
+        graph,
+        edge_attrs_differ=[CAR_ACCESS_ATTRIBUTE],
+        edge_attr_aggs={"length": sum, "travel_time": sum, CAR_LANES_ATTRIBUTE: min},
+    )

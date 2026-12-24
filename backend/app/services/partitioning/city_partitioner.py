@@ -253,6 +253,7 @@ def assess_plan_readiness(
     validated_target_count: int,
     total_unreachable_targets: int,
     coverage_percent: float = 0.0,
+    remaining_shortcuts: int = 0,
     verified_approval_types: set[ApprovalType] | None = None,
 ) -> PlanReadiness:
     """Evaluate progressive gates without inferring professional approval."""
@@ -274,6 +275,11 @@ def assess_plan_readiness(
     if not modeled_directional_validation_passed:
         topology_blockers.append(
             "Turn-aware directional validation has not passed for every generated cell"
+        )
+    if remaining_shortcuts:
+        topology_blockers.append(
+            f"{remaining_shortcuts} routes through residential streets are still faster than "
+            "the main roads"
         )
     gates.append(
         ReadinessGate(
@@ -3560,6 +3566,7 @@ class CityPartitioner:
             validated_target_count=validated_target_count,
             total_unreachable_targets=total_unreachable_targets,
             coverage_percent=eligible_road_coverage_percent,
+            remaining_shortcuts=self.remaining_shortcuts,
         )
 
         partition = CityPartition(

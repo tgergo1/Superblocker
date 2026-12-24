@@ -47,6 +47,20 @@ def test_turn_restrictions_attach_to_the_junction_both_ways_share():
     assert [(r.from_osm_id, r.via_node_id, r.to_osm_id) for r in rules] == [(10, 1, 12)]
 
 
+def test_turn_bans_that_close_every_way_on_are_ignored():
+    graph = line_graph()
+    ban = {"from_way": 10, "via_lon": 19.0 + STEP * 1.48, "via_lat": 47.5, "kind": "no_turn"}
+    ways_on = {
+        way
+        for _via, end, data in graph.out_edges(1, data=True)
+        if end != 0
+        for way in [data["osmid"]]
+    }
+    everything = [{**ban, "to_way": way} for way in ways_on]
+    assert len(match_turn_restrictions(everything[:1], graph)) == 1
+    assert match_turn_restrictions(everything, graph) == []
+
+
 def test_jobs_facilities_and_stations_read_from_csv(tmp_path):
     jobs = tmp_path / "jobs.csv"
     jobs.write_text("lon,lat,jobs\n19.0,47.5,120\n25.0,47.5,50\n19.1,47.5,0\n")

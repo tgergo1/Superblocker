@@ -154,7 +154,7 @@ class NetworkConflator:
             forward = directed_difference <= 90
             directional_lanes = best.lanes_forward if forward else best.lanes_backward
             if directional_lanes is not None:
-                data["lanes"] = directional_lanes
+                data["lanes"] = data["car_lanes"] = directional_lanes
             if VehicleClass.ALL_MOTOR not in best.permitted_vehicle_classes:
                 data["access"] = "no"
                 for vehicle_class in best.permitted_vehicle_classes:

@@ -954,6 +954,7 @@ async def review_partition(
         validated_target_count=validated_target_count,
         total_unreachable_targets=partition.total_unreachable_access_targets,
         coverage_percent=partition.eligible_road_coverage_percent,
+        remaining_shortcuts=partition.remaining_shortcuts,
         verified_approval_types={
             artifact.approval_type for artifact in partition.approval_artifacts
         },
@@ -1048,6 +1049,7 @@ async def attach_partition_evidence(
         validated_target_count=validated_target_count,
         total_unreachable_targets=partition.total_unreachable_access_targets,
         coverage_percent=partition.eligible_road_coverage_percent,
+        remaining_shortcuts=partition.remaining_shortcuts,
         verified_approval_types={
             artifact.approval_type for artifact in partition.approval_artifacts
         },

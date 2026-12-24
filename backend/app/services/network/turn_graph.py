@@ -42,14 +42,16 @@ def _osm_ids(value: Any) -> set[int]:
 
 def _speed_kph(data: dict[str, Any]) -> float:
     values = data.get("maxspeed")
-    if isinstance(values, (list, tuple, set)):
-        values = next(iter(values), None)
-    try:
-        speed = float(str(values).lower().replace("km/h", "").strip())
-        if speed > 0:
-            return speed
-    except (TypeError, ValueError):
-        pass
+    speeds = []
+    for value in values if isinstance(values, (list, tuple, set)) else [values]:
+        try:
+            speeds.append(float(str(value).lower().replace("km/h", "").strip()))
+        except ValueError:
+            continue
+    speeds = [speed for speed in speeds if speed > 0]
+    if speeds:
+        # A street merged from several ways lists all their limits, in no order.
+        return sum(speeds) / len(speeds)
     highway = data.get("highway", "residential")
     if isinstance(highway, (list, tuple, set)):
         highway = next(iter(highway), "residential")

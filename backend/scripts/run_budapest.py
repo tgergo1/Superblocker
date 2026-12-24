@@ -7,14 +7,14 @@ Results are written as JSON so the paper's tables can be rebuilt.
 
     OVERPASS_CACHE=cache/db98d5be...json BOUNDARY_CACHE=cache/588cae8f...json \
     POPULATION_PATH=... JOBS_PATH=... python scripts/run_budapest.py plan --out runs/plan.pkl
-    python scripts/run_budapest.py simulate --plan runs/plan.pkl --out runs/tti13.json \
-        --settings '{"target_peak_travel_time_index": 1.3}'
+    python scripts/run_budapest.py simulate --plan runs/plan.pkl --out runs/impact.json
 
-``simulate`` options:
+``simulate`` fits the model to the published counts in ``budapest_counts.json``;
+``--no-counts`` leaves them out, and ``--settings '{"signal_green_share": 0.6}'``
+overrides any setting. More options:
 ``--scores-out scores.json`` writes per-superblock coverage scores from the run;
 ``--coverage 0.5 --scores scores.json`` keeps only the best-ranked half of the
-superblocks (see app/services/optimization/coverage.py). Pass
-``"max_map_links": 200000`` in the settings so every link is scored.
+superblocks (see app/services/optimization/coverage.py).
 """
 
 from __future__ import annotations
@@ -122,6 +122,24 @@ def _plan_summary(partition, seconds: float) -> dict:
     }
 
 
+def _count_settings() -> dict:
+    """Settings that fit the model to Budapest's published traffic figures."""
+    record = json.loads(Path(__file__).with_name("budapest_counts.json").read_text("utf-8"))
+    peak_share = record["assumptions"]["peak_hour_share_of_day"]
+    boundary = record["people_by_car_over_the_boundary_per_day"]
+    return {
+        "traffic_counts": record["bridges"],
+        "peak_hour_share_of_day": peak_share,
+        "external_peak_trips": boundary / record["assumptions"]["people_per_car"] * peak_share,
+        "target_peak_travel_time_index": record["travel_time_index"],
+        "breakdown_travel_time_index": 2 * record["travel_time_index"],
+        "demand_levels": [1.0],
+        "max_iterations": 50,
+        "max_map_links": 200_000,
+        "min_map_volume_vph": 0,
+    }
+
+
 def simulate(args) -> None:
     from app.models.simulation import CapacitySimulationSettings
     from app.services.importers.open_data import (
@@ -135,7 +153,8 @@ def simulate(args) -> None:
     with open(args.plan, "rb") as handle:
         stored = pickle.load(handle)
     partition, graph = stored["partition"], stored["graph"]
-    overrides = json.loads(args.settings or "{}")
+    overrides = {} if args.no_counts else _count_settings()
+    overrides |= json.loads(args.settings or "{}")
     if overrides.get("entry_charge") and isinstance(overrides["entry_charge"].get("cordon"), str):
         ring = json.loads(Path(overrides["entry_charge"]["cordon"]).read_text(encoding="utf-8"))
         overrides["entry_charge"]["cordon"] = (
@@ -162,6 +181,7 @@ def simulate(args) -> None:
         jobs=load_configured_jobs(partition.bbox),
         turn_restrictions=load_configured_turn_restrictions(graph),
         stations=load_configured_air_quality_stations(),
+        workers=args.workers,
     ).run()
     payload = result.model_dump(mode="json", exclude={"links"})
     payload["superblocks_simulated"] = len(partition.superblocks)
@@ -231,6 +251,8 @@ def main() -> None:
     s.add_argument("--plan", required=True)
     s.add_argument("--out", required=True)
     s.add_argument("--settings")
+    s.add_argument("--no-counts", action="store_true", help="do not fit to traffic counts")
+    s.add_argument("--workers", type=int, default=os.cpu_count() or 1)
     s.add_argument("--coverage", type=float)
     s.add_argument("--scores", help="superblock scores from a full run's --scores-out")
     s.add_argument("--scores-out", help="write per-superblock coverage scores here")

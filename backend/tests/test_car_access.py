@@ -3,7 +3,12 @@ import pytest
 
 from app.models.schemas import VehicleClass
 from app.services.constraint.shortcut_solver import ShortcutSolver
-from app.services.network.car_access import CarAccess, car_access, simplify_by_access
+from app.services.network.car_access import (
+    CarAccess,
+    car_access,
+    car_lanes,
+    simplify_by_access,
+)
 from app.services.network.turn_graph import edge_allows_vehicle
 from tests.test_shortcut_solver import MAIN, network
 
@@ -51,3 +56,22 @@ def test_signed_street_is_a_shortcut_only_for_drivers_who_ignore_the_sign():
         graph.edges[a, b, 0]["motor_vehicle"] = "destination"
     assert ShortcutSolver(graph, MAIN).find() == []
     assert len(ShortcutSolver(graph, MAIN, obey_signs=False).find()) == 2
+
+
+@pytest.mark.parametrize(
+    ("tags", "expected"),
+    [
+        ({"oneway": True, "lanes": "2"}, 2),
+        ({"oneway": False, "lanes": "4"}, 2),  # the tag counts both directions
+        ({"oneway": False, "lanes": "3"}, 1.5),
+        ({}, 1),
+        ({"oneway": False, "lanes": "7", "lanes:forward": "3", "lanes:psv:forward": "1"}, 2),
+        ({"oneway": False, "lanes": "7", "lanes:backward": "4", "reversed": True}, 4),
+        ({"oneway": True, "lanes": "3", "psv:lanes": "yes|yes|designated"}, 2),
+        ({"oneway": True, "lanes": "3", "access:lanes": "yes|yes|no", "lanes:psv": "1"}, 2),
+        ({"oneway": True, "lanes": ["3", "2"]}, 2),
+        ({"oneway": True, "lanes": "1", "lanes:psv": "1"}, 1),
+    ],
+)
+def test_car_lanes_leave_out_the_other_direction_and_bus_lanes(tags, expected):
+    assert car_lanes(tags) == expected

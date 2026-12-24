@@ -36,9 +36,9 @@ import urllib.parse
 import urllib.request
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
+from functools import cache
 from pathlib import Path
 
-OVERTURE_RELEASE = "2026-09-23.1"
 OVERTURE_BUCKET = "overturemaps-us-west-2/release"
 HRSL_VRT = (
     "/vsicurl/https://dataforgood-fb-data.s3.amazonaws.com/hrsl-cogs/"
@@ -89,6 +89,18 @@ FACILITY_CATEGORIES = {
 }
 
 
+@cache
+def _overture_release() -> str:
+    """The newest release; Overture deletes each one after about two months."""
+    import pyarrow.fs as pfs
+
+    fs = pfs.S3FileSystem(anonymous=True, region="us-west-2")
+    releases = fs.get_file_info(pfs.FileSelector(OVERTURE_BUCKET))
+    newest = max(item.base_name for item in releases if item.type == pfs.FileType.Directory)
+    print(f"Overture release {newest}", file=sys.stderr)
+    return newest
+
+
 def _overture(theme: str, kind: str, columns: list[str], bbox, extra=None):
     import pyarrow.compute as pc
     import pyarrow.dataset as ds
@@ -97,7 +109,7 @@ def _overture(theme: str, kind: str, columns: list[str], bbox, extra=None):
     west, south, east, north = bbox
     fs = pfs.S3FileSystem(anonymous=True, region="us-west-2")
     dataset = ds.dataset(
-        f"{OVERTURE_BUCKET}/{OVERTURE_RELEASE}/theme={theme}/type={kind}/",
+        f"{OVERTURE_BUCKET}/{_overture_release()}/theme={theme}/type={kind}/",
         filesystem=fs,
         format="parquet",
     )
@@ -196,6 +208,69 @@ def fetch_places(bbox, out: Path) -> None:
     )
 
 
+def _way_beside(segment: dict, at: float, after: bool) -> int | None:
+    """The OSM way of a segment just after (or before) the point ``at`` along it.
+
+    Overture joins consecutive ways into one segment and lists the stretch each
+    one covers, as shares of its length.
+    """
+    point = at + 1e-6 if after else at - 1e-6
+    for source in segment.get("sources") or []:
+        match = re.match(r"w(\d+)", source.get("record_id") or "")
+        start, end = source.get("between") or (0.0, 1.0)
+        if match and start <= min(max(point, 0.0), 1.0) <= end:
+            return int(match.group(1))
+    return None
+
+
+def turn_ban_rows(segments: list[dict]) -> list[dict]:
+    """Single-step, unconditional turn bans as pairs of OSM ways and their junction."""
+    from shapely import wkb
+
+    by_id = {row["id"]: row for row in segments}
+    position: dict[tuple[str, str], float] = {}
+    connector_at: dict[str, tuple[float, float]] = {}
+    for row in segments:
+        line = wkb.loads(row["geometry"])
+        for connector in row.get("connectors") or []:
+            share = float(connector.get("at") or 0.0)
+            point = line.interpolate(share, normalized=True)
+            connector_at[connector["connector_id"]] = (point.x, point.y)
+            position[(row["id"], connector["connector_id"])] = share
+
+    rows = []
+    for row in segments:
+        for rule in row.get("prohibited_transitions") or []:
+            sequence = rule.get("sequence") or []
+            when = rule.get("when") or {}
+            # Timed, vehicle-specific and multi-step rules are skipped.
+            if len(sequence) != 1 or rule.get("between"):
+                continue
+            if any(when.get(key) for key in ("during", "vehicle", "mode", "using", "recognized")):
+                continue
+            target, via = sequence[0]["segment_id"], sequence[0]["connector_id"]
+            leaves, arrives = position.get((row["id"], via)), position.get((target, via))
+            if leaves is None or arrives is None:
+                continue
+            from_way = _way_beside(row, leaves, after=when.get("heading") == "backward")
+            to_way = _way_beside(
+                by_id[target], arrives, after=rule.get("final_heading") != "backward"
+            )
+            if not from_way or not to_way:
+                continue
+            rows.append(
+                {
+                    "id": f"overture-{row['id'][:8]}-{len(rows)}",
+                    "from_way": from_way,
+                    "to_way": to_way,
+                    "via_lon": round(connector_at[via][0], 7),
+                    "via_lat": round(connector_at[via][1], 7),
+                    "kind": "no_turn",
+                }
+            )
+    return rows
+
+
 def fetch_turn_restrictions(bbox, out: Path) -> None:
     """Overture road segments' prohibited transitions, as OSM way pairs."""
     import pyarrow.compute as pc
@@ -207,46 +282,7 @@ def fetch_turn_restrictions(bbox, out: Path) -> None:
         bbox,
         pc.field("subtype") == "road",
     ).to_pylist()
-    from shapely import wkb
-
-    way_of: dict[str, int] = {}
-    connector_at: dict[str, tuple[float, float]] = {}
-    for row in segments:
-        for source in row.get("sources") or []:
-            match = re.match(r"w(\d+)", source.get("record_id") or "")
-            if match:
-                way_of[row["id"]] = int(match.group(1))
-                break
-        line = wkb.loads(row["geometry"])
-        for connector in row.get("connectors") or []:
-            point = line.interpolate(float(connector.get("at") or 0.0), normalized=True)
-            connector_at[connector["connector_id"]] = (point.x, point.y)
-
-    rows = []
-    for row in segments:
-        for rule in row.get("prohibited_transitions") or []:
-            sequence = rule.get("sequence") or []
-            when = rule.get("when") or {}
-            # Single-step, unconditional rules only; timed or vehicle-specific ones skipped.
-            if len(sequence) != 1 or when.get("during") or when.get("vehicle"):
-                continue
-            if rule.get("between"):
-                continue
-            step = sequence[0]
-            from_way, to_way = way_of.get(row["id"]), way_of.get(step["segment_id"])
-            via = connector_at.get(step["connector_id"])
-            if not from_way or not to_way or via is None:
-                continue
-            rows.append(
-                {
-                    "id": f"overture-{row['id'][:8]}-{len(rows)}",
-                    "from_way": from_way,
-                    "to_way": to_way,
-                    "via_lon": round(via[0], 7),
-                    "via_lat": round(via[1], 7),
-                    "kind": "no_turn",
-                }
-            )
+    rows = turn_ban_rows(segments)
     (out / "turn_restrictions.json").write_text(json.dumps(rows))
     print(f"turn restrictions: {len(rows)}", file=sys.stderr)
 
