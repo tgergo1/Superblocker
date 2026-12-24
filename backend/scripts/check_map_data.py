@@ -96,6 +96,7 @@ class Map:
         }
         self.at = {spot((n["lon"], n["lat"])): i for i, n in self.nodes.items()}
         self.doubts: dict[int, Doubt] = {}
+        self.new_ways = itertools.count(FIRST_NEW_WAY)
         self._pieces: list[tuple[int, int, int]] = []
         self._tree: shapely.STRtree | None = None
 
@@ -144,11 +145,12 @@ class Map:
                     return node
         return None
 
-    def add_way(self, nodes: list[int], tags: dict, doubt: Doubt) -> None:
-        way = FIRST_NEW_WAY + len(self.ways)
+    def add_way(self, nodes: list[int], tags: dict, doubt: Doubt | None) -> None:
+        way = next(self.new_ways)
         self.ways[way] = {"type": "way", "id": way, "nodes": nodes, "tags": tags}
-        doubt.places = [tuple(p) for p in flat([self.place(node) for node in nodes])]
-        self.doubts[way] = doubt
+        if doubt:
+            doubt.places = [tuple(p) for p in flat([self.place(node) for node in nodes])]
+            self.doubts[way] = doubt
 
     def graph(self):
         used = {node for way in self.ways.values() for node in way["nodes"]}
@@ -278,14 +280,12 @@ def with_newer_map(city: Map, record: dict) -> None:
             changes = dict(tags)
             lon, lat = city.place(run[len(run) // 2])
             text = ", ".join(f"{key} is now {value}" for key, value in changes.items())
-            question = f"{way['tags'].get('name', 'Street')}: {text or 'unchanged'} since the plan"
+            question = f"{way['tags'].get('name', 'Street')}: {text} since the plan"
             merged = {**way["tags"], **changes}
             if "motor_vehicle" in changes:
                 for tag in ("motorcar", "vehicle", "access"):
                     merged.pop(tag, None)
-            city.add_way(run, merged, Doubt("newer map", question, lat, lon))
-            if not tags:
-                city.doubts.popitem()
+            city.add_way(run, merged, Doubt("newer map", question, lat, lon) if tags else None)
 
     fresh = []
     for road in newer:
@@ -293,7 +293,7 @@ def with_newer_map(city: Map, record: dict) -> None:
             middle = LineString(flat(road["points"])).interpolate(0.5, normalized=True)
             if not old_lines.query(middle, predicate="dwithin", distance=MOVED_M).size:
                 fresh.append(road)
-    add_roads(city, fresh, {}, "newer map", "{}: new on the map since the plan")
+    add_roads(city, fresh, {}, "newer map", "{}: new on the map, or opened to cars, since the plan")
 
 
 def with_byways(city: Map, record: dict, source: str) -> None:
@@ -456,6 +456,10 @@ def survey(name: str, city: Map | None, graph, closures: list, bans=None, doubts
     for u, v, data in graph.edges(data=True):
         ids = data.get("osmid")
         ways[street(u, v)] |= set(ids if isinstance(ids, list) else [ids])
+    if city is not None:
+        # The newer map reaches beyond the city.
+        inside = set().union(*ways.values())
+        doubts = {way: doubt for way, doubt in doubts.items() if way in inside}
     return {
         "name": name,
         "doubts": doubts,

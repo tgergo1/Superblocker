@@ -431,13 +431,13 @@ class VanRoads(check_plan.Roads):
         )
         return roads
 
-    def matrices(self) -> tuple[csr_matrix, csr_matrix]:
+    def matrices(self, *, anywhere: bool) -> tuple[csr_matrix, csr_matrix]:
         """Seconds from the end of each street to the end of the next, on the way in and out.
 
         A van keeps to main roads until it turns into the area of the shop, and
         does the same on its way out. Where nothing else is allowed, it turns
         round. Entering a destination-only area costs so much that nobody
-        drives through it.
+        drives through it. With ``anywhere`` it may also cross other areas.
         """
         number = {item: index for index, item in enumerate(self.seconds)}
         rows, columns, cost, ways_in, ways_out = [], [], [], [], []
@@ -456,8 +456,8 @@ class VanRoads(check_plan.Roads):
                 cost.append(loss + self.seconds[after])
                 side_next = not self.on_main(after)
                 stays = side and side_next and before[1] not in self.junctions
-                ways_in.append(not side or stays)
-                ways_out.append(not side_next or stays)
+                ways_in.append(anywhere or not side or stays)
+                ways_out.append(anywhere or not side_next or stays)
         arcs = np.array(cost), np.array([rows, columns])
         size = (len(number), len(number))
         return tuple(
@@ -469,14 +469,16 @@ class VanRoads(check_plan.Roads):
         return car_access(self.edge[item]) == CarAccess.DESTINATION
 
 
-def round_trips(roads: VanRoads, depots: list, number: dict) -> tuple[np.ndarray, np.ndarray]:
+def round_trips(
+    roads: VanRoads, depots: list, number: dict, *, anywhere: bool = False
+) -> tuple[np.ndarray, np.ndarray]:
     """Seconds from each depot to every junction, and from there back to the depot."""
     streets = list(roads.seconds)
     along = np.array(list(roads.seconds.values()))
     here = [streets.index(item) for item in depots]
     starts, ends = (np.array([number[item[side]] for item in streets]) for side in (0, 1))
     arrive, leave = (np.full((len(depots), len(number)), np.inf) for _ in range(2))
-    way_in, way_out = roads.matrices()
+    way_in, way_out = roads.matrices(anywhere=anywhere)
     there = dijkstra(way_in, indices=here)
     # From the start of a street to the depot: the street itself comes first.
     back = dijkstra(way_out.T.tocsr(), indices=here) + along
@@ -521,8 +523,13 @@ def deliveries(city: City) -> dict:
         ways_out.append([number[here[0][1]], number[here[-1][1]]])
     ways_in, ways_out = np.array(ways_in), np.array(ways_out)
     seconds = []
-    for roads in (today, planned, with_permit):
-        arrive, leave = round_trips(roads, depots, number)
+    for roads, anywhere in (
+        (today, False),
+        (planned, False),
+        (with_permit, False),
+        (with_permit, True),
+    ):
+        arrive, leave = round_trips(roads, depots, number, anywhere=anywhere)
         seconds.append((arrive[:, ways_in].min(axis=2) + leave[:, ways_out].min(axis=2)).T / 60)
     reached = [np.isfinite(item).all(axis=1) for item in seconds]
     fine = reached[0] & reached[1]
@@ -549,7 +556,8 @@ def deliveries(city: City) -> dict:
         "shops": len(nearest),
         "not_reached_today": int((~reached[0]).sum()),
         "only_through_a_resident_gate": int((reached[0] & ~reached[1] & reached[2]).sum()),
-        "no_longer_reached": int((reached[0] & ~reached[1] & ~reached[2]).sum()),
+        "only_through_another_area": int((reached[0] & ~reached[2] & reached[3]).sum()),
+        "no_longer_reached": int((reached[0] & ~reached[3]).sum()),
         "on_main_roads": spread(on_main),
         "on_side_streets": spread(~on_main),
         **{

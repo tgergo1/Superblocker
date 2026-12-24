@@ -26,6 +26,7 @@ from matplotlib.patches import Patch
 from matplotlib.patheffects import withStroke
 from shapely import maximum_inscribed_circle
 from shapely.geometry import LineString, shape
+from shapely.ops import unary_union
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1] / "backend"))
@@ -330,18 +331,17 @@ def _piece_name(facts: dict) -> str:
 
 
 def division_maps(partition, graph, divisions: dict) -> None:
-    """The very large areas, one map each, with the lines proposed to divide them."""
+    """The very large areas, one map each, with the lines that divide them."""
     groups: dict[str, list[dict]] = {}
     for piece in divisions["features"]:
-        groups.setdefault(piece["properties"]["area"], []).append(piece)
-    areas = {area.id: area for area in partition.superblocks}
+        groups.setdefault(piece["properties"]["area"].rpartition("_")[0], []).append(piece)
     figure, axes = plt.subplots(4, 2, figsize=(8.2, 10.6))
     for ax, (key, pieces) in zip(axes.flat, groups.items(), strict=True):
-        whole = shape(areas[key].geometry)
+        shapes = [shape(piece["geometry"]) for piece in pieces]
+        whole = unary_union([geometry.buffer(1e-4) for geometry in shapes]).buffer(-1e-4)
         west, south, east, north = whole.bounds
         stretch = math.cos(math.radians((south + north) / 2))
         near = whole.buffer(0.0004)
-        shapes = [shape(piece["geometry"]) for piece in pieces]
         for piece, geometry in zip(pieces, shapes, strict=True):
             rings = [list(part.exterior.coords) for part in getattr(geometry, "geoms", [geometry])]
             colour = STEPS[0] if piece["properties"]["needs_design"] else CALM
@@ -364,7 +364,12 @@ def division_maps(partition, graph, divisions: dict) -> None:
             if part.geom_type == "LineString"
         ]
         ax.add_collection(LineCollection(lines, colors=ORANGE, linewidths=1.5, zorder=4))
-        spots = [change.filter_location for change in areas[key].modifications]
+        spots = [
+            change.filter_location
+            for area in partition.superblocks
+            if area.id.rpartition("_")[0] == key
+            for change in area.modifications
+        ]
         ax.scatter(
             [spot.lon for spot in spots],
             [spot.lat for spot in spots],
@@ -417,14 +422,14 @@ def division_maps(partition, graph, divisions: dict) -> None:
         names = ", ".join(name.removesuffix(". kerület") for name in order)
         ax.set_title(
             f"District{'s' * (len(districts) > 1)} {names}: "
-            f"{areas[key].area_hectares:,.0f} ha into {len(pieces)}",
+            f"{sum(item['properties']['hectares'] for item in pieces):,} ha into {len(pieces)}",
             fontsize=8,
             loc="left",
             color=INK,
         )
     figure.legend(
         handles=[
-            Line2D([], [], color=ORANGE, lw=1.6, label="Proposed line"),
+            Line2D([], [], color=ORANGE, lw=1.6, label="Dividing line"),
             Line2D([], [], color="#474747", lw=1.2, label="Main road or city limit"),
             Line2D([], [], color="#8a8a8a", lw=0.7, label="Residential street"),
             Line2D([], [], marker="o", color=BLUE, lw=0, markersize=4, label="Closure"),
@@ -447,7 +452,9 @@ def division_maps(partition, graph, divisions: dict) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--plan", required=True)
-    parser.add_argument("--divisions", type=Path)
+    parser.add_argument(
+        "--divisions", type=Path, help="the .geojson that propose_divisions.py --apply writes"
+    )
     args = parser.parse_args()
     with open(args.plan, "rb") as handle:
         saved = pickle.load(handle)

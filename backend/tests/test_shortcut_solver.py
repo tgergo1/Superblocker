@@ -259,3 +259,11 @@ def test_plan_leaves_no_shortcut_and_strands_nobody(method):
         assert plan.total_superblocks == 1
         assert {item.modification_type for item in changes} == {ModificationType.MODAL_FILTER}
         assert plan.shortcut_filters == len(changes)
+
+
+def test_a_review_finds_open_shortcuts_and_idle_closures():
+    solver = ShortcutSolver(network((1, 10), (10, 11), (11, 4), (11, 12)), MAIN)
+    left, idle = solver.review({(10, 11), (11, 12)})
+    assert left == [] and idle == {(11, 12)}  # 12 is a dead end
+    left, idle = solver.review({(11, 12)})
+    assert len(left) == 2 and idle == {(11, 12)}
