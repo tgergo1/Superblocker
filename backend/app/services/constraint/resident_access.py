@@ -185,3 +185,26 @@ class ResidentAccess:
             )
             for way in (0, 1)
         ]
+
+
+class AccessOnEach:
+    """People keep the access they have today on each of several networks.
+
+    A street behind a permit is a way in for its permit holders only, so whoever
+    can do without it today must still be able to.
+    """
+
+    def __init__(self, networks: list[ResidentAccess]) -> None:
+        self.networks = networks
+
+    def stranded_by(self, filters: Collection[int]) -> list[Streets]:
+        return list(dict.fromkeys(s for n in self.networks for s in n.stranded_by(filters)))
+
+    def nearly_stranded_by(self, degrees: Mapping[int, float]) -> list[Streets]:
+        return list(dict.fromkeys(s for n in self.networks for s in n.nearly_stranded_by(degrees)))
+
+    def chains(self) -> list[Streets]:
+        return list(dict.fromkeys(s for n in self.networks for s in n.chains()))
+
+    def flows(self) -> list[tuple[list[Step], set[int]]]:
+        return [way for n in self.networks for way in n.flows()]

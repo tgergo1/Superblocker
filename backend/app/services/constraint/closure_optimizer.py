@@ -26,7 +26,7 @@ import numpy as np
 from scipy.optimize import Bounds, LinearConstraint, OptimizeResult, milp
 from scipy.sparse import csr_matrix
 
-from app.services.constraint.resident_access import ResidentAccess, Streets
+from app.services.constraint.resident_access import AccessOnEach, ResidentAccess, Streets
 
 # Limits on work, not on time, so that every run gives the same plan.
 MAX_ROUNDS = 12
@@ -68,7 +68,7 @@ class BlockProblem:
     filter_cost: Sequence[float]
     gate_cost: Sequence[float]
     shortcuts: Callable[[Collection[int]], list[Streets]]
-    residents: ResidentAccess
+    residents: ResidentAccess | AccessOnEach
 
 
 def _cost(problem: BlockProblem, plan: Closures) -> float:

@@ -29,7 +29,7 @@ from app.services.constraint.closure_optimizer import (
     Closures,
     cheapest_closures,
 )
-from app.services.constraint.resident_access import ResidentAccess, Streets
+from app.services.constraint.resident_access import AccessOnEach, ResidentAccess, Streets
 from app.services.importers.timetable_delay import PeakDelays
 from app.services.network.car_access import CarAccess, car_access
 from app.services.network.junction_delay import (
@@ -183,7 +183,7 @@ class ShortcutSolver:
                 main |= {(u, v), (v, u)} - barred
         self._main = main
         self._read_roads(roads, list(turn_restrictions))
-        self._read_access(access if access is not None else car)
+        self._read_access(car, access if access is not None else car)
         self._build_main_routes()
         self.blocks = self._build_blocks()
 
@@ -265,11 +265,18 @@ class ShortcutSolver:
         self._way_in = np.where(np.isfinite(way_in[0]), way_in[0], way_in[1])
         self._way_out = np.where(np.isfinite(way_out[0]), way_out[0], way_out[1])
 
-    def _read_access(self, access: nx.MultiDiGraph) -> None:
+    def _read_access(self, car: nx.MultiDiGraph, access: nx.MultiDiGraph) -> None:
+        self._joined: dict[int, dict[int, set[int]]] = {}
         self._access: set[Street] = {
             (u, v)
             for u, v, data in access.edges(data=True)
             if u != v and edge_allows_vehicle(data, VehicleClass.PERMIT)
+        }
+        # The same without the streets that need a permit.
+        self._access_for_all = {
+            (u, v)
+            for u, v, data in car.edges(data=True)
+            if u != v and car_access(data) in {CarAccess.OPEN, CarAccess.DESTINATION}
         }
         # Residents have access when they can reach the connected main network,
         # not merely a stub of main road inside their own neighbourhood.
@@ -474,27 +481,30 @@ class ShortcutSolver:
                 for path, _seconds, _saving in self._found(block, closed)
             ]
 
+        networks = [
+            ResidentAccess(block.streets, ways, self._anchors, self._neighbours(ways))
+            for ways in (self._access, self._access_for_all)
+        ]
+        if networks[0].place == networks[1].place and networks[0].steps == networks[1].steps:
+            networks.pop()
         return cheapest_closures(
             BlockProblem(
                 filter_cost=cost,
                 gate_cost=[item + RESIDENT_GATE_EXTRA_COST for item in cost],
                 shortcuts=shortcuts,
-                residents=ResidentAccess(
-                    block.streets, self._access, self._anchors, self._neighbours
-                ),
+                residents=AccessOnEach(networks) if len(networks) > 1 else networks[0],
             ),
             max_rounds,
         )
 
-    @property
-    def _neighbours(self) -> dict[int, set[int]]:
-        """Junctions joined by a street residents may use, in either direction."""
-        if not hasattr(self, "_joined"):
-            self._joined: dict[int, set[int]] = defaultdict(set)
-            for u, v in self._access:
-                self._joined[u].add(v)
-                self._joined[v].add(u)
-        return self._joined
+    def _neighbours(self, ways: set[Street]) -> dict[int, set[int]]:
+        """Junctions joined by a street in ``ways``, in either direction."""
+        if id(ways) not in self._joined:
+            joined = self._joined[id(ways)] = defaultdict(set)
+            for u, v in ways:
+                joined[u].add(v)
+                joined[v].add(u)
+        return self._joined[id(ways)]
 
 
 def _matrix(steps: list[tuple[int, int, float]], size: int) -> csr_matrix:

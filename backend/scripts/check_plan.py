@@ -221,12 +221,20 @@ def shortcuts(roads: Roads, saving: float) -> tuple[int, list]:
     return tested, sorted(found, reverse=True)
 
 
-def cut_off(graph, changes) -> tuple[int, int]:
-    """Junctions residents reach today, and how many of those the plan cuts off."""
+def cut_off(graph, changes, permits: bool) -> tuple[int, int]:
+    """Junctions residents reach today, and how many of those the plan cuts off.
+
+    Without ``permits``, only on streets that need none today.
+    """
     builder = TurnGraphBuilder(graph)
+    free = {CarAccess.OPEN, CarAccess.DESTINATION}
 
     def reachable(planned) -> set:
-        roads = nx.DiGraph(builder.road_graph(VehicleClass.PERMIT, planned))
+        roads = nx.DiGraph(
+            (u, v)
+            for u, v, edge in builder.road_graph(VehicleClass.PERMIT, planned).edges(data=True)
+            if permits or car_access(edge) in free
+        )
         return max(nx.strongly_connected_components(roads), key=len)
 
     today = reachable([])
@@ -253,8 +261,9 @@ def main() -> None:
         print(f"{name}: {len(found)} of {tested} pairs of main-road junctions have a shortcut")
     for gain, start, end in found[:20]:
         print(f"  {gain} s from node {start} to node {end}")
-    today, lost = cut_off(graph, changes)
-    print(f"{lost} of {today} junctions can no longer be reached by residents")
+    for who, permits in (("residents", True), ("residents without a permit", False)):
+        today, lost = cut_off(graph, changes, permits)
+        print(f"{lost} of {today} junctions can no longer be reached by {who}")
 
 
 if __name__ == "__main__":

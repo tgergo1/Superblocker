@@ -146,6 +146,17 @@ def test_street_that_is_the_only_way_home_gets_a_gate():
     assert design.remaining == []
 
 
+def test_a_permit_street_is_no_way_home_for_those_without_a_permit():
+    graph = network((1, 10), (10, 4), (10, 6))
+    graph.remove_edge(10, 1)
+    graph.remove_edge(4, 10)
+    for a, b in ((10, 6), (6, 10)):
+        graph.edges[a, b, 0]["access"] = "private"
+    design = solve(graph)
+    assert design.filters == []
+    assert len(design.gates) == 1
+
+
 def test_a_signed_street_beside_an_open_one_does_not_hide_the_shortcut():
     graph = network((1, 10), (10, 11), (11, 4))
     for a, b in ((10, 11), (11, 10)):

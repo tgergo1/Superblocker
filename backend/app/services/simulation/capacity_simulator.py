@@ -52,7 +52,12 @@ import networkx as nx
 import numpy as np
 import shapely
 from scipy.sparse import csr_matrix
-from scipy.sparse.csgraph import connected_components, dijkstra
+from scipy.sparse.csgraph import (
+    breadth_first_order,
+    connected_components,
+    dijkstra,
+    maximum_flow,
+)
 from scipy.spatial import cKDTree
 from shapely.geometry import LineString, Point, box, shape
 from shapely.geometry.base import BaseGeometry
@@ -98,6 +103,8 @@ from app.services.parallel import spread
 logger = logging.getLogger(__name__)
 
 MAIN_ROAD_TYPES = {
+    "motorway",
+    "motorway_link",
     "trunk",
     "trunk_link",
     "primary",
@@ -109,6 +116,12 @@ MAIN_ROAD_TYPES = {
 }
 # Roads that carry traffic into and out of the area at its edge.
 GATEWAY_ROAD_TYPES = {"motorway", "trunk", "primary", "motorway_link", "trunk_link"}
+# Crossings this close together, such as the two carriageways of a motorway, are
+# one gateway.
+GATEWAY_GAP_M = 1_000.0
+# Traffic has entered the area once it is this far from the edge. A ring road
+# that runs along the edge has not brought it in.
+GATEWAY_DEPTH_M = 3_000.0
 # How much a metre of street generates trips: homes and shops line local and
 # main streets; motorways and their ramps have no frontage.
 ACTIVITY_WEIGHT = {
@@ -966,7 +979,11 @@ class CapacitySimulator:
             )
         else:
             area = box(x[in_core].min(), y[in_core].min(), x[in_core].max(), y[in_core].max())
-        gateways = self._gateways(links, x, y, in_core, area.buffer(-settings.gateway_band_m))
+        inner = area.buffer(-settings.gateway_band_m)
+        both = links.enabled_base & links.enabled_plan
+        leads_in = _reached(in_core, links.head[both], links.tail[both])
+        led_to = _reached(in_core, links.tail[both], links.head[both])
+        gateways = self._gateways(links, x, y, leads_in, led_to, inner)
         share = settings.external_trip_share if gateways else 0.0
         self._external_share = share
         capacity = np.array([weight for _nodes, weight in gateways])
@@ -1026,30 +1043,54 @@ class CapacitySimulator:
 
     @staticmethod
     def _gateways(
-        links: _Links, x: np.ndarray, y: np.ndarray, in_core: np.ndarray, inner: BaseGeometry
+        links: _Links,
+        x: np.ndarray,
+        y: np.ndarray,
+        leads_in: np.ndarray,
+        led_to: np.ndarray,
+        inner: BaseGeometry,
     ) -> list[tuple[list[int], float]]:
         """Where main roads leave ``inner``, the area less a band along its edge.
 
         Returns, for each group of crossings, its junctions just outside
-        ``inner`` and the capacity of the roads that cross there.
+        ``inner`` and the vehicles an hour that can enter there. ``leads_in`` and
+        ``led_to`` mark the junctions with a way into and out of the connected
+        network: a one-way carriageway cut off at the edge has only one of them.
         """
         if inner.is_empty:
             return []
         inside = shapely.contains_xy(inner, x, y)
         gateway_highways = np.array([_highway(data) in GATEWAY_ROAD_TYPES for data in links.data])
-        crosses = inside[links.tail] != inside[links.head]
-        weight: dict[int, float] = defaultdict(float)
-        for link in np.nonzero(gateway_highways & links.enabled_base & crosses)[0]:
-            outer = int(links.tail[link] if inside[links.head[link]] else links.head[link])
-            if in_core[outer]:
-                weight[outer] += float(links.capacity[link])
-        clusters: dict[tuple[int, int], list[int]] = defaultdict(list)
-        for node in weight:
-            clusters[(int(x[node] // 1_500), int(y[node] // 1_500))].append(node)
-        return [
-            (sorted(members, key=lambda n: -weight[n])[:4], sum(weight[n] for n in members))
-            for members in clusters.values()
-        ]
+        usable = gateway_highways & links.enabled_base
+        enters = usable & ~inside[links.tail] & inside[links.head] & leads_in[links.head]
+        leaves = usable & inside[links.tail] & ~inside[links.head] & led_to[links.tail]
+        inward, outward = np.zeros(x.size), np.zeros(x.size)
+        np.add.at(inward, links.tail[enters], links.capacity[enters])
+        np.add.at(outward, links.head[leaves], links.capacity[leaves])
+        outer = np.nonzero(inward + outward)[0]
+        if not outer.size:
+            return []
+        places = np.column_stack([x[outer], y[outer]])
+        pairs = cKDTree(places).query_pairs(GATEWAY_GAP_M, output_type="ndarray")
+        near = csr_matrix((np.ones(len(pairs)), pairs.T), shape=(outer.size,) * 2)
+        _count, group = connected_components(near, directed=False)
+        clusters = [outer[group == number] for number in range(group.max() + 1)]
+        clusters = [nodes for nodes in clusters if inward[nodes].any() and outward[nodes].any()]
+        if not clusters:
+            return []
+        weights = _entering(
+            links,
+            [nodes[inward[nodes] > 0] for nodes in clusters],
+            np.array([inward[nodes].sum() for nodes in clusters]),
+            np.nonzero(shapely.contains_xy(inner.buffer(-GATEWAY_DEPTH_M), x, y))[0],
+        )
+        gateways = []
+        for nodes, weight in zip(clusters, weights.tolist(), strict=True):
+            if weight > 0:
+                ways_in = nodes[np.argsort(-inward[nodes], kind="stable")][:2]
+                ways_out = nodes[np.argsort(-outward[nodes], kind="stable")][:2]
+                gateways.append((sorted({*ways_in.tolist(), *ways_out.tolist()}), weight))
+        return gateways
 
     # ------------------------------------------------------------------ demand
 
@@ -2300,6 +2341,87 @@ class CapacitySimulator:
 
 
 CELL_OFFSET = 1 << 20
+
+
+def _reached(start: np.ndarray, tail: np.ndarray, head: np.ndarray) -> np.ndarray:
+    """Junctions that some ``start`` junction leads to, itself included."""
+    size = start.size
+    firsts = np.nonzero(start)[0]
+    steps = csr_matrix(
+        (
+            np.ones(tail.size + firsts.size),
+            (np.concatenate([tail, np.full(firsts.size, size)]), np.concatenate([head, firsts])),
+        ),
+        shape=(size + 1,) * 2,
+    )
+    reached = np.zeros(size + 1, dtype=bool)
+    reached[breadth_first_order(steps, size, return_predecessors=False)] = True
+    return reached[:size]
+
+
+def _entering(
+    links: _Links, gateways: list[np.ndarray], capacity: np.ndarray, deep: np.ndarray
+) -> np.ndarray:
+    """Vehicles an hour that can reach ``deep`` through each gateway, all at once.
+
+    A wide road counts for little when the streets behind it are narrow. Every
+    gateway sends the same share of its road capacity until the roads behind it
+    are full (maximum flow on the main roads); the others then go on.
+    """
+    main = links.enabled_base & links.is_main
+    nodes = int(max(links.tail.max(), links.head.max())) + 1
+    reached = deep[np.isin(deep, links.head[main])]
+    if not reached.size:
+        return capacity  # too small an area to have a middle
+    source, target, first = nodes, nodes + 1, nodes + 2
+    entries = np.concatenate(gateways)
+    entry_of = np.repeat(np.arange(len(gateways)), [item.size for item in gateways])
+    without_limit = np.full(entries.size + reached.size, 1_000_000)
+    tail = np.concatenate(
+        [links.tail[main], first + entry_of, reached, np.full(len(gateways), source)]
+    )
+    head = np.concatenate(
+        [
+            links.head[main],
+            entries,
+            np.full(reached.size, target),
+            first + np.arange(len(gateways)),
+        ]
+    )
+    roads = np.concatenate([links.capacity[main].astype(np.int64), without_limit])
+
+    def fits(sent: np.ndarray) -> bool:
+        limits = np.concatenate([roads, sent]).astype(np.int32)
+        graph = csr_matrix((limits, (tail, head)), shape=(first + len(gateways),) * 2)
+        return maximum_flow(graph, source, target).flow_value >= int(sent.sum())
+
+    wanted = capacity.astype(np.int64)
+    sent = np.zeros(wanted.size, dtype=np.int64)
+    growing = np.ones(wanted.size, dtype=bool)
+    while growing.any():
+        low, high = 0.0, 1.0
+        if fits(np.where(growing, wanted, sent)):
+            low = 1.0
+        while high - low > 0.01:
+            middle = (low + high) / 2
+            if fits(np.where(growing, (middle * wanted).astype(np.int64), sent)):
+                low = middle
+            else:
+                high = middle
+        sent = np.where(growing, (low * wanted).astype(np.int64), sent)
+        if low == 1.0:
+            break
+        more = np.maximum((0.02 * wanted).astype(np.int64), 1)
+        full = [
+            index
+            for index in np.nonzero(growing)[0]
+            if not fits(sent + np.where(np.arange(sent.size) == index, more, 0))
+        ]
+        # Each step fills at least one road; stop if rounding hides which.
+        if not full:
+            break
+        growing[full] = False
+    return sent.astype(float)
 
 
 def _cell_key(xs: np.ndarray, ys: np.ndarray, size: float) -> np.ndarray:
