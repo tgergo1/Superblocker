@@ -85,6 +85,7 @@ from app.models.simulation import (
 from app.services.assignment.network_assignment import _edge_capacity_vph
 from app.services.importers.open_data import AirQualityStation
 from app.services.importers.population import PopulationGrid
+from app.services.network.car_access import car_lanes
 from app.services.network.junction_delay import (
     ROAD_RANK,
     JunctionDelays,
@@ -144,11 +145,11 @@ PERCEPTION_SEED = 2026
 # A count belongs to the nearest street of its name within this distance.
 COUNT_MATCH_M = 120.0
 # Counted streets may miss their counts by this much. The first step moves a
-# street's delay by this many seconds per e-fold of the miss. A new delay on one
-# street hardly shows in the citywide gap, so drivers always get this many steps
-# to react to it.
+# street's delay by this share of the average trip per e-fold of the miss, about
+# two minutes in a large city. A new delay on one street hardly shows in the
+# citywide gap, so drivers always get this many steps to react to it.
 COUNT_FIT_TOLERANCE = 0.1
-COUNT_DELAY_STEP_S = 120.0
+COUNT_DELAY_STEP_SHARE = 0.13
 COUNT_FIT_ITERATIONS = 12
 METRES_PER_DEGREE_LAT = 110_540.0
 METRES_PER_DEGREE_LON = 111_320.0
@@ -259,10 +260,12 @@ class _CountedStreet:
     counted_vph: float
     before_fit_vph: float | None = None
     delay_s: float = 0.0
-    # The search for the delay: how far to move it, the last delay tried with
-    # the log of modelled over counted traffic it gave, and the delays known to
-    # leave too much and too little traffic.
-    step_s: float = COUNT_DELAY_STEP_S
+    # The search for the delay: the first step and the present one, in seconds
+    # per e-fold, the last delay tried with the log of modelled over counted
+    # traffic it gave, and the delays known to leave too much and too little
+    # traffic.
+    first_step_s: float = 120.0
+    step_s: float = 120.0
     last_delay_s: float = 0.0
     last_level: float = 0.0
     too_short_s: float | None = None
@@ -272,9 +275,10 @@ class _CountedStreet:
         """The delay to try next, given the log of modelled over counted traffic."""
         delay = self.delay_s
         moved, gained = delay - self.last_delay_s, self.last_level - level
-        if self.last_level and abs(moved) > 5.0 and gained * moved > 0:
+        first = self.first_step_s
+        if self.last_level and abs(moved) > 0.04 * first and gained * moved > 0:
             # Seconds per e-fold of traffic, from the last round's response.
-            self.step_s = min(max(moved / gained, 30.0), 600.0)
+            self.step_s = min(max(moved / gained, 0.25 * first), 5.0 * first)
         self.last_delay_s, self.last_level = delay, level
         if abs(math.expm1(level)) <= COUNT_FIT_TOLERANCE:
             return delay  # Chasing the last few percent would only push the others away.
@@ -286,10 +290,15 @@ class _CountedStreet:
             self.too_long_s = delay
             if self.too_short_s is not None and self.too_short_s >= delay:
                 self.too_short_s = None
-        following = delay + min(max(self.step_s * level, -180.0), 180.0)
+        following = delay + min(max(self.step_s * level, -1.5 * first), 1.5 * first)
         low, high = self.too_short_s, self.too_long_s
-        if low is not None and high is not None and not low < following < high:
-            return (low + high) / 2.0
+        if low is not None and high is not None:
+            if high - low < 0.01 * first:
+                # Nothing is left between them, yet the count does not fit: they
+                # were found before the other streets and the trips changed.
+                self.too_short_s = self.too_long_s = None
+            elif not low < following < high:
+                return (low + high) / 2.0
         return following
 
     def forget_levels(self) -> None:
@@ -644,8 +653,7 @@ class CapacitySimulator:
 
         zones, connectors, gateways = self._zones(street_nodes, lon, lat, links, movements)
         if settings.turn_model:
-            at_lights = np.isin(links.head, np.fromiter(signals, dtype=np.int64))
-            links.capacity[at_lights] *= settings.signal_green_share
+            self._limit_at_lights(links, signals)
         zone_count = int(zones.max()) + 1
         link_count = links.tail.size
         sources = link_count + np.arange(zone_count)
@@ -848,6 +856,37 @@ class CapacitySimulator:
             if is_signalised(self.graph.nodes[node].get("highway"), len(ends) - 1, streets):
                 signals.add(position)
         return signals
+
+    def _limit_at_lights(self, links: _Links, signals: set[int]) -> None:
+        """Cut the capacity of streets that end at traffic lights to their green time.
+
+        Lights are set so that every phase clears its own traffic, so a street
+        and the busiest street it crosses share the green in proportion to the
+        traffic that each carries per lane (Webster 1958), read here from their
+        road classes. Where cars cross no other street, only pedestrians stop
+        them. A queue leaves at the saturation flow, and no street passes more
+        than it can carry between junctions.
+        """
+        settings = self.settings
+        per_lane = np.array([_edge_capacity_vph(data) / car_lanes(data) for data in links.data])
+        lanes = links.capacity / per_lane
+        incoming: dict[int, list[int]] = defaultdict(list)
+        for link in np.nonzero(links.enabled_base | links.enabled_plan)[0].tolist():
+            if int(links.head[link]) in signals:
+                incoming[int(links.head[link])].append(link)
+        for approaches in incoming.values():
+            bearings = links.end_bearing[approaches]
+            for own, bearing in zip(approaches, bearings, strict=True):
+                angle = np.abs(bearings - bearing) % 180.0
+                crossing = per_lane[approaches][(angle > 45.0) & (angle < 135.0)]
+                share = (
+                    per_lane[own] / (per_lane[own] + crossing.max())
+                    if crossing.size
+                    else 1.0 - settings.signal_pedestrian_share
+                )
+                passes = lanes[own] * settings.signal_saturation_flow_vph
+                passes *= settings.signal_used_share * share
+                links.capacity[own] = min(links.capacity[own], passes)
 
     def _zones(
         self,
@@ -1317,6 +1356,11 @@ class CapacitySimulator:
                 "Counts round %d%s: %.0f trips, index %.2f, alpha %.3f, worst street %.0f%%",
                 *(number + 1, " (fresh)" if fresh else "", trips, index, self._alpha, worst * 100),
             )
+            if number == 0:
+                for item in fitted:
+                    item.first_step_s = item.step_s = (
+                        COUNT_DELAY_STEP_SHARE * self._reference_seconds
+                    )
             if number >= 2 and abs(index - settings.target_peak_travel_time_index) < 0.05:
                 for item, flow in zip(fitted, flows, strict=True):
                     if item.before_fit_vph is None:

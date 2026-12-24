@@ -10,7 +10,7 @@ Results are written as JSON so the paper's tables can be rebuilt.
     python scripts/run_budapest.py simulate --plan runs/plan.pkl --out runs/impact.json
 
 ``simulate`` fits the model to the published counts in ``budapest_counts.json``;
-``--no-counts`` leaves them out, and ``--settings '{"signal_green_share": 0.6}'``
+``--no-counts`` leaves them out, and ``--settings '{"signal_used_share": 0.8}'``
 overrides any setting. More options:
 ``--scores-out scores.json`` writes per-superblock coverage scores from the run;
 ``--coverage 0.5 --scores scores.json`` keeps only the best-ranked half of the

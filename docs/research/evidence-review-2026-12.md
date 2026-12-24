@@ -12,11 +12,18 @@ What recent research says about each part of the method, and what changed in the
 | Turn bans | Main roads only | Every street | Known gap from the December reevaluation |
 | Injuries inside | Speed power model, up to 74% fewer | Scaled to what was measured: 35% fewer (29 to 40%) with about 47% less traffic | [Furlong and others 2025](https://doi.org/10.1136/ip-2024-045571), 113 London schemes |
 | Noise | UK CRTN, 1988 | CNOSSOS-EU with the 2021 coefficients | [Delegated Directive (EU) 2021/1226](https://eur-lex.europa.eu/eli/dir_del/2021/1226/oj) |
+| How streets slow down in the traffic model | Curve for American freeways (0.15, 4) | Curve that Transport for London fitted to its own counts (exponent 2); its strength is still set by TomTom's peak figure | [Casey and others 2020](https://doi.org/10.1017/dce.2020.18), who test it against 24 London sites |
+| Green time at traffic lights | Every light halves a street's capacity | Crossing streets share 90% of the cycle in proportion to their traffic per lane, and 1,900 cars an hour and lane pass on green | Webster 1958; 1,900 is the base value of the Highway Capacity Manual, [used by the FHWA](https://www.fhwa.dot.gov/ohim/hpmsmanl/appn5.cfm) with a green share of 0.45 on arterials, which is what two equal streets get here |
 | Route choice in the traffic model | Everyone takes the fastest route | Groups of drivers misjudge streets, with an error whose variance grows with the street's time (13% on a 10-minute route; set before looking at the counts, not tuned) | [Nielsen 1997](https://orbit.dtu.dk/en/publications/on-the-distribution-of-the-stochastic-component-in-sue-traffic-as/) |
 
-One bug came out of this. The bus timetable gives an independent picture of where main roads queue, and the traffic model put its queues somewhere else: most of its lost time sat on a handful of motorway ramps. Ramps had fallen back to a default of 600 cars an hour per lane. They now have the capacity of their road class; the Highway Capacity Manual gives 1,800 or more for a single-lane ramp.
+Checking the traffic model against this evidence brought out faults in the model itself. The bus timetable gives an independent picture of where main roads queue, and the model put its queues somewhere else: 62% of its lost time sat on 20 streets.
 
-## Evidence used in the paper
+- **Ramps** had fallen back to a default of 600 cars an hour per lane. They now have the capacity of their road class; the Highway Capacity Manual gives 1,800 or more for a single-lane ramp.
+- **Trips from outside** were shared between the entries by road width alone. The M0 junction at road 3103, which leads into Péceli út, got 22% of them. The M5 got none, because its carriageways end at the edge of the map. Each entry now gets what the main roads behind it can carry into the city, all entries together (maximum flow).
+- **Motorways** were counted with the residential streets in the traffic totals. They are main roads now.
+- **Traffic lights** halved the capacity of the whole road before them. Árpád híd could carry fewer cars than BKK counts on it, so the model queued half of the city's lost time on the bridges and needed a made-up delay of half an hour to keep drivers off Szabadság híd. The rule in the table above replaces this.
+
+## Main findings
 
 **Traffic**
 - Phone traces, seven low-traffic neighbourhoods in north-east London: traffic index inside -0.56 (95% interval -0.61 to -0.51, about half the traffic), boundary roads -0.08 (-0.15 to 0.00), residents' car trips out of the area about -21%, trips by former through drivers about 14% longer. [Zhang and others 2026](https://doi.org/10.1016/j.tra.2026.105047), Transportation Research A 211:105047.

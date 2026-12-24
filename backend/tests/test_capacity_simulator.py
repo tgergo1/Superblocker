@@ -331,6 +331,31 @@ def test_an_entrance_gets_what_the_roads_behind_it_can_carry():
     assert nowhere == pytest.approx([4000.0])
 
 
+def test_crossing_streets_share_the_green_time():
+    graph = grid_city()
+    for node in (4 * 13 + 4, 4 * 13 + 6, 4 * 13 + 8):
+        graph.nodes[node]["highway"] = "traffic_signals"
+    # The last light only has a pedestrian crossing: no street crosses there.
+    graph.remove_edges_from(
+        [(u, v) for u, v in graph.edges() if u // 13 != v // 13 and 60 in (u, v)]
+    )
+    network = CapacitySimulator(graph)._build_network()
+    links = network.links
+
+    def capacity(u: int, v: int) -> float:
+        return float(links.capacity[(links.tail == u) & (links.head == v)][0])
+
+    # Two secondary roads halve the 1,710 cars an hour that a lane passes in the
+    # 90% of the cycle left for driving.
+    assert capacity(55, 56) == capacity(43, 56) == pytest.approx(855)
+    # A secondary road (1,300 a lane) gets more than a residential street (700).
+    assert capacity(57, 58) == pytest.approx(1_710 * 1_300 / 2_000)
+    assert capacity(45, 58) == pytest.approx(1_710 * 700 / 2_000)
+    assert capacity(59, 60) == pytest.approx(1_710 * 0.75)
+    # Elsewhere a street carries what its class allows.
+    assert capacity(14, 15) == 700
+
+
 def test_worker_processes_give_the_same_flows():
     graph = grid_city()
     simulator = CapacitySimulator(graph, settings=CapacitySimulationSettings(zone_size_m=150))
