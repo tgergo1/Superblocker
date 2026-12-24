@@ -1,6 +1,6 @@
 # Superblocker
 
-Superblocker is a street-network planning prototype. It loads the OpenStreetMap driving graph inside a selected place's administrative polygon, detects a boundary-road network, builds closed road cells, and proposes access changes that prevent modeled vehicle paths from crossing between different entry sides of each generated cell.
+Superblocker is a street-network planning prototype. It loads the OpenStreetMap driving graph inside a selected place's administrative polygon, takes the areas between main roads as neighbourhoods, and closes every residential route that would be a faster way between two main-road junctions, without cutting off any resident.
 
 Every result carries machine-readable evidence provenance and a release gate. A model run cannot be labeled `implementation_ready` until it uses an exact boundary, matched measured traffic observations, a complete authoritative access-target dataset, and recorded transport-engineering and on-site reviews.
 
@@ -11,13 +11,15 @@ Every result carries machine-readable evidence provenance and a release gate. A 
 1. **Select an area.** Search asks OpenStreetMap Nominatim for the result's GeoJSON. Polygon and multipolygon administrative boundaries are validated and propagated into the analysis. The bounding box is used for map fitting and only as a labeled fallback when no polygon exists.
 2. **Load the road graph.** The backend calls OSMnx with the exact polygon and normalizes road attributes.
 3. **Load evidence.** The UI accepts measured traffic counts keyed by OSM way ID and GeoJSON Point access targets from an address, parcel, building, delivery, or emergency-service dataset.
-4. **Find boundary roads.** When matching observations are supplied, the measured volume distribution selects the boundary network. Without them, the road-class/centrality fallback remains available but the result is tagged `modeled_topology` and blocked from implementation.
-5. **Build road cells.** Closed rings in the boundary network are polygonized, clipped to the administrative geometry, filtered, and merged toward the configured target area.
-6. **Assign entry sides.** Each generated cell gets four cardinal entry/return sectors: east, north, west, and south.
-7. **Block cross-sector paths.** The constraint solver proposes modal filters, one-way changes, street cuts, and local two-way repairs. A connectivity-preserving directional-territory fallback is used when a cheaper cut plan would remove existing access.
-8. **Validate separate claims.** The graph test checks only cross-sector vehicle paths. Supplied access targets are independently snapped to the interior road graph and checked for both an inbound and return path. Neither result is called real-world compliance.
+4. **Find boundary roads.** Main roads are the streets OpenStreetMap classes as tertiary or above. When matching traffic counts are supplied, the measured volumes select the boundary network instead. Without counts the result is tagged `modeled_topology` and blocked from implementation.
+5. **Take whole neighbourhoods.** The areas the main roads enclose are kept whole, clipped to the administrative geometry.
+6. **Find shortcuts.** Every pair of main-road junctions is tested. A shortcut is a residential route at least 10 seconds faster than the main roads, with main roads slowed by 1.5 for the peak. Turn bans and streets closed to cars in OpenStreetMap are respected.
+7. **Close them.** The solver closes the street that stops the most shortcuts, searches again and repeats until none is left. Streets with public transport are avoided and get a bus gate when they must close; a street that is some residents' only way in gets a gate that lets them through.
+8. **Validate separate claims.** The graph test reports shortcuts left and junctions residents can no longer reach. Supplied access targets are snapped to the road graph and checked for both an inbound and return path. Neither result is called real-world compliance.
 9. **Apply the release gate.** `implementation_ready` requires all model checks, complete evidence, a transport-engineering attestation, and an on-site inspection attestation. Otherwise the API returns the exact blockers.
 10. **Render and inspect.** MapLibre displays OpenStreetMap raster tiles; deck.gl displays the road graph, cell polygons, boundary roads, entry points, access signs, and test routes.
+
+Two older planning modes remain available (`planning_mode`): `superblocks` cuts the areas into cells of 6 to 20 ha with four entry sides each, and `circulation_sectors` keeps district-sized sectors.
 
 All action markers use the same symbols in the map legend, hover tooltip, selected-cell details, and implementation schedule:
 
@@ -74,7 +76,7 @@ Cities that built superblocks well started small: a reversible trial with plante
   - safety: 15%.
 - It is lowered for long detours and for superblocks whose emergency response gets more than a minute slower.
 
-On the offline Budapest graph, the top ten trials cost about €160k. The whole-city trial costs €7.6M and the permanent build €24.8M.
+For Budapest (December 2026 run) the ten top trials cost about €770k. Trial versions of every closure in the city cost about €16M and permanent ones about €29M, by the tool's indicative unit prices.
 
 ![Budapest pilot ranking](docs/screenshots/budapest-pilot-ranking.png)
 
@@ -85,33 +87,23 @@ Each plan carries a screening estimate of what it does to noise and NO2, on both
 - **Inside superblocks**, noise falls with the through traffic removed: half the traffic is about 3 dB quieter. A 30 km/h limit takes off another 1–3 dB on streets whose limit is above 30 km/h today. NO2 falls by the traffic cut times an assumed local-traffic share of street-level NO2 (30–60%).
 - **On main roads**, the diverted traffic makes them louder. Roads that get 3 dB louder or more, roughly a doubling of traffic, are counted as noticeably louder.
 
-On the offline Budapest graph, superblock interiors get about 1–2 dB quieter on average, with 4–7% less NO2; many inner streets are already signed 30 km/h, so the speed change adds little there. No main road gets 3 dB louder (the largest increase is 2.7 dB), and by default busy residential streets stay inside superblocks with filters, while quiet ones that split large cells get a filter too, so almost no residential street takes diverted traffic (the traffic estimate lists any that do). The "Keep busy residential streets inside superblocks" option can be turned off to get the older behaviour. These are relative changes, not a noise map or dispersion model; check the NO2 share against the OKIR monitoring stations before quoting a figure.
+On the August 2026 plan with small cells (not rerun since), superblock interiors get about 1–2 dB quieter on average, with 4–7% less NO2; many inner streets are already signed 30 km/h, so the speed change adds little there. No main road gets 3 dB louder (the largest increase is 2.7 dB), and by default busy residential streets stay inside superblocks with filters, while quiet ones that split large cells get a filter too, so almost no residential street takes diverted traffic (the traffic estimate lists any that do). The "Keep busy residential streets inside superblocks" option can be turned off to get the older behaviour. These are relative changes, not a noise map or dispersion model; check the NO2 share against the OKIR monitoring stations before quoting a figure.
 
-## Budapest verification run
+## Budapest results
 
-Observed in the local app on 2026-08-31 with the default 12 ha target, 6 ha minimum, 20 ha maximum, four entry sectors, the exact Nominatim administrative polygon, and no external traffic/access evidence:
+Run on 2026-12-24 with default settings on the exact administrative polygon ([full notes](docs/research/december-2026-runs.md), [paper](docs/paper/superblocks-budapest.pdf)):
 
 | Result | Value |
 | --- | ---: |
-| Selected extent | Exact Budapest administrative polygon |
-| Input graph | 24,525 nodes; 64,026 directed edges |
-| Rendered road network | 37,406 physical segments; 4,743.65 km |
-| Generated superblocks | 726 |
-| Generated-cell coverage | 34.7% of the administrative-polygon area |
-| Boundary-road OSM IDs | 15,164 |
-| Street actions | 2,439 |
-| Modal filters | 2,371 |
-| One-way changes | 4 |
-| Two-way local-access repairs | 24 |
-| Street cuts | 40 |
-| Modeled directional path test | 726 / 726 generated cells passed |
-| Evidence status | Exact boundary; topology traffic fallback; no access dataset |
-| Release status | `model_only`; four blockers returned |
-| OSM graph retrieval | 25.6 seconds on the test machine |
-| Partition processing | 14.6 seconds on the test machine |
-| End-to-end run | About 41 seconds on the test machine |
-
-The prior rectangular pipeline spent 670.4 seconds in partition processing on a larger 32,734-node graph. The current 14.6-second figure is the measured polygon-clipped processing time, not an estimate. Coverage is still not a wall-to-wall land-use partition: it is the union of accepted closed road cells divided by the administrative area.
+| Neighbourhoods between main roads | 565 |
+| Already free of shortcuts | 208 |
+| Closures | 2,578 (2,324 bollards, 191 bus gates, 63 resident gates) |
+| Closures per neighbourhood that needs any, median | 5 |
+| Shortcuts found, then left | 26,382, then 0 |
+| Shortcuts left in a separate check | 0 of 18,653 junction pairs |
+| Junctions residents can no longer reach by car | 0 of 24,327 |
+| Release status | `model_only`; no traffic counts or address dataset |
+| Run time | 208 seconds |
 
 ## Evidence inputs
 
@@ -230,7 +222,7 @@ Set `POPULATION_PATH` to a population grid and every plan counts the residents i
 
 `backend/scripts/fetch_open_data.py` downloads the layers that an Overpass download lacks, from public sources that need no account, and writes files the settings point at: residents from Meta's 30 m HRSL grid (`POPULATION_PATH`), jobs estimated from Overture Maps places and buildings (`JOBS_PATH`), fire and ambulance stations and schools (`FACILITIES_PATH`), OpenStreetMap turn restrictions via Overture (`TURN_RESTRICTIONS_PATH`), the operator's GTFS feed (`GTFS_PATH`, whose shapes also give the streets buses, trolleybuses and trams run on) and annual NO2 at air quality stations from the OpenAQ archive (`AIR_QUALITY_STATIONS_PATH`). With them, plans keep bus routes open and check facilities even when Overpass is unreachable, and the traffic simulator generates trips from homes and jobs.
 
-The traffic simulator (`POST /api/v1/simulation/capacity`) routes movement by movement: OSM turn restrictions apply, U-turns only at dead ends, and each turn pays a typical delay for its junction (signals by direction, give-way from the minor road). Destination-only camera gates stay open to residents, so through traffic avoids them while nobody is cut off. A share of trips enters through the area's motorway and main-road gateways. Trips respond to the plan's change in travel time with a demand elasticity (default -0.5), so the result shows both the fixed-demand worst case and the plan once some trips are not made. An optional entry charge (`settings.entry_charge`: a cordon polygon and a price) adds three more cases: the charge alone, the charge with the plan, and both again at the low and high ends of the elasticity range. Routes treat the charge as time at a value of time, so through traffic can go round the zone, and trips that still enter fall with an elasticity on their generalised cost calibrated from London, Stockholm, Gothenburg, Milan and New York (`docs/research/congestion-charging.md`). Residents of the zone and a share of exempt vehicles pay nothing. The app offers Budapest's Hungária-ring zone when the plan reaches it. `app/services/impact/environment.py` turns the simulated volumes and speeds into NO2 (emissions spread near-road and city-wide, fitted to the stations' measured annual means) and peak-hour noise (CRTN), and counts residents by the levels at their homes.
+The traffic simulator (`POST /api/v1/simulation/capacity`) routes movement by movement: OSM turn restrictions apply, U-turns only at dead ends, and each turn pays a typical delay for its junction (signals by direction, give-way from the minor road). Destination-only camera gates stay open to residents, so through traffic avoids them while nobody is cut off. Trips also enter and leave where main roads cross the city boundary. When published counts are supplied (`settings.traffic_counts`), the number of trips, the congestion curve and one delay per counted street are fitted to them; `backend/scripts/budapest_counts.json` holds Budapest's bridge counts. The fit is too coarse for single residential streets. Trips respond to the plan's change in travel time with a demand elasticity (default -0.5), so the result shows both the fixed-demand worst case and the plan once some trips are not made. An optional entry charge (`settings.entry_charge`: a cordon polygon and a price) adds three more cases: the charge alone, the charge with the plan, and both again at the low and high ends of the elasticity range. Routes treat the charge as time at a value of time, so through traffic can go round the zone, and trips that still enter fall with an elasticity on their generalised cost calibrated from London, Stockholm, Gothenburg, Milan and New York (`docs/research/congestion-charging.md`). Residents of the zone and a share of exempt vehicles pay nothing. The app offers Budapest's Hungária-ring zone when the plan reaches it. `app/services/impact/environment.py` turns the simulated volumes and speeds into NO2 (emissions spread near-road and city-wide, fitted to the stations' measured annual means) and peak-hour noise (CRTN), and counts residents by the levels at their homes.
 
 ### Walking access to public transport
 

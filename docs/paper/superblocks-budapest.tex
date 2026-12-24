@@ -10,354 +10,309 @@
 \usepackage{tabularx}
 \usepackage{siunitx}
 \usepackage{enumitem}
-\usepackage{tikz}
-\usetikzlibrary{positioning,arrows.meta}
+\usepackage{graphicx}
 \usepackage[numbers,sort&compress]{natbib}
 \usepackage[hidelinks]{hyperref}
 \usepackage{xurl}
 
+\graphicspath{{figures/}}
 \sisetup{group-separator={,},group-minimum-digits=4}
 \setlist{itemsep=2pt,topsep=4pt}
+\setlength{\belowcaptionskip}{6pt}
 
-\title{Superblocks for Budapest:\\automated design, impact assessment\\and an implementation pathway}
+\title{Superblocks for Budapest:\\automated design of whole neighbourhoods\\and a test against two built schemes}
 \author{Gergely Varhelyi-Toth}
-\date{November 2026}
+\date{December 2026}
 
 \begin{document}
 \maketitle
 
 \begin{abstract}
-\noindent A superblock is a group of city blocks, typically 6 to 20\,ha, whose interior streets are closed to through motor traffic while every address keeps car access. Through traffic is kept on a surrounding grid of main roads, and the freed interior street space can be given to walking, cycling, play and greenery.
-We present Superblocker, an open-source tool that designs a superblock plan for a whole city automatically from OpenStreetMap, and apply it to Budapest. The tool chooses the boundary-road network, divides the city into cells, places modal filters, one-way changes, bus gates and camera-enforced destination-only gates, and verifies on the routing graph that no car can cross a cell between two main roads while every junction stays reachable. It then tests the plan in a city-wide traffic, NO$_2$ and noise model built only from open data.
-For Budapest the tool produces 2,598 cells in about 100\,s. All cells pass the through-traffic test, none of the roughly 4,200 main-road entries can reach another main road through residential streets, and no junction loses car access; the plan needs about 1,300 destination-only gates.
-The impact model is less favourable. With a modest trip response (elasticity $-0.5$), average peak car trips take about 21\% longer, network capacity falls by about 19\%, and population-weighted NO$_2$ rises slightly (22.4 to 22.8\,\si{\micro\gram\per\cubic\metre}), because diverted traffic concentrates on main roads lined with homes. An 800\,HUF entry charge at the Hungária ring calms the centre but moves cross-river traffic to the free ring. Two changes help most: building only the best-ranked quarter of superblocks keeps 78\% of the interior traffic reduction at a little over half the delay, and charging the Danube bridges as well closes the ring bypass; together they bring population-weighted NO$_2$ back to today's level with trips 13\% slower. The plan's 1,047 destination-only gates rely on camera enforcement that Hungarian law does not yet allow.
-We conclude that a city-wide superblock grid is technically constructible for Budapest, but should be built district by district from trial installations, together with measures that reduce car demand, and with measured traffic counts before any number here is quoted as a forecast.
+\noindent A superblock keeps through traffic on the main roads around a neighbourhood while every address inside stays reachable by car. Designing one by hand means finding every route a driver could use to cut through, and closing it without stranding a street or a bus. We present an open-source tool that does this for a whole city from OpenStreetMap, and apply it to Budapest.
+The tool takes the areas enclosed by main roads as its neighbourhoods. It lists every residential route between two main-road junctions that is at least 10 seconds faster than the main roads at the peak, then closes them all with as few filters as it can, using bus gates on bus streets and resident-only gates where a filter would strand someone.
+Budapest has 565 such areas. In 208 of them no shortcut exists today. The other 357 need 2,578 closures in total, with a median of 5 each, and 133 need three or fewer. A separate route search over 18,653 pairs of main-road junctions finds no shortcut left, and no resident loses car access. The tool's own unit prices put trial versions of all closures at about \texteuro16 million.
+We compare the design with two schemes that Budapest districts have built. In both, the tool closes the street that took the diverted traffic: Karácsony Sándor utca in district VIII and Síp utca in district VII.
+A citywide traffic model, fitted to published bridge counts, comes within 9\% of the count on each of six Danube bridges. It suggests that building every closure at once would cut driving on residential streets by about half and make peak car trips 8 to 13\% longer. It is too coarse for single residential streets, so we do not use it there. We conclude that the design method is ready to support district engineers on real neighbourhoods, and that traffic counts around the first pilots should come before any citywide forecast.
 \end{abstract}
 
 \section{Introduction}
 
-Most residential streets in a European city carry traffic that has neither its origin nor its destination there. Navigation apps route drivers onto any street that saves a minute, so quiet streets become rat runs, bringing noise, NO$_2$, crash risk and a carriageway children cannot use.
+Many residential streets carry traffic that neither starts nor ends there. Navigation apps send drivers down any street that saves a minute, which brings noise, pollution and danger to streets built for access.
 
-The superblock (Catalan \emph{superilla}) answers this with network design rather than with speed humps. A cluster of blocks is ringed by main roads that carry through traffic. Inside, a few modal filters, one-way loops or gates make every route between two main roads longer than the route around, while residents, deliveries and emergency services still reach every door. The concept was developed by Salvador Rueda and the Barcelona Urban Ecology Agency \citep{rueda2019}; Barcelona's 2016 programme, Ghent's 2017 circulation plan and London's low-traffic neighbourhoods are its best documented applications.
+The superblock (Catalan \emph{superilla}) answers this with network design. A group of blocks is ringed by main roads that carry the through traffic. Inside, a few modal filters, one-way loops or gates make every route between two main roads slower than the way around, while residents, deliveries and emergency services still reach every door. The concept was developed by Salvador Rueda and the Barcelona Urban Ecology Agency \citep{rueda2019}. Barcelona's 2016 programme, Ghent's 2017 circulation plan and London's low-traffic neighbourhoods are its best documented applications.
 
-Designing such a plan by hand is slow and error-prone. A filter in the wrong place strands a street, sends traffic through the next block, or blocks a bus route. Most cities therefore build one superblock at a time, and nobody checks what the whole grid would do. This paper asks three questions for Budapest:
+A filter in the wrong place strands a street, blocks a bus or sends traffic through the next block. The last of these is the hardest to foresee: a scheme closes the busiest rat run, and the traffic moves one street over. Finding every alternative in advance is a routing problem, so it can be computed. This paper asks three questions for Budapest:
 \begin{enumerate}
-  \item Can a complete superblock plan for the whole city be generated automatically from open data, and verified to remove through traffic without cutting off any address?
-  \item What would such a plan do to car travel times, network capacity, air quality and noise, city-wide and for the people who live on the main roads?
-  \item What would it take to build it in Budapest: in law, in money, in sequence and in evidence?
+  \item Can every worthwhile shortcut in a city be found and closed automatically from open data, without cutting off any resident?
+  \item Does the result agree with what happened in the two Budapest districts that have already closed streets to through traffic?
+  \item How far can a citywide traffic model built from open data be trusted to predict the effect of such a plan?
 \end{enumerate}
-Our contributions are an open-source design algorithm with formal validity checks (Section~\ref{sec:method}), a city-wide screening model using only open data (Sections~\ref{sec:data} and~\ref{sec:method}), results for Budapest with their uncertainties stated (Sections~\ref{sec:results} and~\ref{sec:limits}), and an implementation pathway grounded in what worked and failed elsewhere (Section~\ref{sec:implementation}).
 
 \section{Background and related work}
 
-The evidence on superblocks and their relatives is consistent on the inside of a scheme and contested on its edge: inside, traffic falls a lot; on the boundary, outcomes depend on how much traffic disappears rather than diverts.
+Inside a scheme, traffic reliably falls. What happens on the streets around it depends on how much traffic disappears and how much diverts.
 
-\paragraph{Barcelona.} The Poblenou and Sant Antoni superblocks cut interior traffic sharply; Sant Antoni saw NO$_2$ fall 25\% (14.6\,\si{\micro\gram\per\cubic\metre}) and PM$_{10}$ 17\%, while Horta showed no significant change overall and Poblenou residents reported traffic moving to surrounding streets \citep{perez2025}. A health impact assessment of the full 503-superblock vision estimated about 667 premature deaths avoided each year, mainly from less NO$_2$, noise and heat and more physical activity \citep{mueller2020}. That estimate assumes much of the displaced traffic disappears.
+\paragraph{Barcelona.} The Poblenou and Sant Antoni superblocks cut interior traffic sharply. Sant Antoni saw NO$_2$ fall 25\% (14.6\,\si{\micro\gram\per\cubic\metre}) and PM$_{10}$ 17\%, while Horta showed no significant change overall and Poblenou residents reported traffic moving to surrounding streets \citep{perez2025}. A health impact assessment of the full vision of 503 superblocks estimated about 667 premature deaths avoided each year \citep{mueller2020}. It assumes that much of the displaced traffic disappears.
 
-\paragraph{Ghent.} In 2017 Ghent divided its centre into six sectors that cars can only move between via the ring. Peak car traffic fell about 12\%, cycling rose about 25\% and public transport about 28\%. Ghent is the closest precedent to a whole-city design.
+\paragraph{Ghent, Leuven and Vienna.} Ghent divided its centre into six sectors in 2017 that cars can only move between by the ring road \citep{ghent2017}. Leuven's 2016 circulation plan cut car traffic in the centre by 8\% and raised cycling by 32\%, while car traffic on the ring rose 9\% \citep{leuven2017}. A MATSim study of Vienna simulated 61 configurations with up to 46 superblocks and found that interior car trips fall roughly linearly with their number \citep{mueller2023}.
 
-\paragraph{London low-traffic neighbourhoods.} Across 46 London LTNs, mean interior traffic fell from 1,780 to 930 vehicles against 1,745 expected from background trends, while boundary roads changed only marginally on average \citep{thomas2024}. Results vary widely between schemes, and boundary-road congestion is the most common public objection.
+\paragraph{London.} Across 46 low-traffic neighbourhoods, mean interior traffic fell from 1,780 to 930 vehicles a day against 1,745 expected from background trends, while boundary roads changed only marginally on average \citep{thomas2024}. Results vary widely between schemes.
 
-\paragraph{Leuven and Vienna.} Leuven's 2016 circulation plan cut car traffic in the centre by 8\% and raised cycling by 32\%, while car traffic on the ring rose 9\% and stayed within capacity \citep{leuven2017}. A MATSim study of Vienna simulated 61 configurations with up to 46 superblocks and found interior car trips fall roughly linearly, about 100 a day per superblock \citep{mueller2023}.
+\paragraph{Disappearing traffic.} A review of about 100 road-space reductions found that traffic on the treated roads fell 41\% on average, and that less than half of it reappeared nearby \citep{cairns2002}.
 
-\paragraph{Traffic evaporation.} A review of about 100 road-space reductions found traffic on the treated roads fell 41\% on average, and less than half of it reappeared on nearby roads \citep{cairns2002}. Evaporation is real but not guaranteed; it depends on alternatives existing.
+\paragraph{Computed design.} \citet{eggimann2022} identified candidate superblocks in many cities from street-network geometry. The superblockify package partitions whole cities into superblocks under a rule of no through traffic, and its authors applied it to 180 cities \citep{superblockify}. It draws the areas but does not place filters. A/B Street's neighbourhood tool shows the shortcuts through an area and lets a user place filters by hand \citep{abstreet}. \citet{nguyen2024} selected 49 superblocks in Bologna by a multi-criteria screening and tested them in a microscopic simulation validated against 592 detectors. \citet{clough2025} studied the optimal location of traffic filters with an equilibrium model. Our contribution lies between these: we choose the filters for a whole city, test every pair of main-road junctions for a remaining shortcut, check every resident's access, and compare the output with schemes that were built.
 
-\paragraph{Road pricing.} Stockholm's cordon cut entries by 20--22\% and held at 18--20\%; Milan's Area~C by 30--38\%; London's area charge by 18\%; Gothenburg's by 12\%, with its bypasses 16--26\% busier \citep{eliasson2009,borjesson2015,cts2012,itf,danielis}. Pricing reduces demand, whereas filters only redistribute it. London's experience is that taking road space away without pricing lets congestion return while volumes stay down.
-
-\paragraph{Automated design.} \citet{eggimann2022} identified candidate superblocks in many cities from street-network geometry, showing the potential is large and widespread. To our knowledge no published tool designs the filter placement for a whole city, verifies the result free of through routes and stranded addresses, and tests it in a city-wide traffic assignment. That is the gap this paper addresses.
-
-\paragraph{Budapest.} Budapest has district-level traffic calming and some \emph{kivéve célforgalom} (access only) streets, but no superblock programme. An inner-city entry charge has been studied since 2008 \citep{origo2013} and is in the 2019 Mobility Plan \citep{bkk}, but Hungarian road law does not let the capital levy it \citep{kuria2024} (Section~\ref{sec:implementation}).
+\paragraph{Budapest.} The city has no citywide superblock programme, but two of its districts have closed streets to through traffic. District VIII calmed the Magdolna quarter in October 2023 with three diverters on Magdolna utca and published counts from before and after \citep{magdolna2023}. District VII set up camera-checked permit points in its inner quarter in January 2023 \citep{erzsebetvaros2022} and added a pedestrian zone around Dob utca in June 2025 \citep{telexsip}. Section~\ref{sec:districts} uses both.
 
 \section{Data}\label{sec:data}
 
-Every input is open and needs no account, so the study can be repeated by anyone and for any city (Table~\ref{tab:data}). Traffic counts are the exception and the study's largest weakness. They exist: several hundred Budapest Közút loop and camera counters report daily volumes since October 2022, and BKK's strategic model EFM~3.0 (PTV VISUM, over 1,000 zones, rebuilt in 2024 from a household survey of about 60,000 trips) is released to researchers on request \citep{bkkcounters,bkkefm}. Neither is published as open files, and neither was used here.
+Every input is open and needs no account (Table~\ref{tab:data}), so the study can be repeated for Budapest or run for another city.
 
 \begin{table}[ht]
 \centering\small
-\caption{Data layers.}\label{tab:data}
-\begin{tabularx}{\linewidth}{@{}>{\raggedright}p{3.2cm}>{\raggedright}X>{\raggedright}p{1.5cm}>{\raggedright\arraybackslash}X@{}}
+\caption{Data used.}\label{tab:data}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright}p{3.4cm}>{\raggedright}X>{\raggedright\arraybackslash}X@{}}
 \toprule
-Layer & Source & Licence & Use \\
+Layer & Source & Use \\
 \midrule
-Street network (34,641 junctions) & OpenStreetMap via OSMnx \citep{boeing2017}, inside the Nominatim boundary & ODbL & Cells, filters, routing, capacities \\
-Turn restrictions & OSM relations via Overture Maps & ODbL & Movement-level routing \\
-Bus, trolleybus, tram routes & OSM; BKK GTFS feed & ODbL; BKK & Bus gates; walking access to stops \\
-Fire, ambulance, schools & OSM; Overture places & ODbL; CDLA & Emergency response; school streets \\
-Residents & Meta High Resolution Settlement Layer, 30\,m & CC BY 4.0 & Trip origins; exposure weighting \\
-Jobs (proxy) & Overture places and buildings & CDLA, ODbL & Trip destinations \\
-NO$_2$ annual means 2025 & 10 Budapest stations via OpenAQ & CC BY 4.0 & Fitting the NO$_2$ model \\
-Entry-charge cordon & Hungária ring and Buda inner ring (32\,km$^2$) & ODbL & Entry charge scenario \\
-Traffic counts & Budapest Közút counters (dashboard only); EFM~3.0 on request & -- & Not used; would calibrate demand and boundary roads \\
-Peak congestion & TomTom Traffic Index 2025 \citep{tomtom2025} & public & Range for the calibration target \\
+Streets: 24,596 junctions & OpenStreetMap via OSMnx \citep{boeing2017}, 31 August 2026 & Areas, shortcuts, filters, road capacity \\
+Turn bans & OSM relations via Overture Maps, release 2026-11-18 & Which turns are legal \\
+Bus, trolleybus and tram routes & BKK timetable feed (GTFS) & Where a filter must be a bus gate \\
+Residents & Meta High Resolution Settlement Layer, 30\,m & Trip origins, people per area \\
+Jobs (estimated) & Overture places and buildings & Trip destinations \\
+Bridge traffic, 2024 & BKK, average workday \citep{bkkbridges} & Fitting the traffic model \\
+Cars over the city boundary & Budapest Mobility Plan 2030 \citep{bmt} & Trips from outside the city \\
+Congestion & TomTom Traffic Index 2025 \citep{tomtom2025} & Peak travel time \\
+NO$_2$, 2025 & 10 Budapest stations via OpenAQ & Fitting the NO$_2$ model \\
+Quarter counts & Districts VIII \citep{magdolna2023} and XIII \citep{ujlipotvaros} & Tests only, not fitting \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-The software is written in Python 3.12 (FastAPI, OSMnx, NetworkX, GeoPandas, Shapely) with a React, MapLibre and deck.gl interface, and is released under GPL-3.0 at \url{https://github.com/tgergo1/Superblocker}.
+Two kinds of tags matter more than they seem. Streets that OpenStreetMap marks as closed to cars, permit-only or ``destination only'' are read as such, so a street a district has already closed is not offered to drivers. Lanes reserved for buses are left out of road capacity.
+
+BKK's strategic model (EFM~3.0) and the capital's several hundred road counters hold far better traffic data \citep{bkkefm,bkkcounters}. They are not published as open files, and we did not use them.
 
 \section{Method}\label{sec:method}
 
-The method has two halves (Figure~\ref{fig:pipeline}). The design half builds a plan and verifies two properties on the routing graph: no through route, and no address cut off. The assessment half asks what the plan does to the city in a traffic, air and noise model.
+\subsection{Neighbourhoods}
+Main roads are all streets that OpenStreetMap classes as motorway, trunk, primary, secondary or tertiary. The areas they enclose are the neighbourhoods. We keep each one whole. An earlier version of the tool cut these areas into cells of 6 to 20\,ha and filtered the streets along every cut, which needed almost three times as many closures (Section~\ref{sec:plan}).
 
-\begin{figure}[ht]
-\centering
-\begin{tikzpicture}[
-  node distance=5mm and 5mm,
-  box/.style={draw, rounded corners=3pt, align=center, minimum width=2.45cm, minimum height=1.3cm, font=\small},
-  key/.style={box, very thick, fill=blue!8},
-  arr/.style={-{Stealth[length=2mm]}, thick, gray!70!black},
-  lab/.style={font=\footnotesize\itshape, gray!40!black}]
-  \node[box] (data) {\textbf{Open data}\\OSM, HRSL,\\Overture, OpenAQ};
-  \node[box, right=of data] (cells) {\textbf{Cells}\\boundary roads,\\polygonised};
-  \node[box, right=of cells] (size) {\textbf{Sizing}\\6--20\,ha,\\split on streets};
-  \node[box, right=of size] (circ) {\textbf{Circulation}\\filters, gates,\\one-way loops};
-  \node[key, right=of circ] (check) {\textbf{Checks}\\no through route,\\no home cut off};
-  \node[box, below=16mm of cells] (dem) {\textbf{Demand}\\gravity model,\\index 1.3};
-  \node[box, right=of dem] (assign) {\textbf{Assignment}\\Frank--Wolfe,\\BPR, elastic};
-  \node[box, right=of assign] (env) {\textbf{Air and noise}\\NO$_2$ fit,\\CRTN};
-  \node[box, right=of env] (exp) {\textbf{Exposure}\\at residents'\\homes};
-  \draw[arr] (data) -- (cells);
-  \draw[arr] (cells) -- (size);
-  \draw[arr] (size) -- (circ);
-  \draw[arr] (circ) -- (check);
-  \draw[arr] (check.north) -- ++(0,5mm) -| node[lab, pos=0.25, above] {access repair, up to 3 rounds} (circ.north);
-  \draw[arr] (data.south) |- (dem.west);
-  \draw[arr] (check.south) -- ++(0,-6mm) -| node[lab, pos=0.25, above] {planned network} (assign.north);
-  \draw[arr] (dem) -- (assign);
-  \draw[arr] (assign) -- (env);
-  \draw[arr] (env) -- (exp);
-\end{tikzpicture}
-\caption{Design and assessment pipeline. The top row designs the plan and loops through the access repair until every check passes; only a valid plan enters the city-wide traffic, air and noise model in the bottom row.}\label{fig:pipeline}
-\end{figure}
+\subsection{What counts as a shortcut}
+A shortcut is a residential route between two main-road junctions that is at least 10 seconds faster than the fastest route on main roads. Residential streets are timed at their speed limit. Main roads are timed at theirs, with legal turns only, and then slowed by a factor of 1.5 for queues and signals, because drivers cut through at the peak. A residential link shorter than 40\,m between two main-road junctions, such as the crossing between the two carriageways of a boulevard, counts as part of the junction.
 
-\subsection{Boundary roads and cells}
-The street graph is loaded inside the city's administrative polygon. Boundary roads are chosen from measured counts when they exist; otherwise from road class (motorway to secondary, plus busy tertiary roads) and sampled betweenness centrality. The boundary network is polygonised into closed cells and clipped to the city boundary. Motorways and trunk roads are corridors the plan never modifies.
+Every pair of main-road junctions is tested, wherever the two lie and whichever areas the route crosses. A driver is assumed to obey ``destination only'' signs. We count separately how many further shortcuts would open if drivers ignored them.
 
-\subsection{Sizing}
-Cells are merged and split towards a target of 12\,ha, with 6\,ha and 20\,ha as the limits. An oversized cell is split along the whole length of a residential street, followed through its junctions to the boundary roads. Among candidate splits, the one chosen divides the area most evenly while keeping its least compact piece compact, measured by the Polsby--Popper score \citep{polsby1991}
-\begin{equation}
-  PP = \frac{4\pi A}{P^{2}},
-\end{equation}
-where $A$ is the piece's area and $P$ its perimeter. A split street gets a filter halfway along so that it does not become a new rat run. Housing estates served only by living streets may split along them as a last resort. Three kinds of cell are reported separately rather than forced into range: cells already calm (all interior streets are dead ends from one entry), cells that are mostly open land, and undividable blocks where every split leaves a sliver.
+\subsection{Choosing the closures}
+The solver closes one street at a time. Each time it takes the street used by the most remaining shortcuts, divided by the cost of closing it. A street with a bus, trolleybus or tram route costs 16 times as much as another, so the solver prefers to close elsewhere. After each closure it searches again from every junction whose shortcut was cut, because drivers will take the next best route.
 
-\subsection{Circulation design}
-Every junction where a cell's streets meet a boundary road is an entry. Entries are grouped into sectors (four by default, falling back to three and then two when a design cannot keep access). A constraint solver chooses the cheapest set of changes so that no directed path inside the cell links two different sectors; the changes, in rising cost, are a one-way conversion, a modal filter and a full street cut. A filter on a bus, trolleybus or tram route becomes a camera bus gate; other filters are emergency bollards. Where every cut that would close a route also strands homes, the closure becomes a camera-enforced destination-only gate that residents, deliveries and visitors may pass.
+A closure that would leave a resident without a way to the main roads is set aside. When only such streets are left, the solver puts a gate there that residents, visitors and deliveries may pass. At the end it reopens every closure that later ones have made unnecessary. The method is a greedy heuristic: it guarantees that no shortcut is left, not that the number of closures is the smallest possible.
 
-\subsection{Validity checks}
-A plan is accepted only when it passes three checks on the routing graph. Through traffic is routed as an ordinary car; access is routed as a resident who may pass destination-only gates.
+Each closure then gets a type. A street with public transport gets a camera-controlled bus gate. A street that is someone's only way in gets a camera-controlled resident gate. All others get bollards that emergency services can open.
+
+\subsection{Checks}
 \begin{enumerate}
-  \item \textbf{No through route.} For each cell, no car path enters at one sector and leaves at another.
-  \item \textbf{No crossing.} No car entering from a main road can reach another main-road junction through residential streets, including across neighbouring cells. A seal pass adds filters (up to 30 per entry) until this holds.
-  \item \textbf{No stranded junction.} On the whole planned city, every junction reachable by car today stays reachable in and out. An access repair reopens the cheapest change for each stranded pocket (a one-way first, then a split-street filter, then an interior filter), turns it into a gate when reopening would recreate a through route, and redesigns the affected cells for up to three rounds.
+  \item \textbf{Shortcuts.} A second search, written separately from the solver and ignoring turn bans, looks again from every main-road junction on the planned network.
+  \item \textbf{Access.} Every junction that a resident can reach by car today must stay reachable, both in and out, when all closures are in place.
 \end{enumerate}
 
-\subsection{Traffic model}
-The city is divided into 800\,m zones. Peak-hour car trips run between zones by a gravity model, from residents to jobs, with 15\% of trips entering or leaving through main-road gateways at the city edge. Demand is scaled so that today's average trip takes 1.3 times its free-flow time. Trips are assigned to user equilibrium by the Frank--Wolfe algorithm \citep{frank1956}, movement by movement (turn restrictions, junction delays by control type, U-turns only at dead ends), with BPR link costs \citep{bpr1964}
+\subsection{Traffic model}\label{sec:model}
+The model estimates one morning peak hour of car traffic. The city is divided into 771 zones of about 800\,m. Trips run from residents to jobs by a gravity model, and also enter and leave the city at the 13 places where main roads cross the boundary. Trips are assigned by a bi-conjugate Frank--Wolfe algorithm \citep{frank1956} until switching routes would save drivers less than 0.5\% of the total travel time. The time on a street of free-flow time $t_0$ and capacity $c$ grows with its traffic $v$ by the BPR formula \citep{bpr1964}
 \begin{equation}
-  t(v) = t_0\left[1 + 0.15\left(\frac{v}{c}\right)^{4}\right].
+  t(v) = t_0\left[1 + \alpha\left(\frac{v}{c}\right)^{4}\right].
 \end{equation}
-Demand then responds to the plan with an elasticity of $-0.5$ on trip time, iterated with the assignment. Capacity is the demand multiple at which the average trip takes twice its free-flow time.
 
-\subsection{Air and noise}
-Each link emits NO$_x$ in proportion to its volume and a speed-dependent fleet emission factor, with a heavy-vehicle share by road type. Emissions are spread on a metric grid by a near-road kernel (exponential, 30\,m) and an urban-scale kernel (4\,km). Annual mean NO$_2$ at the ten stations is fitted by non-negative least squares,
-\begin{equation}
-  \mathrm{NO_2} = b_0 + a\,E_{\text{near}} + b\,E_{\text{urban}},
-\end{equation}
-with the two decay lengths chosen by leave-one-out error. Noise is the CRTN peak-hour level at 10\,m from each link \citep{crtn1988}, spread by inverse square and summed by energy, without screening by buildings. Both are counted at residents' homes.
+Three quantities are fitted to published figures:
+\begin{itemize}
+  \item the number of trips, so that total traffic over six Danube bridges matches BKK's counts;
+  \item $\alpha$, so that a peak trip takes 1.9 times as long as on empty roads, as TomTom measured;
+  \item one constant delay per bridge, so that each bridge comes close to its own count.
+\end{itemize}
+Trips from outside are set to the 755,000 people who cross the boundary by car each day \citep{bmt}. We assume that the peak hour carries 7\% of a day's traffic and that a car carries 1.3 people. The Széchenyi lánchíd is left out because private cars may not use it.
 
-\subsection{Entry charge}
-A charge at the Hungária-ring cordon enters route choice as time at a value of time of 3,000\,HUF/h, so through traffic can go round. A trip whose route still enters the zone keeps a share of its demand
-\begin{equation}
-  s = e + (1-e)\left(\frac{C+p}{C}\right)^{\varepsilon},
-\end{equation}
-where $C$ is the trip's generalised cost (time at 3,000\,HUF/h plus 60\,HUF/km), $p$ the charge (800\,HUF central), $e=0.2$ the exempt share and $\varepsilon=-0.7$ (range $-0.5$ to $-1.2$, from Stockholm and Gothenburg at introduction \citep{cts2012,itf}). Zone residents are exempt. Junctions within 60\,m of the cordon count as outside, so the ring and the end bridges are free.
+With the plan in place, demand falls as trips get slower, with an elasticity of $-0.5$ on trip time.
 
 \section{Results}\label{sec:results}
 
-The tool can build a valid superblock plan for all of Budapest, but the plan on its own makes driving slower and does not improve air quality on average. Figures come from three runs of the software at successive versions (October 2026); each table names its run. Cell counts differ between runs because the impact runs use the population layer, which changes which cells count as superblocks.
+\subsection{The plan for Budapest}\label{sec:plan}
 
-\subsection{The plan}
-
-Table~\ref{tab:plan} gives the whole-city plan at default settings without traffic counts.
+Closing every worthwhile shortcut in Budapest takes 2,578 closures (Table~\ref{tab:plan}). The work is unevenly spread (Figure~\ref{fig:city}): 208 of the 565 areas need nothing, 133 need one to three closures, and one area of 209\,ha needs 51.
 
 \begin{table}[ht]
 \centering\small
-\caption{Whole-Budapest plan (12\,ha target, 6--20\,ha limits).}\label{tab:plan}
+\caption{The plan at default settings.}\label{tab:plan}
 \begin{tabular}{@{}lr@{}}
 \toprule
 Result & Value \\
 \midrule
-Cells & 2,598 \\
-Cells passing the through-route check & 2,598 (100\%) \\
-Main-road entries reaching another main road via residential streets & 0 of $\approx$4,200 \\
-Junctions cut off from car access & 0 \\
-Destination-only camera gates & $\approx$1,308 \\
-Undividable blocks over 20\,ha (median 24\,ha) & 43 \\
-Cells over 20\,ha that are mostly open land (median 48\,ha) & 120 \\
-Superblocks under 6\,ha & 5 \\
-Eligible road coverage of the boundary network & 99.8\% \\
-Run time & $\approx$100\,s \\
+Neighbourhoods between main roads & 565 \\
+\quad already free of shortcuts & 208 \\
+\quad needing closures & 357 \\
+Median size of those needing closures & 50\,ha \\
+Shortcuts today & 26,382 \\
+Closures & 2,578 \\
+\quad bollards & 2,324 \\
+\quad bus gates & 191 \\
+\quad resident gates & 63 \\
+Closures per area that needs any: median, maximum & 5, 51 \\
+Junctions that residents can no longer reach by car & 0 of 24,327 \\
+Junctions reachable only through a gate & 344 \\
+Residents in the areas & 1.83 million \\
+Cost of trial versions, permanent versions & \texteuro16.0M, \texteuro28.8M \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-The destination-only gates are the price of validity. About 930 of them sit on split streets the access repair had to reopen, 760 of those on a single block-long section with no other place for a filter. A plan with only physical filters would strand homes or leave through routes.
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.86\linewidth]{city-map.pdf}
+\caption{The 565 areas between Budapest's main roads, by the number of closures needed to remove every shortcut. White patches have no residential streets. Map data \textcopyright{} OpenStreetMap contributors.}\label{fig:city}
+\end{figure}
 
-\subsection{Traffic, air and noise}
+\paragraph{How complete it is.} The solver ends with no shortcut left. The separate search, which tests 18,653 pairs of main-road junctions, finds none either. Another 1,036 shortcuts would open if drivers ignored the ``destination only'' signs that stand today. Those streets need enforcement, not a new design.
 
-Table~\ref{tab:impact} gives impact model v2 (2,313 superblocks, 646 bus gates, no motorway changes, 238,000 morning-peak car trips).
+\paragraph{Compared with small cells.} The earlier version of the tool divided the same city into 2,293 cells of 6 to 20\,ha and needed 7,434 closures, most of them on streets where a cell border had been drawn. It also left shortcuts open: the same second search finds 435 pairs. Whole neighbourhoods need about a third as many closures and leave no gap. They are also areas that a resident would recognise.
 
-\begin{table}[ht]
-\centering\small
-\caption{Traffic impact of the plan against today.}\label{tab:impact}
-\begin{tabular}{@{}lrr@{}}
-\toprule
-Measure & Fixed demand & Trips respond ($\varepsilon=-0.5$) \\
-\midrule
-Average car trip time & +21.5\% & +20.6\% \\
-Car-km & +9.7\% & +4.0\% \\
-Peak car trips not made by car & 0 & 8.7\% \\
-Network capacity & $-19$\% & $-19$\% \\
-Junctions cut off once filtered sections close & 11 & 11 \\
-\bottomrule
-\end{tabular}
-\end{table}
+\paragraph{Sensitivity.} The number of closures depends on how slow the main roads are assumed to be. In a test that did not avoid bus streets, the solver needed 1,678 closures with main roads at free-flow speed, 2,355 at the default factor of 1.5 and 2,940 at a factor of 2. A slower main road makes more residential routes worth taking. The factor should be replaced by measured peak speeds where they exist.
 
-The NO$_2$ fit reproduces the ten stations with $R^2=0.59$ and a leave-one-out error of 5.0\,\si{\micro\gram\per\cubic\metre}. Population-weighted annual NO$_2$ goes from 22.4 to 22.8\,\si{\micro\gram\per\cubic\metre}: 169,000 residents get at least 1\,\si{\micro\gram\per\cubic\metre} less and 307,000 at least 1 more. For noise, 281,000 residents get homes at least 3\,dB quieter and 240,000 at least 3\,dB louder.
+\paragraph{Cost.} The costs use indicative unit prices for central Europe, such as \texteuro2,500 for a removable bollard set and \texteuro40,000 for a camera gate. They cover the closures only, not new paving, trees or public consultation. The ten areas that the tool ranks best for a pilot would cost about \texteuro770,000 as trials.
 
-The distribution matters more than the averages. Interior streets get much quieter and cleaner, but Budapest's main roads are lined with flats, so the people who take the diverted traffic are many. Without demand falling, the plan moves exposure rather than reducing it.
+\subsection{Two schemes that districts have built}\label{sec:districts}
 
-\subsection{Entry charge}
+Both districts closed some of the through routes, and in both the traffic rose on a neighbouring street. In both cases the tool closes that street as well (Figure~\ref{fig:quarters}).
 
-Table~\ref{tab:charge} compares the plan, an 800\,HUF charge per entry at the Hungária-ring cordon (32\,km$^2$, 108 charged entry links) and both together (205,825 morning-peak car trips, 2,123 superblocks, elasticity $-0.7$ with the range in brackets).
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\linewidth]{quarters-map.pdf}
+\caption{Closures in the city plan for the two quarters, on today's streets. Diamonds mark the diverters that district VIII built in 2023. Map data \textcopyright{} OpenStreetMap contributors.}\label{fig:quarters}
+\end{figure}
 
-\begin{table}[ht]
-\centering\small
-\caption{Entry charge scenarios against today, once trips respond.}\label{tab:charge}
-\begin{tabular}{@{}lrrr@{}}
-\toprule
-Measure & Superblocks & Charge & Both \\
-\midrule
-Cars entering the zone (57,600/h today) & +11\% & $-76$\% ($-75$ to $-79$) & $-68$\% ($-66$ to $-71$) \\
-Driving inside the zone & +9\% & $-44$\% & $-34$\% \\
-Main roads within 400\,m outside the zone & +49\% & +80\% & +111\% \\
-Average car trip time & +19.4\% & +7.9\% & +25.8\% \\
-Main roads more than 10\% busier & 773\,km & 335\,km & 751\,km \\
-Peak car trips not made & 8.1\% & 3.1\% & 11.9\% \\
-Residents $\geq$1\,\si{\micro\gram\per\cubic\metre} more / less NO$_2$ & 342k / 36k & 61k / 64k & 230k / 63k \\
-Residents $\geq$3\,dB louder / quieter & 211k / 308k & 83k / 113k & 222k / 354k \\
-Revenue per year & -- & 18\,bn HUF & 25\,bn HUF \\
-\bottomrule
-\end{tabular}
-\end{table}
+\paragraph{Magdolna quarter, district VIII.} The district placed three diverters on Magdolna utca, at Koszorú, Dankó and Lujza utca, in October 2023. It then counted traffic (Table~\ref{tab:magdolna}). Karácsony Sándor utca was the one street that got busier: its peak grew from 4--5 to 7--8 hours a day, because it still works as a bypass of Fiumei út \citep{magdolna2023}.
 
-The charge calms the centre and, with the plan, cuts the residents breathing worse air from 342,000 to 230,000. It does not relieve the main roads the plan loads (773\,km against 751\,km), because cross-river traffic leaves the central bridges for the free ring and end bridges; peak flow on the Rákóczi bridge rises from about 5,200 to 9,100 vehicles an hour with the charge alone. At 400\,HUF the charge alone still cuts entries by 59\%: most of the effect is rerouting, not trips given up.
+We rebuilt the street network as it was before the scheme and applied the same shortcut search. OpenStreetMap does not record all former one-way directions, so we tested three assumptions about them. The built scheme cuts the number of shortcuts through the quarter from between 87 and 117 to 58, with the largest falls on Dankó and Magdolna utca. The search does not reproduce the fall on Lujza utca. After the scheme, the shortcut that saves the most time runs along Karácsony Sándor utca.
 
-\subsection{Sensitivity and improvements}\label{sec:improve}
-A November 2026 run on the current code tests the weakest assumptions and three ways to improve the plan. It rebuilds the plan with the population layer (2,291 superblocks, all valid, 1,047 destination-only gates) and reproduces the impact model within a few points: 198,000 peak car trips, average trip time +18.2\% with today's trips and +18.9\% once 8.3\% of trips are not made by car, capacity $-17$\%, population-weighted NO$_2$ 22.4 to 23.6\,\si{\micro\gram\per\cubic\metre} (23.1 with the trip response). Table~\ref{tab:improve} summarises the variants against this run.
+On the old network the tool closes the quarter with four or five filters. Under two of the three assumptions it places one on Karácsony Sándor utca itself, and under the third on Teleki László tér, where that street ends. On today's network, with the diverters in place, the city plan puts a bus gate on Karácsony Sándor utca.
 
 \begin{table}[ht]
 \centering\small
-\caption{Variants of the November 2026 run (trips respond, $\varepsilon=-0.5$, except where noted). Trip time and NO$_2$ are against today in the same model.}\label{tab:improve}
-\begin{tabularx}{\linewidth}{@{}>{\raggedright}Xrrrr@{}}
-\toprule
-Variant & Superblocks & Trip time & Capacity & NO$_2$ (\si{\micro\gram\per\cubic\metre}) \\
-\midrule
-Full plan, congestion index 1.3 (as in the paper) & 2,291 & +18.9\% & $-17$\% & 23.05 \\
-Full plan, index 1.6 (TomTom all-day) & 2,291 & +20.7\% & $-12$\%$^a$ & 22.99 \\
-Full plan, index 1.9 (TomTom morning peak) & 2,291 & +24.4\% & $-10$\%$^a$ & 22.96 \\
-Full plan, gates not enforced & 2,291 & +13.6\% & $-14$\% & 22.88 \\
-Best 75\% of superblocks & 1,718 & +16.5\% & $-14$\% & 22.99 \\
-Best 50\% & 1,146 & +16.1\% & $-12$\% & 22.98 \\
-Best 25\% & 573 & +11.4\% & $-7$\% & 22.88 \\
-Best 10\% & 229 & +4.5\% & $-1$\% & 22.62 \\
-Charge at the Hungária cordon, 800\,HUF$^b$ & 2,291 & +25.3\% & -- & 22.97 \\
-Same charge, Danube bridges charged too$^b$ & 2,291 & +20.9\% & -- & 22.61 \\
-Danube bridge charge without superblocks$^b$ & 0 & +3.2\% & -- & 22.19 \\
-Best 25\% with the Danube bridges charged$^b$ & 573 & +13.3\% & -- & 22.45 \\
-\bottomrule
-\end{tabularx}
-
-\smallskip
-\footnotesize $^a$ Capacity is the demand at which trips take 1.54 times today's level in each case, so the three are not directly comparable. $^b$ Charge elasticity $-0.7$. Today's NO$_2$ is 22.42 (index 1.3), 22.35 (1.6) and 22.27 (1.9).
-\end{table}
-
-\paragraph{Congestion level.} The model assumes today's peak trip takes 1.3 times its free-flow time. TomTom measured 61.9\% congestion across 2025 and 88.9\% in the morning peak, about 28 and 33 minutes per 10\,km \citep{tomtom2025}, which suggests an index between 1.6 and 1.9. TomTom's figure is distance-weighted over probe vehicles, not the model's trip-weighted ratio, so we treat it as a range. Calibrated to it, demand rises to 258,000 and 295,000 trips and the plan's trip-time penalty grows from +19\% to +21\% and +24\%. The direction of every result holds; the penalty in the paper is, if anything, understated.
-
-\paragraph{Unenforced gates.}\label{sec:gates} Camera enforcement is not legally available today (Section~\ref{sec:implementation}). With gates that cost through traffic nothing, the trip-time penalty falls from +19\% to +14\%, because drivers cut through the gated streets the plan meant to protect. Traffic on the gated links rises from about 3,800 to 14,900 vehicle-km in the peak hour, and the interior traffic the plan removes falls by 8\%. The gates are therefore load-bearing: without enforcement part of the plan's effect, good and bad, leaks back onto residential streets, so the gates that carry most of this traffic should become rising bollards with resident access until camera enforcement is allowed.
-
-\paragraph{Coverage frontier.} Ranking superblocks by interior traffic removed per unit of extra boundary-road traffic (both from the full-plan assignment; Section~\ref{sec:method}) shows that the benefit is concentrated. In the full plan, 1,366 of 2,291 superblocks (60\%) carry no modelled through traffic today, so filtering them changes nothing inside and only lengthens access trips. The best 10\% of superblocks remove 39\% of the interior vehicle-km the full plan removes, at a seventh of its trip-time penalty (a quarter once trips respond); the best 25\% remove 78\% at a little over half of the penalty; beyond half, more superblocks add delay and almost no interior benefit (Table~\ref{tab:frontier}). The interior benefit saturates after the first quarter while delay keeps rising, because the remaining superblocks have little through traffic to remove but still lengthen access trips and load the boundary roads. The model's 800\,m zones load few trips onto quiet interiors, so the frontier understates the local benefit of calming streets that are already quiet; the ranking is still the right order in which to build.
-
-\begin{table}[ht]
-\centering\small
-\caption{Coverage frontier: share of the full plan's interior benefit against its costs (fixed demand; trip response in brackets).}\label{tab:frontier}
+\caption{Magdolna quarter before and after the 2023 scheme. Counts are vehicles a day, published by the district. Shortcuts are those that use the street; ranges cover the three assumptions about former one-way directions.}\label{tab:magdolna}
 \begin{tabular}{@{}lrrrr@{}}
 \toprule
-Built & Interior veh-km removed & Trip time & Capacity & Boundary veh-km added \\
+ & \multicolumn{2}{c}{Counted} & \multicolumn{2}{c}{Shortcuts found} \\
+\cmidrule(lr){2-3}\cmidrule(l){4-5}
+Street & Before & After & Before & After \\
 \midrule
-10\% (229) & 39\% & +2.5\% (+4.5\%) & $-1$\% & 26\% \\
-25\% (573) & 78\% & +9.9\% (+11.4\%) & $-7$\% & 73\% \\
-50\% (1,146) & 92\% & +14.0\% (+16.1\%) & $-12$\% & 89\% \\
-75\% (1,718) & 92\% & +14.8\% (+16.5\%) & $-14$\% & 91\% \\
-100\% (2,291) & 100\% & +18.2\% (+18.9\%) & $-17$\% & 100\% \\
+Dankó utca & 5,000 & under 2,000 & 19--58 & 16 \\
+Lujza utca & 3,500 & under 2,000 & 16--17 & 18 \\
+Magdolna utca & 1,200 & 600 & 42--75 & 28 \\
+Karácsony Sándor utca & \multicolumn{2}{c}{longer peak, no count given} & 19--32 & 16 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\paragraph{Charging the bridges.} The Hungária cordon failed because cross-river traffic moved to the free ring and end bridges. Charging every Danube road bridge as well (800\,HUF per crossing, residents of the zone exempt) closes that bypass: with the plan, trip time rises 21\% instead of 25\%, ring-road traffic 78\% instead of 112\%, and population-weighted NO$_2$ is 22.6 instead of 23.0\,\si{\micro\gram\per\cubic\metre}. On its own the bridge charge lowers NO$_2$ to 22.2 at a 3\% trip-time cost, the only variant that improves air quality on average. The modelled revenue, about 63\,bn HUF a year, reflects charging every crossing at a cordon price; a real scheme would charge less per crossing or once a day. Combining the two improvements, the best 25\% of superblocks with the bridges charged keeps 78\% of the interior benefit with trips 13\% slower and population-weighted NO$_2$ back at today's level (22.45 against 22.42\,\si{\micro\gram\per\cubic\metre}), against +25\% and 23.0 for the full plan with the cordon charge.
+\paragraph{Belső-Erzsébetváros, district VII.} The inner quarter has permit points since 2023 and a pedestrian zone around Dob and Kazinczy utca since June 2025. Both are in OpenStreetMap, and the search still finds 55 shortcuts through the area. An environmental group counted 500 to 800 more cars a day on Síp utca after the pedestrian zone opened \citep{telexsip}. The city plan adds ten filters in the quarter, and one of them is on Síp utca.
 
-\section{Limitations and validity}\label{sec:limits}
+\paragraph{What the comparison shows.} These are two cases, and we knew the outcome before we ran the tool. They do not prove that it predicts traffic. They show that the street which later took the traffic could be read from the map in advance, together with a filter to close it.
 
-The design checks are verifications on a graph; the impact numbers are screening estimates. The two should not be read with the same confidence.
+\subsection{The traffic model against counts}\label{sec:fit}
 
-\paragraph{What is verified, and on what.} The no-through-route, no-crossing and no-stranded-junction properties hold on the OpenStreetMap graph as mapped. They say nothing about map errors (a missing alley, a wrong one-way tag), private access roads, or addresses not snapped to the graph. The tool accepts an authoritative address dataset and checks each target, but none was used here.
+The citywide fit gives 108,600 car trips in the peak hour, 37\% of which start or end outside the city. The average trip is 9.6\,km long and takes 30~minutes, or 19\,km/h. TomTom measured 18\,km/h in the morning peak.
 
-\paragraph{No traffic counts.} Budapest publishes no open link counts. Demand is a gravity model calibrated to a single travel-time index of 1.3, and boundary roads come from road class and centrality. The modelled Hungária körút peaks at about 3,000 vehicles an hour, probably below reality. Every traffic figure is therefore relative (plan against today in the same model), not a forecast.
+Table~\ref{tab:bridges} shows the bridges. With only the total fitted, five of the six are within 24\% of the count. Szabadság híd gets five times its real traffic, because the model does not know what makes drivers avoid it. A constant delay per bridge brings all six within 9\%. That is a fit, not a test: the counts were used to set the delays.
 
-\paragraph{Static, single-class assignment.} Every driver takes the cheapest route at one value of time. Real drivers differ, and many would pay a charge or accept a slower route. This is why the modelled entry cut of $-68$ to $-79$\% is far beyond the $-12$ to $-30$\% measured elsewhere, and should be read as an upper bound.
+\begin{table}[ht]
+\centering\small
+\caption{Vehicles over the bridges in the peak hour, both directions. The count is 7\% of BKK's average workday in 2024.}\label{tab:bridges}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Bridge & Counted & Model, total fitted & Model, delays fitted & Fitted delay \\
+\midrule
+Árpád híd & 7,105 & 5,406 & 6,671 & 0\,s \\
+Margit híd & 3,599 & 4,377 & 3,569 & 290\,s \\
+Erzsébet híd & 4,925 & 4,010 & 5,258 & 144\,s \\
+Szabadság híd & 612 & 3,119 & 568 & 493\,s \\
+Petőfi híd & 4,352 & 4,355 & 4,742 & 211\,s \\
+Rákóczi híd & 5,936 & 5,263 & 5,722 & 154\,s \\
+\bottomrule
+\end{tabular}
+\end{table}
 
-\paragraph{Evaporation is probably understated.} The trip response gives 8.7\% fewer peak car trips. Measured schemes saw larger falls on treated roads (41\% on average \citep{cairns2002}), helped by better transit and cycling, which the model does not add. The trip-time and NO$_2$ penalties are closer to a pessimistic case than a central one.
+\paragraph{A test the model fails.} District XIII counted the traffic on the streets into Újlipótváros in October 2024 \citep{ujlipotvaros}. We did not use these counts for fitting. On 16 of those streets the model carries about half of the counted traffic in total (47\%), but it puts it on the wrong streets: street by street the correlation is only 0.29, and nine of them get almost none. It therefore cannot say how busy a particular residential street is, or how a scheme changes it. We use it only for citywide totals and main roads.
 
-\paragraph{Air and noise.} The NO$_2$ fit explains 59\% of the variance at only ten stations, treats chemistry as linear and uses a fleet-average emission factor. Noise ignores screening by buildings, so back façades are too loud in absolute terms. Changes are more robust than levels.
+\subsection{What the traffic model says about the plan}\label{sec:impact}
 
-\paragraph{Not modelled.} Public transport and cycling demand, parking, freight timing, compliance at gates, construction cost beyond indicative unit costs, and long-run land use. Each would move the results, mostly in the plan's favour if the city invests in alternatives at the same time.
+Table~\ref{tab:impact} compares today with the plan if every closure in the city were built at once. Nobody proposes that, but it is the hardest case for the main roads.
 
-\section{Implementing superblocks in Budapest}\label{sec:implementation}
+\begin{table}[ht]
+\centering\small
+\caption{Modelled effect of all closures at once on one morning peak hour. In the right-hand column, trips that get slower become fewer.}\label{tab:impact}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+ & Today & Same trips & Fewer trips \\
+\midrule
+Car trips & 108,600 & 108,600 & 104,600 \\
+Average trip time, minutes & 30.1 & 33.9 & 32.5 \\
+\quad change & & +13\% & +8\% \\
+Driving in the city, change & & +4\% & 0\% \\
+Driving on main roads, change & & +16\% & +12\% \\
+Driving on residential streets, change & & $-$47\% & $-$51\% \\
+\bottomrule
+\end{tabular}
+\end{table}
 
-Budapest should build superblocks as Barcelona and London did, a few at a time from reversible trials, and add demand management before the grid is dense enough to load the main roads. The city-wide plan is the map that keeps each local scheme consistent with the next, not a single project.
+In the model, about half of today's driving on residential streets moves to the main roads, and the average peak trip gets 8 to 13\% longer. On 460 to 500\,km of main road, traffic rises by more than 10\%. The direction is what one would expect from closing every shortcut. The size is uncertain: the test in Section~\ref{sec:fit} suggests that the model puts too little traffic on residential streets today, so more might be displaced than it shows. Working against that, real schemes have lost more traffic altogether than an elasticity of $-0.5$ implies \citep{cairns2002}.
 
-\subsection{Who decides}
-Budapest has two tiers of government. The capital and its transport authority BKK manage the main-road network and public transport; the 23 district councils manage most residential streets. Superblock interiors are therefore district decisions, while boundary roads, bus gates and any charge are the capital's. Every scheme needs a joint agreement between a district and BKK, with BKK checking boundary-road capacity and bus routes.
+\paragraph{Air and noise.} We also estimated NO$_2$ and noise \citep{crtn1988} at people's homes. The NO$_2$ model is fitted to ten stations and misses a station it has not seen by 4.9\,\si{\micro\gram\per\cubic\metre} on average. The modelled citywide change is 0.4 to 1.0\,\si{\micro\gram\per\cubic\metre}, which is far smaller, so we draw no conclusion about air quality. Noise depends on the traffic of each single street, where the model is weakest, so we do not report it.
 
-\subsection{Legal instruments}
-None of the plan's street measures needs new legislation: modal filters, one-way changes, 30\,km/h zones and the ``Behajtani tilos, kivéve célforgalom'' sign are ordinary traffic orders under the KRESZ. Camera enforcement is the plan's main legal risk. Municipal police may only fine in person, and in April 2025 the Interior Ministry refused the capital's request to let number-plate cameras fine drivers in bus lanes \citep{xpatloop2025}. Until that changes, a destination-only gate is enforced only by occasional police checks; Section~\ref{sec:gates} measures what that costs, and the gates that matter should become rising bollards with resident access. The entry charge is different: the road traffic act (Kkt.) reserves road charges to the state, and the Kúria annulled the capital's lorry fee on that ground in 2024 \citep{kuria2024}. A charge needs Parliament to amend the Kkt.\ first \citep{vg2026}.
+\section{Limitations}\label{sec:limits}
 
-\subsection{Phasing}
+\paragraph{The map.} The checks hold on the street network as OpenStreetMap records it. A missing alley, a wrong one-way tag or an unmapped barrier can create or hide a shortcut. We ignored turn bans at eight junctions where the data forbids every way on, which cannot be right. Every site needs a visit.
+
+\paragraph{Shortcut times.} The search uses speed limits and one delay factor for all main roads. A single slow junction can make a shortcut attractive that the search does not see, and a fast main road can make a closure unnecessary.
+
+\paragraph{Very large areas.} Eight areas are larger than 1,000\,ha, mostly forest, farmland and suburbs in the Buda hills and at the city's edge. They are single neighbourhoods only in the sense that no main road crosses them, and they need dividing by hand.
+
+\paragraph{The traffic model.} It is fitted to six bridges, one congestion figure and one figure for trips from outside. A static model of one peak hour has no public transport, cycling or parking, and spreads every zone's trips over a few streets. The delay fitted to each bridge makes today's traffic match, but nothing guarantees that it holds once the network changes. If the peak hour carries more or less than the assumed 7\% of the day, every bridge figure shifts with it.
+
+\paragraph{Not covered.} We did not study effects on shops, parking, freight, rents or walking and cycling, and no resident or engineer has yet reviewed the plan.
+
+\section{Using the design in Budapest}\label{sec:implementation}
+
+The city map is best used to pick a neighbourhood and prepare its first drawing. It is not a construction programme.
+
+\paragraph{Who decides.} The 23 district councils manage most residential streets. The capital and its transport authority BKK manage the main roads and public transport. A neighbourhood scheme is therefore a district decision that needs BKK's agreement on bus gates and on the junctions around it.
+
+\paragraph{Law.} Filters, one-way streets, 30\,km/h zones and ``destination only'' signs are ordinary traffic orders. Entry bans are already among the offences for which the owner of a car can be fined from a camera image \citep{decree410}. In practice only cameras connected to the police system count \citep{telexg7}. This is our reading of the decree, not legal advice. Because only 254 of the 2,578 closures need a camera, most of the plan does not depend on this question.
+
+\paragraph{Sequence.} We suggest the following order:
 \begin{enumerate}
-  \item \textbf{Evidence (months 0--6).} Request the EFM~3.0 matrices and the counters' hourly data from BKK. Install counters on the boundary roads and candidate interiors of the first districts (Telraam sensors, BKK counts, published bridge counts). Load an authoritative address dataset. Rerun the plan with counts so the boundary network comes from measured volumes.
-  \item \textbf{Pilots (months 6--18).} Pick three to five superblocks from the tool's pilot ranking, which favours large interior traffic cuts, dense housing, schools and short detours. Build them with planters, removable bollards and signs; in an earlier run the ten top-ranked trials cost about \texteuro160,000 in total. Measure inside and on the boundary before and after, and publish the results.
-  \item \textbf{District rollout (years 2--5).} Extend to whole districts where pilots work, starting where tram, metro and cycling alternatives are best (inner Pest districts VI--IX and XIII). Give the reclaimed space to people: greenery, seating, school streets, delivery bays. Pair each district with bus priority and cycle routes on its boundary roads.
-  \item \textbf{City grid and demand management (year 3 onwards).} Before the grid covers most of the city, introduce parking pricing and supply limits (within the capital's and districts' powers today; hourly rates rose to 800, 600, 400 and 300\,HUF in zones A to D on 1 July 2026 \citep{telex2026}), then a charge once the law allows. The model shows the charge must keep cross-river through traffic charged (end bridges too, or a per-day area charge as in London and Milan), or it simply moves traffic onto the ring.
+  \item Choose three to five areas from the pilot ranking, in districts that want one. Check each filter on site with the district engineer, the bus operator and the emergency services.
+  \item Count traffic for at least two weeks on the streets inside, on every street the tool lists as the next best shortcut, and on the main roads around.
+  \item Install the filters as a trial with removable bollards and planters, and all in one step. The two built schemes show what a partial closure does.
+  \item Count again after three months and after a year, publish the results, and agree in advance on the results that would lead to a change.
+  \item Use the counts to correct the delay factor and the traffic model before planning more areas.
 \end{enumerate}
-
-\subsection{Gates between phases}
-The tool's release gate already refuses ``implementation ready'' until measured counts cover at least 80\% of road length, the address dataset is complete, and engineering and site reviews are recorded. We propose the city adopts the same rule. In addition, a phase should proceed only if its measured results meet targets agreed in advance: interior traffic down by at least a third, no boundary road with sustained queues beyond an agreed limit, bus journey times not worse, and emergency response within one minute of today.
-
-\subsection{Monitoring and rollback}
-Each scheme is installed with counts before, three months after and a year after, and with a pre-agreed rollback rule; trial materials make rollback cheap. Ghent and London kept schemes through difficult first months because measurements, not anecdotes, led the debate. The failed charges in Edinburgh and Manchester show the opposite risk: benefits not visible before the vote, and revenue use not trusted.
-
-\subsection{Cost and funding}
-Indicative central European unit costs in an earlier run gave about \texteuro7.6M for trial installations across the whole city and about \texteuro24.8M for permanent works, before public-space redesign; these are screening figures to be replaced by engineering estimates. A charge at 800\,HUF would raise an estimated 18--25\,bn HUF a year, enough to fund the programme many times over.
 
 \section{Conclusion}
 
-A complete superblock plan for Budapest can be generated from open data in under two minutes and verified free of through routes and stranded addresses on the street graph. The design problem is solved well enough to serve as a planning instrument. What remains is the city problem: the same model says that redistributing traffic without reducing it lengthens trips by about a fifth and moves exposure onto main-road residents.
+Every worthwhile shortcut through Budapest's residential streets can be found and closed on the map, from open data and in under four minutes, without cutting off a resident. Working in whole neighbourhoods instead of small cells reduces the closures needed from 7,434 to 2,578. In both districts that have closed streets, the tool also closes the street that took the diverted traffic.
 
-The sensitivity runs sharpen this. The interior benefit is concentrated: 60\% of the superblocks carry no modelled through traffic, and the best quarter delivers 78\% of the benefit. So the city-wide plan should be read as a ranked framework rather than a single project: build the part of the grid the boundary roads can carry, in rank order, and grow it as demand falls. The practical answer is to build it district by district from measured pilots, invest in transit and cycling on the boundary roads at the same time, and add demand management that cannot be bypassed on the ring, such as a charge that includes the Danube bridges. Gates that carry the most leaked traffic should become rising bollards until camera enforcement is legal. The next scientific step is calibration: BKK's EFM~3.0 matrices and hourly counter data, a mode-choice step using the GTFS feed, a multi-class assignment with a spread of values of time, and a per-day charge design.
+The traffic model now reproduces the main flows over the Danube and says that closing everything at once would load the main roads, which is a reason to build in steps. It fails a test on residential streets, so it cannot replace counting. The next step is not a larger model but a small number of pilots with counts before and after, designed together with the districts.
 
 \section*{Data and code availability}
 {\sloppy
-Code, tests and research notes are at \url{https://github.com/tgergo1/Superblocker} (GPL-3.0). The traffic, air and noise results come from \texttt{POST /api/v1/simulation/capacity} with the layers downloaded by \texttt{backend/scripts/fetch\_open\_data.py}. Entry-charge calibration is in \texttt{docs/research/congestion-charging.md}, the cordon in \texttt{docs/research/cordon-hungaria.json}, and the design history in \texttt{docs/roadmap-budapest.md}. Section~\ref{sec:results} figures come from commits \texttt{bbca81d} (impact model) and \texttt{3b4d346} (entry charge); Section~\ref{sec:improve} from \texttt{backend/scripts/run\_budapest.py} on the November 2026 code, with the run settings listed in \texttt{docs/research/november-2026-runs.md}.\par}
+Code and tests are at \url{https://github.com/tgergo1/Superblocker} (GPL-3.0). All results come from one run of \texttt{backend/scripts/run\_budapest.py} on 24 December 2026, with inputs downloaded by \texttt{backend/scripts/fetch\_open\_data.py}. Settings and full results are in \texttt{docs/research/december-2026-runs.md}. The figures are drawn by \texttt{docs/paper/figures.py}.\par}
+
+\section*{Changes from the November 2026 version}
+
+The November version contained errors that this version corrects.
+\begin{itemize}
+  \item It said that no main-road entry could reach another main road through residential streets. The check behind this ignored shortcuts between two entries on the same side of a cell. The plan left 435 shortcuts open.
+  \item Its traffic model used zones of 2.6\,km, not 800\,m, ignored streets closed to cars and was not compared with counts. It put 120 cars an hour on Erzsébet híd, which carries 70,360 vehicles a day. All its figures for trip time, capacity, noise, NO$_2$, building only part of the plan and an entry charge are withdrawn.
+  \item It said that Budapest publishes no traffic counts, has no scheme of this kind, and cannot fine from camera images. All three were wrong or too strong.
+  \item It gave \texteuro7.6 million for a trial of the whole plan. That came from an earlier run. The plan it described would have cost about \texteuro121 million at the same unit prices.
+  \item It did not cite earlier tools that partition cities into superblocks.
+\end{itemize}
 
 \begin{thebibliography}{99}\small
 
@@ -416,61 +371,6 @@ TomTom.
 \newblock Traffic Index 2025: Budapest.
 \newblock \url{https://www.tomtom.com/traffic-index/budapest-traffic/}.
 
-\bibitem[Xpatloop(2025)]{xpatloop2025}
-Xpatloop.
-\newblock Hungary rejects use of car number plate cameras for traffic violation fines, April 2025.
-\newblock \url{https://xpatloop.com/channels/2025/04/hungary-rejects-use-of-car-number-plate-cameras-for-traffic-violation-fines.html}.
-
-\bibitem[Telex(2026)]{telex2026}
-Telex.
-\newblock Drágult a fővárosi parkolás, July 2026.
-\newblock \url{https://telex.hu/g7/elet/2026/07/02/fovarosi-parkolas-dragulas-bkk-kedvezmeny-koltsegek-botranyok}.
-
-\bibitem[Eliasson(2009)]{eliasson2009}
-J.~Eliasson.
-\newblock A cost-benefit analysis of the {S}tockholm congestion charging system.
-\newblock \emph{Transportation Research Part A}, 43(4):468--480, 2009.
-
-\bibitem[B{\"o}rjesson and Kristoffersson(2015)]{borjesson2015}
-M.~B{\"o}rjesson and I.~Kristoffersson.
-\newblock The {G}othenburg congestion charge: effects, design and politics.
-\newblock \emph{Transportation Research Part A}, 75:134--146, 2015.
-
-\bibitem[CTS(2012)]{cts2012}
-Centre for Transport Studies Stockholm.
-\newblock Working papers CTS 2012-3, 2014-25 and 2017-2 on the Stockholm and Gothenburg charges.
-\newblock \url{https://www.transportportal.se/SWoPEc/CTS2012-3.pdf}.
-
-\bibitem[ITF()]{itf}
-International Transport Forum.
-\newblock The {S}wedish congestion charges: long-term effects.
-\newblock \url{https://www.itf-oecd.org/sites/default/files/docs/swedish-congestion-charges-long-term-effects.pdf}.
-
-\bibitem[Danielis()]{danielis}
-R.~Danielis et~al.
-\newblock Ecopass, three years later.
-\newblock \url{https://sites.units.it/danielis/wp/Ecopass\%20-\%203\%20years\%20later,\%20finale.pdf}.
-
-\bibitem[BKK()]{bkk}
-BKK Budapest Közlekedési Központ.
-\newblock Budapest Mobility Plan.
-\newblock \url{https://bkk.hu/downloads/15953/}.
-
-\bibitem[K{\'u}ria(2024)]{kuria2024}
-K{\'u}ria.
-\newblock Ruling annulling the capital's road-use fee, 2024.
-\newblock \url{https://kuria-birosag.hu/hu/kuriai-dontesek/89-torvenyserto-az-onkormanyzati-rendelet-ha-torveny-jeloli-ki-dijszedesre}.
-
-\bibitem[VG(2026)]{vg2026}
-VG.
-\newblock Karácsony Gergely on Budapest finances and a congestion charge, September 2026.
-\newblock \url{https://www.vg.hu/vilaggazdasag-magyar-gazdasag/2026/09/karacsony-gergely-budapest-penzugyek-dugodij}.
-
-\bibitem[Origo(2013)]{origo2013}
-Origo.
-\newblock Expert study on introducing a Budapest congestion charge (Trencon-COWI), October 2013.
-\newblock \url{https://www.origo.hu/itthon/2013/10/szakertoi-tanulmany-a-budapesti-dugdij-bevezeteserol}.
-
 \bibitem[Boeing(2017)]{boeing2017}
 G.~Boeing.
 \newblock {OSMnx}: new methods for acquiring, constructing, analyzing, and visualizing complex street networks.
@@ -491,10 +391,69 @@ Department of Transport.
 \newblock \emph{Calculation of Road Traffic Noise}.
 \newblock HMSO, London, 1988.
 
-\bibitem[Polsby and Popper(1991)]{polsby1991}
-D.~Polsby and R.~Popper.
-\newblock The third criterion: compactness as a procedural safeguard against partisan gerrymandering.
-\newblock \emph{Yale Law \& Policy Review}, 9:301--353, 1991.
+\bibitem[B{\"u}th et~al.(2024)]{superblockify}
+C.~M. B{\"u}th, A.~Vybornova, and M.~Szell.
+\newblock superblockify: a {P}ython package for automated generation, visualization, and analysis of potential superblocks in cities.
+\newblock \emph{arXiv}:2404.15062, 2024.
+
+\bibitem[Nguyen et~al.(2024)]{nguyen2024}
+N.~A. Nguyen, J.~Schweizer, F.~Rupi, S.~Palese, and L.~Posati.
+\newblock Superblock design and evaluation by a microscopic door-to-door simulation approach.
+\newblock \emph{ISPRS International Journal of Geo-Information}, 13(3):77, 2024.
+
+\bibitem[Clough et~al.(2025)]{clough2025}
+H.~Clough, G.~Auricchio, and J.~Zhang.
+\newblock Strategic agent-based equilibrium models for urban mobility: the traffic filter location problem.
+\newblock In \emph{PRIMA 2025}, LNCS 16366, pages 168--186. Springer, 2025.
+
+\bibitem[A/B Street()]{abstreet}
+A/B Street.
+\newblock The low-traffic neighbourhood tool.
+\newblock \url{https://a-b-street.github.io/docs/software/ltn/index.html}.
+
+\bibitem[District VIII(2023)]{magdolna2023}
+J{\'o}zsefv{\'a}ros {\"O}nkorm{\'a}nyzata.
+\newblock Hogyan alakul a {M}agdolna negyed forgalomcsillap{\'i}t{\'a}sa?, December 2023.
+\newblock \url{https://jozsefvaros.hu/otthon/hirdetotabla/hirek/2023/12/hogyan-alakul-a-magdolna-negyed-forgalomcsillapitasa/}.
+
+\bibitem[District VII(2022)]{erzsebetvaros2022}
+Erzs{\'e}betv{\'a}ros {\"O}nkorm{\'a}nyzata.
+\newblock Forgalomcsillap{\'i}t{\'a}s: lakoss{\'a}gi t{\'a}j{\'e}koztat{\'o}, 2022.
+\newblock \url{https://erzsebetvaros.hu/uploads/files/phpVH99W2-1669981415-forgalomcsillap\%C3%ADt\%C3%A1s\%20lakoss\%C3%A1gi\%20t\%C3%A1j\%C3%A9koztat\%C3%B3.pdf}.
+
+\bibitem[Telex(2025)]{telexsip}
+Telex.
+\newblock Leveg{\H{o}} {M}unkacsoport traffic counts around the {D}ob utca pedestrian zone, August 2025.
+\newblock \url{https://telex.hu/belfold/2025/08/29/budapest-bulinegyed-setaloutca-dob-utca-autoforgalom-levego-munkacsoport}.
+
+\bibitem[BKK(2024c)]{bkkbridges}
+BKK.
+\newblock Traffic on the {D}anube bridges, average workday 2024.
+\newblock \url{https://bkk.hu/downloads/32305/}.
+
+\bibitem[BKK()]{bmt}
+BKK.
+\newblock Budapest Mobility Plan 2030, p.~26.
+\newblock \url{https://bkk.hu/downloads/31919}.
+
+\bibitem[District XIII(2025)]{ujlipotvaros}
+District~XIII of Budapest.
+\newblock {\'U}jlip{\'o}tv{\'a}ros forgalmi vizsg{\'a}lat, survey of 9~October 2024.
+\newblock \url{https://www.budapest13.hu/wp-content/uploads/2025/01/Ujlipotvaros-forgalmi-vizsgalat.pdf}.
+
+\bibitem[Decree 410/2007()]{decree410}
+410/2007. (XII.~29.) Korm.\ rendelet on vehicle-keeper administrative fines.
+\newblock \url{https://njt.jog.gov.hu/jogszabaly/2007-410-20-22}.
+
+\bibitem[Telex G7(2026)]{telexg7}
+Telex G7.
+\newblock Which traffic cameras can fine in {B}udapest, October 2026.
+\newblock \url{https://telex.hu/g7/elet/2026/10/04/kozlekedesi-szabalytalansagok-budapest-kamerak-buntetes}.
+
+\bibitem[EU Urban Mobility Observatory(2017)]{ghent2017}
+EU Urban Mobility Observatory.
+\newblock Gent's traffic circulation plan, October 2017.
+\newblock \url{https://urban-mobility-observatory.transport.ec.europa.eu/resources/case-studies/gents-traffic-circulation-plan-belgium_en}.
 
 \end{thebibliography}
 
