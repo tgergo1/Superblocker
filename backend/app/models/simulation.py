@@ -77,6 +77,8 @@ class TrafficCount(BaseModel):
     vehicles_per_day: float = Field(gt=0)
     # Fit the model to this count; otherwise it only checks the result.
     calibrate: bool = True
+    # A delay fitted by an earlier run, to repeat it without fitting again.
+    delay_seconds: float = Field(default=0.0, ge=0, le=3_600)
 
 
 class CapacitySimulationSettings(BaseModel):
@@ -112,6 +114,8 @@ class CapacitySimulationSettings(BaseModel):
     # time: 10 makes the spread between routes of 15 minutes about 95 seconds.
     # Zero sends everyone along the fastest route.
     route_perception_variance_s: float = Field(default=0.0, ge=0, le=120)
+    # Another number draws other errors, to see how much the result owes to chance.
+    route_perception_seed: int = Field(default=2026, ge=0, le=2**31)
     # How a street slows down as it fills. The values are those that Transport
     # for London fitted to its own counts (Casey and others 2020). The usual
     # 0.15 and 4 describe American freeways, where traffic flows freely until

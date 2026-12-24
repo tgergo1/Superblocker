@@ -5,6 +5,7 @@ from __future__ import annotations
 import random
 from collections import defaultdict
 from collections.abc import Collection, Mapping
+from dataclasses import dataclass, field
 
 import numpy as np
 from scipy.sparse import csr_matrix
@@ -13,6 +14,8 @@ from scipy.sparse.csgraph import breadth_first_order, maximum_flow
 type Streets = frozenset[int]
 # From one place to another along a street, or -1 for one that stays open.
 type Step = tuple[int, int, int]
+# From one junction to another, and which of the streets between them.
+type DirectedStreet = tuple[int, int, int]
 
 # One open street, in the whole numbers the minimum cut works with.
 FLOW_UNIT = 10_000
@@ -42,9 +45,12 @@ class ResidentAccess:
                 if other not in anchors and other not in inside:
                     inside.add(other)
                     queue.append(other)
-        self.ends = [[node for node in item if node in inside] for item in streets]
         # The main network is one place, 0; no junction has that number inside.
         self.place = {node: index for index, node in enumerate(sorted(inside), start=1)}
+        # The places at either end of each street, where its users have to get by.
+        self.ends = [{self.place[node] for node in item if node in inside} for item in streets]
+        # More places that a closure can cut off, with the street each one is on.
+        self.beside: list[dict[int, int]] = [{} for _ in streets]
         self.links: list[tuple[int, int, int]] = []
         # Ways out of each place and ways into it, as (other place, street or -1).
         # The second list holds the same steps seen from the other side.
@@ -77,11 +83,20 @@ class ResidentAccess:
                     queue.append(other)
         return seen
 
+    def _ends(self, closed: Collection[int]) -> set[int]:
+        """Places next to some closed streets, but not on them."""
+        return {place for item in closed for place in self.ends[item]} | {
+            place
+            for item in closed
+            for place, own in self.beside[item].items()
+            if own not in closed
+        }
+
     def stranded_by(self, filters: Collection[int]) -> list[Streets]:
         """Sets of ``filters`` that each cut off someone who had access."""
         closed = set(filters)
         # Whoever relied on a closed street can still get to one of its ends.
-        ends = {self.place[node] for item in closed for node in self.ends[item]}
+        ends = self._ends(closed)
         found: dict[Streets, None] = {}
         for way in (0, 1):  # out to the main network, and in from it
             connected = self._spread(1 - way, {0}, closed)
@@ -108,7 +123,7 @@ class ResidentAccess:
 
     def nearly_stranded_by(self, degrees: Mapping[int, float]) -> list[Streets]:
         """Sets of partly closed streets that leave less than one whole way out or in."""
-        ends = {self.place[node] for item in degrees for node in self.ends[item]}
+        ends = self._ends(degrees)
         size = len(self.steps[0])
         found: dict[Streets, None] = {}
         for way in (0, 1):
@@ -181,10 +196,90 @@ class ResidentAccess:
                     for other, item in steps
                     if place in self.before[way] and other in self.before[way]
                 ],
-                {self.place[node] for ends in self.ends for node in ends} & self.before[way],
+                {place for ends in self.ends for place in ends} & self.before[way],
             )
             for way in (0, 1)
         ]
+
+
+@dataclass
+class LegalTurns:
+    """Directed streets, and which of them may follow which."""
+
+    leaving: dict[int, list[DirectedStreet]] = field(default_factory=lambda: defaultdict(list))
+    arriving: dict[int, list[DirectedStreet]] = field(default_factory=lambda: defaultdict(list))
+    after: dict[DirectedStreet, list[DirectedStreet]] = field(default_factory=dict)
+    before: dict[DirectedStreet, list[DirectedStreet]] = field(
+        default_factory=lambda: defaultdict(list)
+    )
+    # Those that lead onto the main network, and those that may be entered from it.
+    to_main: set[DirectedStreet] = field(default_factory=set)
+    from_main: set[DirectedStreet] = field(default_factory=set)
+
+
+class TurnAccess(ResidentAccess):
+    """The same, for drivers who make only the turns that signs allow.
+
+    Its places are directed streets, plus two for each junction: one where people
+    set out, and one where they arrive.
+    """
+
+    def __init__(
+        self,
+        streets: list[tuple[int, int]],
+        turns: LegalTurns,
+        anchors: set[int],
+        neighbours: dict[int, set[int]],
+    ) -> None:
+        super().__init__(streets, set(), anchors, neighbours)
+        number = {item: index for index, item in enumerate(streets)}
+        inside = sorted(self.place)
+        ways = sorted({s for node in inside for s in (*turns.leaving[node], *turns.arriving[node])})
+        place = {way: index for index, way in enumerate(ways, start=1)}
+        begin = {node: len(ways) + 1 + index for index, node in enumerate(inside)}
+        finish = {node: item + len(inside) for node, item in begin.items()}
+        self.ends = [
+            {point[node] for node in item if node in begin for point in (begin, finish)}
+            for item in streets
+        ]
+        # Whoever drives up to a closed street needs another way on that is legal
+        # from there, which may be less than people who set out there can choose.
+        self.beside = [
+            {
+                place[way]: number.get((min(way[:2]), max(way[:2])), -1)
+                for node in item
+                for way in (*turns.arriving[node], *turns.leaving[node])
+                if way in place
+            }
+            for item in streets
+        ]
+        self.steps = [[[] for _ in range(1 + len(ways) + 2 * len(inside))] for _way in (0, 1)]
+
+        def step(start: int, end: int, item: int) -> None:
+            self.steps[0][start].append((end, item))
+            self.steps[1][end].append((start, item))
+
+        for way, here in place.items():
+            u, v = way[:2]
+            item = number.get((min(u, v), max(u, v)), -1)
+            if u in begin:
+                step(begin[u], here, item)
+            elif way in turns.from_main or any(other not in place for other in turns.before[way]):
+                step(0, here, item)
+            if v in finish:
+                step(here, finish[v], -1)
+            elif way in turns.to_main:
+                step(here, 0, -1)
+                continue
+            # Where signs keep a street off the main road, go on to the next one.
+            for after in turns.after.get(way, ()):
+                a, b = after[:2]
+                step(here, place.get(after, 0), number.get((min(a, b), max(a, b)), -1))
+        self.before = [self._spread(1 - way, {0}, frozenset()) for way in (0, 1)]
+
+    def chains(self) -> list[Streets]:
+        """None: a street without turns already gives those that hold here."""
+        return []
 
 
 class AccessOnEach:

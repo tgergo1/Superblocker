@@ -1,6 +1,8 @@
 """Draw the paper's maps from a plan saved by ``backend/scripts/run_budapest.py plan``.
 
-    python docs/paper/figures.py --plan runs/plan.pkl
+    python docs/paper/figures.py --plan runs/plan.pkl [--divisions runs/divisions.geojson]
+
+``--divisions`` also draws the lines that ``propose_divisions.py`` suggests.
 
 Needs matplotlib, which the application itself does not use.
 """
@@ -8,6 +10,7 @@ Needs matplotlib, which the application itself does not use.
 from __future__ import annotations
 
 import argparse
+import json
 import math
 import pickle
 import sys
@@ -21,13 +24,16 @@ from matplotlib.collections import LineCollection, PolyCollection
 from matplotlib.lines import Line2D
 from matplotlib.patches import Patch
 from matplotlib.patheffects import withStroke
-from shapely.geometry import shape
+from shapely import maximum_inscribed_circle
+from shapely.geometry import LineString, shape
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1] / "backend"))
 
 INK, MUTED, GRID = "#191919", "#666666", "#c2c2c2"
 BLUE, ORANGE, AQUA = "#257de0", "#f47230", "#00b894"
+ROMAN = "I II III IV V VI VII VIII IX X XI XII XIII XIV XV XVI XVII XVIII XIX XX XXI XXII XXIII"
+ROMAN = ROMAN.split()
 CALM, STEPS = "#ececec", ("#9dc8f7", "#338ced", "#0f4a96")
 MAIN = {"motorway", "trunk", "primary", "secondary", "tertiary"}
 MAIN |= {f"{name}_link" for name in MAIN}
@@ -312,12 +318,142 @@ def quarter_maps(partition, graph) -> None:
     plt.close(figure)
 
 
+def _piece_name(facts: dict) -> str:
+    """What a resident would call the piece."""
+    if facts["quarters"]:
+        first, *others = facts["quarters"]
+        if len(others) == 1 and len(first + others[0]) < 32:
+            return f"{first}, {others[0]}"
+        return first + (" and more" if others else "")
+    around = "".join(f", {name}" for name in facts["main_streets"][:1])
+    return f"District {facts['districts'][0].removesuffix('. kerület')}{around}"
+
+
+def division_maps(partition, graph, divisions: dict) -> None:
+    """The very large areas, one map each, with the lines proposed to divide them."""
+    groups: dict[str, list[dict]] = {}
+    for piece in divisions["features"]:
+        groups.setdefault(piece["properties"]["area"], []).append(piece)
+    areas = {area.id: area for area in partition.superblocks}
+    figure, axes = plt.subplots(4, 2, figsize=(8.2, 10.6))
+    for ax, (key, pieces) in zip(axes.flat, groups.items(), strict=True):
+        whole = shape(areas[key].geometry)
+        west, south, east, north = whole.bounds
+        stretch = math.cos(math.radians((south + north) / 2))
+        near = whole.buffer(0.0004)
+        shapes = [shape(piece["geometry"]) for piece in pieces]
+        for piece, geometry in zip(pieces, shapes, strict=True):
+            rings = [list(part.exterior.coords) for part in getattr(geometry, "geoms", [geometry])]
+            colour = STEPS[0] if piece["properties"]["needs_design"] else CALM
+            ax.add_collection(
+                PolyCollection(rings, facecolors=colour, alpha=0.5, edgecolors="none")
+            )
+        edge = [list(part.exterior.coords) for part in getattr(whole, "geoms", [whole])]
+        ax.add_collection(LineCollection(edge, colors="#474747", linewidths=0.9))
+        streets = [
+            line
+            for line in _roads(graph, False, (south, north, west, east))
+            if near.contains(LineString(line))
+        ]
+        ax.add_collection(LineCollection(streets, colors="#8a8a8a", linewidths=0.35))
+        inner = [geometry.boundary.difference(whole.boundary.buffer(0.0004)) for geometry in shapes]
+        lines = [
+            list(part.coords)
+            for item in inner
+            for part in getattr(item, "geoms", [item])
+            if part.geom_type == "LineString"
+        ]
+        ax.add_collection(LineCollection(lines, colors=ORANGE, linewidths=1.5, zorder=4))
+        spots = [change.filter_location for change in areas[key].modifications]
+        ax.scatter(
+            [spot.lon for spot in spots],
+            [spot.lat for spot in spots],
+            s=12,
+            color=BLUE,
+            edgecolors="white",
+            linewidths=0.6,
+            zorder=5,
+        )
+        listing = []
+        for number, (piece, geometry) in enumerate(zip(pieces, shapes, strict=True), start=1):
+            facts = piece["properties"]
+            place = max(getattr(geometry, "geoms", [geometry]), key=lambda part: part.area)
+            place = maximum_inscribed_circle(place).interpolate(0)
+            ax.text(
+                place.x,
+                place.y,
+                str(number),
+                ha="center",
+                va="center",
+                fontsize=7,
+                fontweight="bold",
+                color=INK,
+                zorder=7,
+                path_effects=[withStroke(linewidth=2.2, foreground="white")],
+            )
+            closures = facts["closures"]
+            detail = f"{facts['hectares']:,} ha, {closures} closure{'s' * (closures != 1)}"
+            if not facts["needs_design"]:
+                detail = f"{facts['hectares']:,} ha, hardly any streets"
+            listing.append(f"{number}  {_piece_name(facts)}\n    {detail}")
+        # The map fills the left of its panel, whatever its shape, and the list the right.
+        height = max(north - south, (east - west) * stretch / 0.95) * 1.04
+        ax.set_ylim((south + north - height) / 2, (south + north + height) / 2)
+        ax.set_xlim(west - 0.01 * height, west + 1.62 * height / stretch)
+        _map_axes(ax, south, north)
+        _scale_bar(ax, 1000, "1 km")
+        ax.text(
+            0.645,
+            0.97,
+            "\n".join(listing),
+            transform=ax.transAxes,
+            ha="left",
+            va="top",
+            fontsize=5.8,
+            linespacing=1.25,
+        )
+        districts = {name for item in pieces for name in item["properties"]["districts"]}
+        order = sorted(districts, key=lambda name: ROMAN.index(name.removesuffix(". kerület")))
+        names = ", ".join(name.removesuffix(". kerület") for name in order)
+        ax.set_title(
+            f"District{'s' * (len(districts) > 1)} {names}: "
+            f"{areas[key].area_hectares:,.0f} ha into {len(pieces)}",
+            fontsize=8,
+            loc="left",
+            color=INK,
+        )
+    figure.legend(
+        handles=[
+            Line2D([], [], color=ORANGE, lw=1.6, label="Proposed line"),
+            Line2D([], [], color="#474747", lw=1.2, label="Main road or city limit"),
+            Line2D([], [], color="#8a8a8a", lw=0.7, label="Residential street"),
+            Line2D([], [], marker="o", color=BLUE, lw=0, markersize=4, label="Closure"),
+            Patch(color=STEPS[0], alpha=0.5, label="Neighbourhood"),
+            Patch(color=CALM, label="Hardly any streets"),
+        ],
+        loc="lower center",
+        ncol=6,
+        frameon=False,
+        fontsize=7.5,
+        handletextpad=0.5,
+        columnspacing=1.4,
+    )
+    figure.subplots_adjust(left=0.01, right=0.99, top=0.975, bottom=0.035, wspace=0.03, hspace=0.1)
+    for name, dpi in (("divisions-map.pdf", 300), ("divisions-map.png", 200)):
+        figure.savefig(HERE / "figures" / name, dpi=dpi, bbox_inches="tight", pad_inches=0.05)
+    plt.close(figure)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--plan", required=True)
+    parser.add_argument("--divisions", type=Path)
     args = parser.parse_args()
     with open(args.plan, "rb") as handle:
         saved = pickle.load(handle)
+    if args.divisions:
+        divisions = json.loads(args.divisions.read_text(encoding="utf-8"))
+        division_maps(saved["partition"], saved["graph"], divisions)
     city_map(saved["partition"], saved["graph"])
     quarter_maps(saved["partition"], saved["graph"])
 

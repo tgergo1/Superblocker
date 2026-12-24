@@ -158,6 +158,27 @@ def test_street_that_is_the_only_way_home_gets_a_gate():
     assert design.remaining == []
 
 
+@pytest.mark.parametrize(("end", "main_streets"), [(1, (100, 105)), (4, (102, 103))])
+def test_a_way_out_through_a_banned_turn_is_no_way_out(end, main_streets):
+    # Junction 10 lies between 1 and 4, but signs let nobody turn onto the main
+    # road at one of the two. The closure belongs there, not at the other end.
+    graph = network((1, 10), (10, 4))
+    side_street = graph.edges[end, 10, 0]["osmid"]
+    bans = [
+        TurnRestriction(
+            restriction_id=f"ban-{number}",
+            from_osm_id=side_street,
+            via_node_id=end,
+            to_osm_id=number,
+            kind="no_turn",
+            source="test",
+        )
+        for number in main_streets
+    ]
+    design = solve(graph, turn_restrictions=bans)
+    assert design.filters == [tuple(sorted((end, 10)))]
+
+
 def test_a_permit_street_is_no_way_home_for_those_without_a_permit():
     graph = network((1, 10), (10, 4), (10, 6))
     graph.remove_edge(10, 1)

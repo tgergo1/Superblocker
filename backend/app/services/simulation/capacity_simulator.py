@@ -138,10 +138,8 @@ ACTIVITY_WEIGHT = {
     "tertiary_link": 0.0,
 }
 ORIGIN_BATCH = 48
-# Neighbouring origins whose drivers misjudge streets alike, and the seed of
-# those errors.
+# Neighbouring origins whose drivers misjudge streets alike.
 MISJUDGING_BATCH = 16
-PERCEPTION_SEED = 2026
 # A count belongs to the nearest street of its name within this distance.
 COUNT_MATCH_M = 120.0
 # Counted streets may miss their counts by this much. The first step moves a
@@ -1159,6 +1157,8 @@ class CapacitySimulator:
         reference_seconds = unit.cost / max(unit.served, 1e-12)
         self._reference_seconds = reference_seconds
         self._counts = self._counted_streets(network)
+        for item in self._counts:
+            network.arcs.delay[np.isin(network.arcs.link, item.links)] += item.delay_s
         if settings.peak_hour_trips is not None:
             return reference_seconds, float(settings.peak_hour_trips), False
         fitted = [item for item in self._counts if item.count.calibrate]
@@ -1297,6 +1297,7 @@ class CapacitySimulator:
                     count=count,
                     links=np.array(chosen),
                     counted_vph=count.vehicles_per_day * self.settings.peak_hour_share_of_day,
+                    delay_s=0.0 if count.calibrate else count.delay_seconds,
                 )
             )
         return found
@@ -1924,7 +1925,7 @@ class CapacitySimulator:
         """
         spread = self.settings.route_perception_variance_s
         links, arcs = network.links, network.arcs
-        chance = np.random.default_rng([PERCEPTION_SEED, group])
+        chance = np.random.default_rng([self.settings.route_perception_seed, group])
         error = chance.gamma(links.free_time / spread, spread) - links.free_time
         return np.where(arcs.link >= 0, error[np.maximum(arcs.link, 0)], 0.0)
 
