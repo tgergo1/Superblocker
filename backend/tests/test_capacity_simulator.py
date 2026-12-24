@@ -697,6 +697,25 @@ def test_counts_set_trips_congestion_and_street_delays():
     assert any("fitted to their traffic counts" in note for note in result.limitations)
 
 
+def test_counts_can_be_fitted_without_trips_from_outside():
+    graph = grid_city()
+    for u, _v, data in graph.edges(data=True):
+        data["name"] = f"row {u // 13}" if data["highway"] == "secondary" else "side street"
+    middle = 19.0 + 5.5 * STEP * 1.48
+    count = {"name": "row 4", "lat": 47.5 + 4 * STEP, "lon": middle, "vehicles_per_day": 9_000}
+    settings = CapacitySimulationSettings(
+        zone_size_m=250,
+        demand_levels=[1.0],
+        demand_elasticity=0.0,
+        traffic_counts=[count],
+        external_peak_trips=0,
+        target_peak_travel_time_index=1.3,
+        calibration_rounds=6,
+    )
+    result = CapacitySimulator(graph, settings=settings).run()
+    assert result.external_trip_share == 0.0
+
+
 def test_count_delay_search_does_not_overshoot():
     # Traffic falls slowly at first and then collapses, as on a bridge that
     # drivers leave all at once when the next one becomes quicker.

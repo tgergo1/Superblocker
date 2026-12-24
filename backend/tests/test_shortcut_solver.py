@@ -61,6 +61,18 @@ def test_slow_route_past_the_main_road_is_left_open():
     assert solve(graph).filters == []
 
 
+def test_a_detour_slower_than_a_long_main_road_is_left_open():
+    # The quick way through takes 24 seconds, the main road about 520, and the
+    # ways round either half of the quick one over 600. So one closure is enough.
+    slow = [(1, 11), (11, 10), (10, 12), (12, 4)]
+    graph = network((1, 10), (10, 4), *slow, main_length=2_400.0)
+    for a, b in slow:
+        graph.edges[a, b, 0]["length"] = graph.edges[b, a, 0]["length"] = 2_500.0
+    design = solve(graph, main_delay_factor=1.0, junction_delays=None)
+    assert design.shortcuts_before == 2
+    assert design.cost == design.lower_bound == len(design.filters) == 1
+
+
 def test_shortcuts_appear_when_main_roads_slow_down():
     # 30 km/h for 3 x 110 m against 50 km/h for 400 m: slower at night, faster at the peak.
     graph = network((1, 10), (10, 11), (11, 2), length=110.0)
