@@ -39,7 +39,7 @@ from app.services.importers.open_data import load_configured_turn_restrictions
 from app.services.importers.population import load_configured_population
 from app.services.importers.timetable_delay import load_configured_peak_delays
 from app.services.network.car_access import CarAccess, car_access
-from app.services.network.parallel_streets import street_line
+from app.services.network.parallel_streets import separate_streets, street_line
 from app.services.network.turn_graph import TurnGraphBuilder, edge_allows_vehicle
 
 ROMAN = "I II III IV V VI VII VIII IX X XI XII XIII XIV XV XVI XVII XVIII XIX XX XXI XXII XXIII"
@@ -181,10 +181,13 @@ class Book:
 
     def _read_streets(self) -> None:
         lines, keys, length = [], [], []
-        for u, v, data in self.graph.edges(data=True):
-            if u != v and (u < v or not self.graph.has_edge(v, u)):
+        # One line for both directions of a street, and one for each of two streets, such as
+        # the one-way lanes on either side of a square, that join the same junctions.
+        for pair in dict.fromkeys(street(u, v) for u, v in self.graph.edges() if u != v):
+            for u, v, key in separate_streets(self.graph, *pair):
+                data = self.graph.edges[u, v, key]
                 lines.append(shapely.transform(street_line(self.graph, u, v, data), flat))
-                keys.append((street(u, v), data))
+                keys.append((pair, data))
                 length.append(float(data["length"]))
         self.lines, self.line_keys = lines, keys
         self.lines_between: dict[Street, list[int]] = defaultdict(list)
