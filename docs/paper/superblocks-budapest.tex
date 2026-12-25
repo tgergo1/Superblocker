@@ -30,9 +30,9 @@
 \begin{abstract}
 \noindent A superblock keeps through traffic on the main roads around a neighbourhood while every address inside stays reachable by car. Designing one by hand means finding every route a driver could use to cut through, and closing it without stranding a street or a bus. We present an open-source tool that does this for a whole city from OpenStreetMap, and apply it to Budapest.
 The tool lists every residential route between two main-road junctions that is at least 10 seconds faster than the main roads at the peak. An integer programme then finds the cheapest set of closures that stops them all, with bus gates on bus streets and resident gates where a filter would strand someone.
-Budapest has 582 neighbourhoods between main roads. In 209 of them no shortcut exists today. The other 373 need 2,290 closures in total, with a median of 5 each. No plan that works could cost more than 2.1\% less. A separate route search over 18,478 pairs of main-road junctions finds no shortcut left, and every resident keeps a legal way in and out by car. Trial versions of all closures would cost about \texteuro14 million at the tool's own unit prices.
+Budapest has 582 neighbourhoods between main roads. In 208 of them no shortcut exists today. The other 374 need 2,284 closures in total, with a median of 5 each. No plan that works could cost more than 2.1\% less. A separate route search over 19,075 pairs of main-road junctions finds no shortcut left, and every resident keeps a legal way in and out by car. Trial versions of all closures would cost about \texteuro14 million at the tool's own unit prices. A companion plan book shows every closure on its street, neighbourhood by neighbourhood, with an order in which to build them.
 We compare the design with two schemes that Budapest districts have built. In both, the tool closes the street that took the diverted traffic.
-We also ask what the plan depends on and what else it changes. At 397 places a mistake in the map would change it, and we list the ones to visit first. The share of residents who live on a side street with a shortcut falls from 48\% to zero, the share of short bike trips that can stay on calm streets rises from below 1\% to 20\%, and a delivery to a shop on a side street takes 1.7 minutes longer on average.
+We also ask what the plan depends on and what else it changes. At 382 places a mistake in the map would change it, and we list the ones to visit first. The share of residents who live on a side street with a shortcut falls from 48\% to zero, the share of short bike trips that can stay on calm streets rises from below 1\% to 20\%, and a delivery to a shop on a side street takes 1.7 minutes longer on average.
 A citywide traffic model, fitted to published bridge counts, suggests that building every closure at once would cut driving on residential streets by almost half and make peak car trips 11 to 15\% longer. These totals hold under every assumption we varied, within ranges that we report. On single residential streets the model fails its test against counts, so we do not use it there.
 We conclude that the design method is ready to support district engineers on real neighbourhoods, and that traffic counts around the first pilots should come before any citywide forecast.
 \end{abstract}
@@ -80,7 +80,7 @@ Every input is open and needs no account (Table~\ref{tab:data}), so the study ca
 \toprule
 Layer & Source & Use \\
 \midrule
-Streets: 24,812 junctions & OpenStreetMap via OSMnx \citep{boeing2017}, 31 August 2026 & Areas, shortcuts, filters, road capacity \\
+Streets: 24,870 junctions & OpenStreetMap via OSMnx \citep{boeing2017}, 25 December 2026 & Areas, shortcuts, filters, road capacity \\
 Turn bans & OSM relations via Overture Maps, release 2026-12-16 & Which turns are legal \\
 Paths, crossings, shops, schools, kerbs & OSM, and places from Overture Maps, same release & Walking, cycling, parking and deliveries \\
 Roads that OSM lacks & TomTom roads via Overture Maps, same release & Checking the map \\
@@ -96,6 +96,8 @@ Quarter counts & Districts VIII \citep{magdolna2023} and XIII \citep{ujlipotvaro
 \bottomrule
 \end{tabularx}
 \end{table}
+
+The streets were first downloaded on 31 August 2026 and then brought up to date with the 116 daily change files that OpenStreetMap published until 25 December. In that time, 526 pieces of street were added in and around the city, 112 were removed, and more than 5,000 were edited. All results below use the updated map.
 
 Three kinds of tags matter more than they seem. Streets that OpenStreetMap marks as closed to cars, permit-only or ``destination only'' are read as such, so a street a district has already closed is not offered to drivers. Bollards, blocks and planters that are mapped in the middle of a street close it, unless they are tagged as open to cars. Lanes reserved for buses are left out of road capacity.
 
@@ -136,13 +138,13 @@ where $\mathcal{P}$ holds the shortcuts found so far and $\mathcal{F}$ the sets 
 
 The problem splits into independent blocks of connected residential streets, which are small enough to solve one by one. Where a block does not finish within a fixed number of rounds, the solver keeps the best working plan it has met and reports the gap to the lower bound. An earlier version of the tool closed the busiest street first and repeated, without knowing how far from the best plan it ended.
 
-Each closure then gets a type. A street with public transport gets a camera-controlled bus gate. A street that is someone's only way in gets a camera-controlled resident gate. All others get bollards that emergency services can open.
+Two separate streets between the same two junctions, such as the two sides of a square, get a closure each. Each closure then gets a type. A street with public transport gets a camera-controlled bus gate. A street that is someone's only way in gets a camera-controlled resident gate, and if a bus uses it as well, the bus gate lets residents through. All others get bollards that emergency services can open.
 
 \subsection{Checks}
 \begin{enumerate}
   \item \textbf{Shortcuts.} A second search, written separately from the solver, looks again from every main-road junction on the planned network. We repeat it with drivers who ignore the turn bans on residential streets. Both searches time the two ends of a route on today's streets, so that a closure next to a junction cannot make the main road look slower.
   \item \textbf{Access.} Every junction that a resident can reach by car today must keep a legal way in and a legal way out when all closures are in place. Where a street needs a permit today, such as in the pedestrian zones of the inner city, it does not count as a way in for anyone who can do without it.
-  \item \textbf{The map.} We ask which doubtful details of the map would change the plan if they were wrong. For each kind of doubt we alter the map, keep the closures, and search again. The kinds are: streets changed in the newer map of December; yards, car parks and alleys that the plan ignores because they are not streets; roads that only TomTom's map has; gaps of a few metres between the end of a street and the next one; gates that may be shut; streets too rough for a shortcut; and the turn bans at junctions where the data forbids every way on.
+  \item \textbf{The map.} We ask which doubtful details of the map would change the plan if they were wrong. For each kind of doubt we alter the map, keep the closures, and search again. The kinds are: yards, car parks and alleys that the plan ignores because they are not streets; roads that only TomTom's map has; gaps of a few metres between the end of a street and the next one; gates that may be shut; streets too rough for a shortcut; and the turn bans at junctions where the data forbids every way on.
 \end{enumerate}
 
 \subsection{Traffic model}\label{sec:model}
@@ -170,7 +172,7 @@ An earlier version used zones of 800\,m. Smaller zones spread the trips over mor
 
 \subsection{The plan for Budapest}\label{sec:plan}
 
-Closing every worthwhile shortcut in Budapest takes 2,290 closures (Table~\ref{tab:plan}). The work is unevenly spread (Figure~\ref{fig:city}): 209 of the 582 neighbourhoods need nothing, 138 need one to three closures, and one of 209\,ha needs 28.
+Closing every worthwhile shortcut in Budapest takes 2,284 closures (Table~\ref{tab:plan}). The work is unevenly spread (Figure~\ref{fig:city}): 208 of the 582 neighbourhoods need nothing, 141 need one to three closures, and one of 209\,ha needs 30.
 
 \begin{table}[ht]
 \centering\small
@@ -180,18 +182,18 @@ Closing every worthwhile shortcut in Budapest takes 2,290 closures (Table~\ref{t
 Result & Value \\
 \midrule
 Neighbourhoods & 582 \\
-\quad already free of shortcuts & 209 \\
-\quad needing closures & 373 \\
+\quad already free of shortcuts & 208 \\
+\quad needing closures & 374 \\
 Median size of those needing closures & 53\,ha \\
-Shortcuts today & 27,286 \\
-Closures & 2,290 \\
-\quad bollards & 2,058 \\
-\quad bus gates & 196 \\
-\quad resident gates & 36 \\
-Closures per neighbourhood that needs any: median, maximum & 5, 28 \\
-Blocks of streets with closures, of which proven cheapest & 608, 600 \\
-Junctions that lose their legal way in or out by car & 0 of 24,408 \\
-Junctions reachable only through a gate & 315 \\
+Shortcuts today & 27,445 \\
+Closures & 2,284 \\
+\quad bollards & 2,051 \\
+\quad bus gates & 198 \\
+\quad resident gates & 35 \\
+Closures per neighbourhood that needs any: median, maximum & 5, 30 \\
+Blocks of streets with closures, of which proven cheapest & 606, 598 \\
+Junctions that lose their legal way in or out by car & 0 of 24,496 \\
+Junctions that residents reach only through a gate & 341 \\
 Residents in the neighbourhoods & 1.80 million \\
 Cost of trial versions, permanent versions & \texteuro14.4M, \texteuro25.7M \\
 \bottomrule
@@ -204,9 +206,9 @@ Cost of trial versions, permanent versions & \texteuro14.4M, \texteuro25.7M \\
 \caption{The 582 neighbourhoods between Budapest's main roads, by the number of closures needed to remove every shortcut. White patches have hardly any residential streets. Map data \textcopyright{} OpenStreetMap contributors.}\label{fig:city}
 \end{figure}
 
-\paragraph{How complete it is.} The solver ends with no shortcut left. The separate search, which tests 18,478 pairs of main-road junctions, finds none either. Another 1,204 shortcuts would open if drivers ignored the ``destination only'' signs that stand today. If they ignored the turn bans on residential streets, shortcuts would open between 43 pairs. Those places need enforcement, not a new design. No junction loses its legal way in or out for residents, and none of the 24,291 that can be reached without a permit today comes to need one.
+\paragraph{How complete it is.} The solver ends with no shortcut left. The separate search, which tests 19,075 pairs of main-road junctions, finds none either. Another 1,200 shortcuts would open if drivers ignored the ``destination only'' signs that stand today. If they ignored the turn bans on residential streets, shortcuts would open between 44 pairs. Those places need enforcement, not a new design. No junction loses its legal way in or out for residents, and none of the 24,375 that can be reached without a permit today comes to need one.
 
-\paragraph{How close to the best.} In 600 of the 608 blocks of streets that need closures, the solver proves that no cheaper plan exists. Over the whole city the plan costs at most 2.1\% more than the lowest cost possible under these rules, counted in the solver's own weights.
+\paragraph{How close to the best.} In 598 of the 606 blocks of streets that need closures, the solver proves that no cheaper plan exists. Over the whole city the plan costs at most 2.1\% more than the lowest cost possible under these rules, counted in the solver's own weights.
 
 \paragraph{Compared with small cells.} The earlier version of the tool divided the same city into 2,293 cells of 6 to 20\,ha and needed 7,434 closures, most of them on streets where a cell border had been drawn. It also left shortcuts open between 435 pairs of main-road junctions. Whole neighbourhoods need less than a third as many closures and leave no gap. They are also areas that a resident would recognise.
 
@@ -236,11 +238,11 @@ Timetable & no & 24,459 & 2,101 \\
 \caption{The lines that divide the eight areas of more than 1,000\,ha. Map data \textcopyright{} OpenStreetMap contributors.}\label{fig:divisions}
 \end{figure}
 
-\paragraph{Cost.} The costs use indicative unit prices for central Europe, such as \texteuro2,500 for a removable bollard set and \texteuro40,000 for a camera gate. They cover the closures only, not new paving, trees or public consultation. The ten areas that the tool ranks best for a pilot would cost about \texteuro705,000 as trials.
+\paragraph{Cost.} The costs use indicative unit prices for central Europe, such as \texteuro2,500 for a removable bollard set and \texteuro40,000 for a camera gate. They cover the closures only, not new paving, trees or public consultation. The ten areas that the tool ranks best for a pilot would cost about \texteuro707,500 as trials.
 
 \subsection{Where the map may be wrong}\label{sec:map}
 
-The plan holds on the map it was made from. To see how much it depends on that map, we made the map wrong in each of the ways described in Section~\ref{sec:method} and searched again with the plan's closures in place. Of all the details that we changed, 397 would open a shortcut or leave a closure with nothing to stop (Table~\ref{tab:map}). The rest make no difference to the plan.
+The plan holds on the map it was made from. To see how much it depends on that map, we made the map wrong in each of the ways described in Section~\ref{sec:method} and searched again with the plan's closures in place. Of all the details that we changed, 382 would open a shortcut or leave a closure with nothing to stop (Table~\ref{tab:map}). The rest make no difference to the plan.
 
 \begin{table}[ht]
 \centering\small
@@ -250,21 +252,20 @@ The plan holds on the map it was made from. To see how much it depends on that m
 Doubt & Sites & Shortcuts & Closures \\
  & & that would open & not needed \\
 \midrule
-Yards, car parks and alleys that cars may pass & 277 & 1,391 & 0 \\
-Gaps of up to 30\,m between two streets & 80 & 471 & 0 \\
-Streets new, opened or changed since August & 17 & 91 & 4 \\
-Roads that only TomTom has & 8 & 25 & 0 \\
+Yards, car parks and alleys that cars may pass & 281 & 1,467 & 0 \\
+Gaps of up to 30\,m between two streets & 78 & 465 & 0 \\
+Roads that only TomTom has & 8 & 22 & 0 \\
 Streets too rough for a shortcut & 14 & 0 & 16 \\
 Gates that may be shut & 1 & 0 & 1 \\
 \midrule
-Together & 397 & 1,978 & 21 \\
+Together & 382 & 1,954 & 17 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-Yards, car parks and alleys matter most. The plan leaves them out because they are not public streets, but some of them can be driven through. Gaps come second: a street that ends a few metres from the next one is either a real dead end or a drawing error. One look on site, or at a street photograph, answers the question. The map also moves. In the four months after we downloaded it, 182 pieces of street with 18.5\,km were added or opened to cars, and the rules for cars changed on 152 others. That alone would open 91 shortcuts, so the streets have to be downloaded again before an area is drawn. The eight junctions where the turn bans forbid every way on turn out to be harmless. Whichever of the bans is wrong, no shortcut opens and no closure becomes idle.
+Yards, car parks and alleys matter most. The plan leaves them out because they are not public streets, but some of them can be driven through. Gaps come second: a street that ends a few metres from the next one is either a real dead end or a drawing error. One look on site, or at a street photograph, answers the question. The map also moves. When we repeated this check for the plan on the August map, the streets added or opened to cars since then would have opened 91 shortcuts, which is why we rebuilt the plan on the map of 25 December. Streets should be brought up to date again before an area is drawn. The seven junctions where the turn bans forbid every way on turn out to be harmless. Whichever of the bans is wrong, no shortcut opens and no closure becomes idle.
 
-The doubts are concentrated. The ten sites that matter most account for 29\% of all shortcuts that could open, and the first fifty for 60\% (Table~\ref{tab:visit}). The complete list, with coordinates and the question to answer at each place, is in the repository. In the ten areas that the tool ranks best for a pilot lie only three of the sites.
+The doubts are concentrated. The ten sites that matter most account for 29\% of all shortcuts that could open, and the first fifty for 60\% (Table~\ref{tab:visit}). The complete list, with coordinates and the question to answer at each place, is in the repository, and the plan book shows each place on the sheet of its neighbourhood. In the ten areas that the tool ranks best for a pilot lie only three of the sites.
 
 \begin{table}[ht]
 \centering\small
@@ -275,14 +276,14 @@ The doubts are concentrated. The ten sites that matter most account for 29\% of 
 \midrule
 1 & District II, near Kökény utca: is there a way for cars over the 16\,m between a dead end and Kisasszony utca? & 47.55855, 18.95220 & 92 \\
 2 & District XIV, Szuglói körvasút sor: can cars drive through? & 47.53096, 19.12804 & 83 \\
-3 & District XVIII, way without a name near Schaub Mihály utca: can cars drive through? & 47.40756, 19.21017 & 66 \\
-4 & District XXIII, Vecsés út: can cars drive through? & 47.40726, 19.15310 & 59 \\
-5 & District II, near Miatyánk utca: is there a way for cars over the 20\,m between a dead end and Kisasszony utca? & 47.56124, 18.95133 & 51 \\
-6 & District XXIII, Nyír utca: on the December map cars may pass. Is that so? & 47.41362, 19.12959 & 47 \\
+3 & District XVIII, way without a name near Thököly út: can cars drive through? & 47.44794, 19.18455 & 70 \\
+4 & District XVIII, way without a name near Schaub Mihály utca: can cars drive through? & 47.40756, 19.21017 & 66 \\
+5 & District XXIII, Vecsés út: can cars drive through? & 47.40726, 19.15310 & 59 \\
+6 & District II, near Miatyánk utca: is there a way for cars over the 20\,m between a dead end and Kisasszony utca? & 47.56124, 18.95133 & 51 \\
 7 & District XVIII, way without a name near Rákóczi utca: can cars drive through? & 47.41154, 19.18336 & 44 \\
-8 & District XVIII, way without a name near Agyagbánya utca: can cars drive through? & 47.44650, 19.18715 & 43 \\
-9 & District XVII, Rétvége utca: can cars drive through? & 47.49625, 19.29988 & 42 \\
-10 & District XIX, way without a name near Zrínyi utca: can cars drive through? & 47.45278, 19.15121 & 38 \\
+8 & District XVII, Rétvége utca: can cars drive through? & 47.49625, 19.29988 & 42 \\
+9 & District XIX, Templom tér: is there a way for cars over the 3\,m between a dead end and Ady Endre út? & 47.45238, 19.14290 & 34 \\
+10 & District XIX, way without a name near Zrínyi utca: can cars drive through? & 47.45278, 19.15121 & 32 \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -354,7 +355,7 @@ Karácsony Sándor utca & \multicolumn{2}{c}{longer peak, no count given} & 14--
 \end{tabular}
 \end{table}
 
-\paragraph{Belső-Erzsébetváros, district VII.} The inner quarter has permit points since 2023 and a pedestrian zone around Dob and Kazinczy utca since June 2025. Both are in OpenStreetMap, and the search still finds 52 shortcuts through the area. An environmental group counted 500 to 800 more cars a day on Síp utca after the pedestrian zone opened \citep{telexsip}. The city plan adds eleven closures in the quarter, and one of them is on Síp utca.
+\paragraph{Belső-Erzsébetváros, district VII.} The inner quarter has permit points since 2023 and a pedestrian zone around Dob and Kazinczy utca since June 2025. Both are in OpenStreetMap, and the search still finds 46 shortcuts through the area. An environmental group counted 500 to 800 more cars a day on Síp utca after the pedestrian zone opened \citep{telexsip}. The city plan adds nine closures in the quarter, and one of them is on Síp utca.
 
 \paragraph{What the comparison shows.} These are two cases, and we knew the outcome before we ran the tool. They do not prove that it predicts traffic. They show that the street which later took the traffic could be read from the map in advance, together with a filter to close it.
 
@@ -448,7 +449,7 @@ In the model, almost half of today's driving on residential streets moves to the
 
 \section{Limitations}\label{sec:limits}
 
-\paragraph{The map.} The plan holds on the street network as OpenStreetMap records it. Section~\ref{sec:map} lists where an error in it would change the plan, but only for the kinds of error that we thought of and that leave a trace in open data. A wrong one-way sign or an unmapped bollard leaves none. The map is also four months old. Every site needs a visit.
+\paragraph{The map.} The plan holds on the street network as OpenStreetMap records it. Section~\ref{sec:map} lists where an error in it would change the plan, but only for the kinds of error that we thought of and that leave a trace in open data. A wrong one-way sign or an unmapped bollard leaves none. Volunteers draw the map, and a change on a quiet street can take long to reach it. The bus timetable is from June 2026. Every site needs a visit.
 
 \paragraph{Shortcut times.} The junction delays are typical values, not measured ones. A bus lane hides part of the queue that cars wait in, and fuller buses stand longer at stops, so the timetable errs both ways. Measured car speeds would be better, and BKK has them.
 
@@ -462,15 +463,37 @@ In the model, almost half of today's driving on residential streets moves to the
 
 \section{Using the design in Budapest}\label{sec:implementation}
 
-The city map is best used to pick a neighbourhood and prepare its first drawing. It is not a construction programme.
+\paragraph{The plan book.} The companion plan book has a sheet for each of the 374 neighbourhoods that need closures. It shows the closures on a map and in close-up, and lists for each one the street, the corners on either side, the type, the price and the shortcuts it stops. It also names the streets to count before and after, and the places from Section~\ref{sec:map} to look at. The same list exists as a spreadsheet. Each sheet is a first drawing for a site visit and not a construction plan.
+
+\paragraph{Building order.} Table~\ref{tab:stages} puts the whole city into four stages. The first takes the best areas of the tool's pilot ranking, one per district. After that, neighbourhoods follow by the number of residents on shortcut streets that each euro relieves. The first half of the residents costs a fifth of the money. The last fifth of them costs almost half, because this stage holds 139 of the 233 camera gates, and in 13 of its neighbourhoods fewer than 50 people live on a shortcut street. Those can wait, or be left out.
+
+\begin{table}[ht]
+\centering\small
+\caption{The city in four stages. Relieved residents live on a side street that carries a shortcut today.}\label{tab:stages}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Stage & Neighbour- & Closures & Trial cost & Residents & Share \\
+ & hoods & & & relieved & so far \\
+\midrule
+1. Pilots with counts & 5 & 65 & \texteuro0.4M & 41,505 & 5\% \\
+2. Best value, to half of the residents & 149 & 808 & \texteuro2.6M & 396,480 & 50\% \\
+3. Best value, to 80\% of the residents & 91 & 732 & \texteuro4.5M & 281,060 & 82\% \\
+4. The rest & 129 & 679 & \texteuro6.9M & 153,321 & 100\% \\
+\midrule
+Together & 374 & 2,284 & \texteuro14.4M & 872,366 & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The order is a suggestion, because most neighbourhoods work on their own. In 19 of them, though, one of today's shortcuts is stopped only by a closure in another neighbourhood. That one has to come first or at the same time, and the plan book says which it is.
 
 \paragraph{Who decides.} The 23 district councils manage most residential streets. The capital and its transport authority BKK manage the main roads and public transport. A neighbourhood scheme is therefore a district decision that needs BKK's agreement on bus gates and on the junctions around it.
 
-\paragraph{Law.} Filters, one-way streets, 30\,km/h zones and ``destination only'' signs are ordinary traffic orders. Entry bans are already among the offences for which the owner of a car can be fined from a camera image \citep{decree410}. In practice only cameras connected to the police system count \citep{telexg7}. This is our reading of the decree, not legal advice. Because only 232 of the 2,290 closures need a camera, most of the plan does not depend on this question.
+\paragraph{Law.} Filters, one-way streets, 30\,km/h zones and ``destination only'' signs are ordinary traffic orders. Entry bans are already among the offences for which the owner of a car can be fined from a camera image \citep{decree410}. In practice only cameras connected to the police system count \citep{telexg7}. This is our reading of the decree, not legal advice. Because only 233 of the 2,284 closures need a camera, most of the plan does not depend on this question.
 
-\paragraph{Sequence.} We suggest the following order:
+\paragraph{Sequence.} For the pilots, we suggest the following steps:
 \begin{enumerate}
-  \item Choose three to five areas from the pilot ranking, in districts that want one. Download their streets again, visit the places in our list, and check each filter on site with the district engineer, the bus operator and the emergency services.
+  \item Choose three to five areas from the pilot ranking, in districts that want one. Bring their streets up to date again, visit the places in our list, and check each filter on site with the district engineer, the bus operator and the emergency services.
   \item Count traffic for at least two weeks on the streets inside, on every street the tool lists as the next best shortcut, and on the main roads around.
   \item Install the filters as a trial with removable bollards and planters, and all in one step. The two built schemes show what a partial closure does.
   \item Count again after three months and after a year, publish the results, and agree in advance on the results that would lead to a change.
@@ -479,13 +502,13 @@ The city map is best used to pick a neighbourhood and prepare its first drawing.
 
 \section{Conclusion}
 
-Every worthwhile shortcut through Budapest's residential streets can be found and closed on the map, from open data and in about 15 minutes, without cutting off a resident or leaving one with only a forbidden turn. In nearly every block of streets the set of closures is proven to be the cheapest that works. Working in whole neighbourhoods instead of small cells, and choosing the closures exactly, reduces their number from 7,434 to 2,290. In both districts that have closed streets, the tool also closes the street that took the diverted traffic. What the plan depends on can be listed as well: 397 places where the map may be wrong, with the most important ones first.
+Every worthwhile shortcut through Budapest's residential streets can be found and closed on the map, from open data and in about 15 minutes, without cutting off a resident or leaving one with only a forbidden turn. In nearly every block of streets the set of closures is proven to be the cheapest that works. Working in whole neighbourhoods instead of small cells, and choosing the closures exactly, reduces their number from 7,434 to 2,284. In both districts that have closed streets, the tool also closes the street that took the diverted traffic. What the plan depends on can be listed as well: 382 places where the map may be wrong, with the most important ones first.
 
 The traffic model now reproduces the main flows over the Danube and says that closing everything at once would load the main roads, which is a reason to build in steps. It is still too rough for single residential streets, so it cannot replace counting. The next step is not a larger model but a small number of pilots with counts before and after, designed together with the districts.
 
 \section*{Data and code availability}
 {\sloppy
-Code and tests are at \url{https://github.com/tgergo1/Superblocker} (GPL-3.0). All results come from one plan made by \texttt{backend/scripts/run\_budapest.py} on 25 December 2026, with inputs downloaded by \texttt{backend/scripts/fetch\_open\_data.py}. Settings and full results are in \texttt{docs/research/december-2026-runs.md}, and the list of places to visit is in \texttt{docs/research/runs-2026-12/sites-to-check.csv}. The figures are drawn by \texttt{docs/paper/figures.py}.\par}
+Code and tests are at \url{https://github.com/tgergo1/Superblocker} (GPL-3.0). All results come from one plan made by \texttt{backend/scripts/run\_budapest.py} on 25 December 2026, with inputs downloaded by \texttt{backend/scripts/fetch\_open\_data.py}. Settings and full results are in \texttt{docs/research/december-2026-runs.md}, and the list of places to visit is in \texttt{docs/research/runs-2026-12/sites-to-check.csv}. The closures and neighbourhoods are in \texttt{docs/research/runs-2026-12/plan} as tables and map layers, and the plan book is drawn from them by \texttt{docs/plan-book}. The figures are drawn by \texttt{docs/paper/figures.py}.\par}
 
 \section*{Changes from the November 2026 version}
 
@@ -499,6 +522,8 @@ The November version contained errors that this version corrects. Two choices of
 \end{itemize}
 
 An earlier version from 24 December 2026 had 2,277 closures. Two faults in the tool are corrected since. It ignored about 245 bollards, blocks and gates that OpenStreetMap maps in the middle of a street, so it offered drivers streets that are closed already. And it checked the access of residents without turn bans, which left 37 junctions with no legal way in or no legal way out. That version also kept the eight largest areas whole, used 800\,m zones in the traffic model, and tested that model against counts with a single random draw, which happened to be a favourable one.
+
+A version from the morning of 25 December 2026 had 2,290 closures. It used the street map of 31 August, which missed four months of changes. It also counted two separate streets between the same junctions as one, so at eight places it listed one closure where two are needed, and it drew 120 closures more than 15\,m away from their street.
 
 \begin{thebibliography}{99}\small
 

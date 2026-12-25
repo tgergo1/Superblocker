@@ -1,21 +1,27 @@
 # December 2026 runs: whole neighbourhoods and a fitted traffic model
 
-The runs behind `docs/paper/superblocks-budapest.tex`. The plan was built on 25 December 2026. It replaces every plan, cost and traffic number from before, also those of 24 December. The full traffic result, without per-street values, is in `runs-2026-12/impact.json`.
+The runs behind `docs/paper/superblocks-budapest.tex`. The plan was built on 25 December 2026. It replaces every plan, cost and traffic number from before, also those of 24 December and those of the morning of 25 December (2,290 closures on the map of 31 August). The full traffic result, without per-street values, is in `runs-2026-12/impact.json`.
 
 ## How to repeat them
 
 1. `backend/scripts/fetch_open_data.py --bbox 18.925,47.350,19.335,47.613 --year 2025` downloads the open layers. It picks the newest Overture release (2026-12-16 here). Bus and tram routes come from BKK's GTFS feed, because the Overpass server was out of reach.
-2. `backend/scripts/run_budapest.py plan --rounds 40 --workers 4 --out runs/whole.pkl` builds the plan from a cached Overpass response (streets of 31 August 2026). About 11 minutes on four cores.
-3. `backend/scripts/propose_divisions.py runs/whole.pkl --apply docs/research/runs-2026-12/dividing-lines.geojson --out runs/plan.pkl` puts in the approved lines through the very large areas.
-4. `backend/scripts/check_plan.py runs/plan.pkl` checks it with a separate route search. About two minutes.
-5. `backend/scripts/check_map_data.py runs/plan.pkl --roads data/roads.json --out runs/sites.csv` lists the places where a mistake in the map would change the plan. About 10 minutes.
-6. `backend/scripts/assess_street_use.py runs/plan.pkl --use data/street_use.json --out runs/street_use.json` covers walking, cycling, parking and deliveries. About 5 minutes.
-7. `backend/scripts/magdolna_test.py` runs the Magdolna test. About 12 minutes.
-8. `backend/scripts/run_budapest.py simulate --plan runs/plan.pkl --out runs/impact.json --workers 4` fits the traffic model to `budapest_counts.json` and compares today with the plan. About three hours on four cores with zones of 400 m; `--settings '{"zone_size_m": 800}'` takes a third of that. `--fitted runs/impact.json` repeats the comparison with the same fit, and `--settings '{"route_perception_seed": 1}'` draws other errors for the drivers.
-9. `backend/scripts/check_queues.py runs/plan.pkl runs/impact.json` compares the model's queues with the bus timetable. About 2 minutes.
-10. `docs/paper/figures.py --plan runs/plan.pkl --divisions runs/plan.geojson` draws the maps.
+2. `backend/scripts/update_streets.py streets-2026-08-31.json --out data/streets.json --boundary data/boundary.json` brings an older Overpass response up to date with OpenStreetMap's daily change files, for when no Overpass server can be reached. About 20 minutes for four months. `OVERPASS_CACHE` points the other scripts at the result.
+3. `backend/scripts/run_budapest.py plan --rounds 40 --workers 4 --out runs/whole.pkl` builds the plan. About 9 minutes on four cores.
+4. `backend/scripts/propose_divisions.py runs/whole.pkl --apply docs/research/runs-2026-12/dividing-lines.geojson --out runs/plan.pkl` puts in the approved lines through the very large areas.
+5. `backend/scripts/check_plan.py runs/plan.pkl` checks it with a separate route search. About two minutes.
+6. `backend/scripts/check_map_data.py runs/plan.pkl --roads data/roads.json --out runs/sites.csv` lists the places where a mistake in the map would change the plan. About 10 minutes.
+7. `backend/scripts/describe_plan.py runs/plan.pkl --roads data/roads.json --sites runs/sites.csv --out runs/plan-book` writes every closure with its street, corners, type and cost, and the building order. `docs/plan-book` draws the plan book and the spreadsheet from it.
+8. `backend/scripts/assess_street_use.py runs/plan.pkl --use data/street_use.json --out runs/street_use.json` covers walking, cycling, parking and deliveries. About 5 minutes.
+9. `backend/scripts/magdolna_test.py` runs the Magdolna test. About 12 minutes.
+10. `backend/scripts/run_budapest.py simulate --plan runs/plan.pkl --out runs/impact.json --workers 4` fits the traffic model to `budapest_counts.json` and compares today with the plan. About three hours on four cores with zones of 400 m; `--settings '{"zone_size_m": 800}'` takes a third of that. `--fitted runs/impact.json` repeats the comparison with the same fit, and `--settings '{"route_perception_seed": 1}'` draws other errors for the drivers.
+11. `backend/scripts/check_queues.py runs/plan.pkl runs/impact.json` compares the model's queues with the bus timetable. About 2 minutes.
+12. `docs/paper/figures.py --plan runs/plan.pkl --divisions runs/plan.geojson` draws the maps.
 
 The method behind these runs, and why it changed, is in `evidence-review-2026-12.md`.
+
+## The map
+
+The streets are those of 25 December 2026: a response of 31 August, plus 116 daily change files. 526 ways were added in and around the city, 112 are gone, about 5,170 were edited and 2,806 corners moved. The change files leave out corners that did not change themselves, so 165 corners of new and edited streets were looked up in the weekly planet file (`planet_nodes.py`). Both come from OpenStreetMap's bucket on AWS.
 
 ## The plan
 
@@ -23,32 +29,51 @@ The method behind these runs, and why it changed, is in `evidence-review-2026-12
 | --- | ---: |
 | Areas between main roads | 566, of which 8 over 1,000 ha |
 | Neighbourhoods once those 8 are divided | 582, and 12 stretches with hardly any streets |
-| Already free of shortcuts | 209 |
-| Shortcuts found, then left | 27,286, then 0 |
-| Closures | 2,290: 2,058 bollards, 196 bus gates, 36 resident gates |
-| Closures per neighbourhood that needs any | median 5, maximum 28; 138 need 1 to 3 |
+| Already free of shortcuts | 208 |
+| Shortcuts found, then left | 27,445, then 0 |
+| Closures | 2,284: 2,051 bollards, 198 bus gates, 35 resident gates |
+| Closures per neighbourhood that needs any | median 5, maximum 30; 141 need 1 to 3 |
 | Size of neighbourhoods that need closures | median 53 ha, largest 997 ha |
-| Blocks of streets with closures, proven cheapest | 608, 600 |
-| Cost in solver weights, lower bound | 6,158, 6,032 (gap 2.1%) |
+| Blocks of streets with closures, proven cheapest | 606, 598 |
+| Cost in solver weights, lower bound | 6,134, 6,006 (gap 2.1%) |
 | Main-road length with its own timetable delay | 63.5%; the rest gets the average, 36 s/km |
-| Separate check: main-road pairs with a shortcut left | 0 of 18,478 |
-| The same if drivers ignore turn bans on residential streets | 43 of 18,598 |
-| Junctions that lose every legal way in or out | 0 of 24,408 |
-| The same for people without a permit | 0 of 24,291 |
-| Junctions reachable only through a gate | 315 |
-| Shortcuts that open if drivers ignore today's signs | 1,204 |
-| Residents in the neighbourhoods | 1,801,993 |
+| Separate check: main-road pairs with a shortcut left | 0 of 19,075 |
+| The same if drivers ignore turn bans on residential streets | 44 of 19,191 |
+| Junctions that lose every legal way in or out | 0 of 24,496 |
+| The same for people without a permit | 0 of 24,375 |
+| Junctions that residents reach only through a gate | 341 |
+| Gates that let residents through | 51: the 35 resident gates and 16 of the bus gates |
+| Shortcuts that open if drivers ignore today's signs | 1,200 |
+| Residents in the neighbourhoods | 1,802,150 |
 | Trial cost, permanent cost | €14.4M, €25.7M |
-| Ten top-ranked pilots, trial cost | €705,000 |
+| Ten top-ranked pilots, trial cost | €707,500 |
 
-Two faults of the plan of 24 December (2,277 closures) are corrected:
+### Closures at street level
+
+`runs-2026-12/plan/` holds every closure and every neighbourhood as a table and as a map layer. Writing them out street by street showed two faults, both corrected:
+
+- Two separate streets between the same two junctions, such as the two sides of a square, were listed as one closure. The plan on the August map had 8 such places. Today's plan has 2, with a closure on each street.
+- A closure's position was the middle of a straight line between the two junctions. 120 of 2,290 lay more than 15 m from the street, the worst 260 m. It is now the middle along the street.
+
+### Building order
+
+| Stage | Neighbourhoods | Closures | With a camera | Trial | Permanent | Residents relieved | Share so far |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1. Pilots with counts | 5 | 65 | 7 | €425,000 | €744,000 | 41,505 | 5% |
+| 2. Best value, to half of the residents | 149 | 808 | 15 | €2,582,500 | €6,944,000 | 396,480 | 50% |
+| 3. Best value, to 80% of the residents | 91 | 732 | 72 | €4,530,000 | €8,160,000 | 281,060 | 82% |
+| 4. The rest | 129 | 679 | 139 | €6,910,000 | €9,880,000 | 153,321 | 100% |
+
+The pilots are VI-07, VII-07, VIII-16, XIII-09 and XIX-14. In 13 neighbourhoods of stage 4 fewer than 50 people live on a shortcut street. In 19 neighbourhoods, a shortcut is stopped only by a closure in another one, which has to come first or at the same time (column `build_after_or_with`).
+
+Two faults of the plan of 24 December (2,277 closures) were corrected on the morning of 25 December:
 
 - About 245 bollards, blocks and gates that OpenStreetMap maps in the middle of a street were ignored, so drivers were offered streets that are closed already.
 - Residents' access was checked without turn bans. In a plan with the barriers corrected, 37 junctions kept only a forbidden way in or out, for example at the wholesale market. The solver now counts only legal turns, with turning round allowed on side streets.
 
 The separate check first reported one pair with a 13-second shortcut (node 497093135 to 281414802). The saving is 9.8 seconds today. The check had timed the end of the main-road route on the planned streets, where a new closure removed the easy way on. Both searches now time route ends on today's streets.
 
-A first version of this plan left 97 inner-city junctions with no way in except streets that need a permit today, such as those of the pedestrian zones. The solver now keeps every junction reachable without a permit where it is today. That moved 15 closures and cost 0.8% more; the number of closures stayed the same.
+A first version of the plan on the August map left 97 inner-city junctions with no way in except streets that need a permit today, such as those of the pedestrian zones. The solver now keeps every junction reachable without a permit where it is today. That moved 15 closures and cost 0.8% more; the number of closures stayed the same.
 
 The small-cell plan from before December had 2,293 cells and 7,434 closures (€121M trial, €165M permanent) and left 435 pairs open.
 
@@ -72,17 +97,16 @@ On the rules of an earlier version (1.5 times the free-flow time on every main r
 
 | Doubt | Sites | Shortcuts that would open | Closures not needed |
 | --- | ---: | ---: | ---: |
-| Yards, car parks and alleys that cars may pass | 277 | 1,391 | 0 |
-| Gaps of up to 30 m between two streets | 80 | 471 | 0 |
-| Streets new, opened or changed since 31 August | 17 | 91 | 4 |
-| Roads that only TomTom has | 8 | 25 | 0 |
+| Yards, car parks and alleys that cars may pass | 281 | 1,467 | 0 |
+| Gaps of up to 30 m between two streets | 78 | 465 | 0 |
+| Roads that only TomTom has | 8 | 22 | 0 |
 | Streets too rough for a shortcut, driven at 15 km/h | 14 | 0 | 16 |
 | Gates that may be shut | 1 | 0 | 1 |
-| Turn bans at the 8 junctions where they forbid every way on | 0 | 0 | 0 |
+| Turn bans at the 7 junctions where they forbid every way on | 0 | 0 | 0 |
 
-The first 10 places account for 565 of the 1,978 shortcuts and the first 50 for 1,178. A shortcut that runs over several places is counted once. 59 more effects could not be tied to a place. Three places lie in the ten top-ranked pilots: a 3 m gap at Templom tér (XIX), an alley near Béke utca (XIII) and one off Andrássy út (VI).
+The first 10 places account for 573 of the 1,954 shortcuts and the first 50 for 1,182. A shortcut that runs over several places is counted once. 47 more effects could not be tied to a place. Three places lie in the ten top-ranked pilots: a 3 m gap at Templom tér (XIX), an alley near Béke utca (XIII) and one off Andrássy út (VI).
 
-Since August, 182 pieces of street (18.5 km) inside the city were added to the map or opened to cars, and the rules changed on 152 others. Download the streets again before drawing an area.
+The same check on the August map found 397 places. 17 of them were streets that had been added, opened to cars or given other rules since, and those alone would have opened 91 shortcuts. That is why the plan was rebuilt on today's map. Bring the streets up to date again before drawing an area.
 
 ## Dividing the eight largest areas
 
@@ -123,7 +147,7 @@ From `assess_street_use.py`; all values are in `runs-2026-12/street-use.json`.
 
 Lujza utca is a miss: the count fell and the shortcut search shows no change. On the old network the solver needs four, three and five filters. Under every assumption it closes Teleki László tér, where Karácsony Sándor utca ends. The city plan has a bus gate on Karácsony Sándor utca today. Counts: [district VIII, December 2023](https://jozsefvaros.hu/otthon/hirdetotabla/hirek/2023/12/hogyan-alakul-a-magdolna-negyed-forgalomcsillapitasa/).
 
-**Belső-Erzsébetváros (district VII, 2023 and 2025).** With the built scheme in the data, 52 shortcuts remain. The plan adds eleven closures: Akácfa, Dob (two, one of them a resident gate), Dohány (bus gate), Kertész, Király, Nagy Diófa (two), Nyár, Síp and Székely Mihály utca. Síp utca is where [Levegő Munkacsoport counted 500 to 800 more cars a day](https://telex.hu/belfold/2025/08/29/budapest-bulinegyed-setaloutca-dob-utca-autoforgalom-levego-munkacsoport) after the pedestrian zone opened.
+**Belső-Erzsébetváros (district VII, 2023 and 2025).** With the built scheme in the data, 46 shortcuts remain. The plan adds nine closures: Akácfa, Dob, Dohány (bus gate), Kertész, Nyár, Paulay Ede, Síp, Székely Mihály and Wesselényi utca (bus gate). Síp utca is where [Levegő Munkacsoport counted 500 to 800 more cars a day](https://telex.hu/belfold/2025/08/29/budapest-bulinegyed-setaloutca-dob-utca-autoforgalom-levego-munkacsoport) after the pedestrian zone opened.
 
 ## Traffic model
 

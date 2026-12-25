@@ -272,6 +272,20 @@ def cut_off(graph, changes, bans, permits: bool) -> tuple[int, list]:
     return len(today), sorted(today - served(changes))
 
 
+def without_permits(changes) -> list:
+    """The plan with every gate shut to residents."""
+    return [
+        change.model_copy(
+            update={
+                "allowed_vehicle_classes": [
+                    kind for kind in change.allowed_vehicle_classes if kind != VehicleClass.PERMIT
+                ]
+            }
+        )
+        for change in changes
+    ]
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("plan")
@@ -297,6 +311,8 @@ def main() -> None:
         print(f"{len(lost)} of {today} junctions lose every legal way in or out for {who}")
         if lost:
             print("  " + ", ".join(map(str, lost[:20])))
+    today, lost = cut_off(graph, without_permits(changes), bans, True)
+    print(f"{len(lost)} of {today} junctions are reached only through a gate that residents may pass")
 
 
 if __name__ == "__main__":

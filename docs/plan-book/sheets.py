@@ -852,6 +852,8 @@ class Book:
             words.append(
                 f"Stays open to residents: only way in for {listed(closure['only_way_in_for'][:4])}."
             )
+        elif closure["residents_pass"]:
+            words.append("Stays open to residents, because bollards would cut somebody off.")
         return " ".join(words)
 
     def notes(self, page: dict) -> None:

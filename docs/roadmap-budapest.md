@@ -26,6 +26,11 @@ The reevaluation of 2026-12-24 found that the plan was not airtight, that the tr
   - the eight areas over 1,000 ha are divided along approved lines (`propose_divisions.py`);
   - walking, cycling, parking and deliveries are measured (`assess_street_use.py`);
   - the traffic model has zones of 400 m instead of 800 m, its test against counts is repeated with four random draws, and the bridge delays and the peak-hour share have ranges.
+- [x] The whole plan at street level (25 December 2026, 2,284 closures on the map of that day):
+  - `update_streets.py` brings the saved streets up to date without an Overpass server;
+  - `describe_plan.py` names every closure with its street and corners, and puts the neighbourhoods into a building order;
+  - `docs/plan-book` draws a sheet for each of the 374 neighbourhoods that need closures, and a spreadsheet;
+  - two streets between the same junctions get a closure each, and closures lie on their street.
 
 ## Done
 

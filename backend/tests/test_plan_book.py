@@ -161,6 +161,7 @@ def test_every_closure_becomes_a_row_and_a_point(tmp_path):
         "ends": [{"corner": "Main"}, {"corner": "Cross"}],
         "block_metres": 100,
         "kind": "bus gate",
+        "residents_pass": True,
         "lines": ["7", "8E"],
         "shortcuts_stopped": 2,
         "only_way_in_for": [],

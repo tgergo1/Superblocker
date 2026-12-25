@@ -33,6 +33,7 @@ WIDTHS = {
     "to": 26,
     "kind": 14,
     "bus_lines": 22,
+    "residents_pass": 14,
     "only_way_in_for": 34,
     "quarters": 32,
     "between": 48,
@@ -46,7 +47,8 @@ WIDTHS = {
 TITLES = {
     "trial_eur": "Trial, €",
     "permanent_eur": "Permanent, €",
-    "only_way_in_for": "Only way in for (stays open to residents)",
+    "residents_pass": "Open to residents",
+    "only_way_in_for": "Only way in for",
     "count_before": "Count traffic before and after on",
     "count_after": "Count afterwards also on",
     "residents_on_shortcuts": "Residents on a shortcut street",
@@ -190,7 +192,8 @@ def main() -> None:
         "Places to check: where a mistake in the map would change the plan.",
         "",
         "Bollards: planters and a bollard that emergency services can open. Walking and cycling pass.",
-        "Bus gate: sign and camera. Buses, trolleybuses, trams and emergency vehicles pass.",
+        "Bus gate: sign and camera. Buses, trolleybuses, trams and emergency vehicles pass. Where "
+        "the gate is somebody's only way in, residents pass too (column Open to residents).",
         "Resident gate: sign and camera. Residents, visitors and deliveries pass as well.",
         "Costs are assumed unit prices for the closure alone. Nobody has checked the plan on site.",
         "",

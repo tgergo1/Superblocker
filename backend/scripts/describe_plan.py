@@ -79,6 +79,11 @@ def kind_of(data: dict) -> str:
     return value[0] if isinstance(value, list) else value
 
 
+def residents_pass(closure) -> bool:
+    """Whether residents, their visitors and deliveries may drive through a closure."""
+    return VehicleClass.PERMIT in closure.allowed_vehicle_classes
+
+
 def joined(names: list[str]) -> str:
     return " / ".join(names) if names else NO_NAME
 
@@ -453,7 +458,7 @@ class Book:
             (u, v) for u, v in self.graph.edges() if u in lost and v in lost and u != v
         )
         graph.add_nodes_from(lost)
-        gates = {street(c.u, c.v) for c in changes if c.filter_type == "camera_gate"}
+        gates = {street(c.u, c.v) for c in changes if residents_pass(c)}
         for pocket in nx.connected_components(graph):
             names = Counter()
             for u, v in self.graph.edges(pocket):
@@ -502,6 +507,7 @@ class Book:
             closures = []
             for count, item in enumerate(self._closure_order(area), start=1):
                 record = self.closure(count, item, facts["code"])
+                record["residents_pass"] = residents_pass(item)
                 record["only_way_in_for"] = behind.get(street(item.u, item.v), [])
                 closures.append(record)
             routes = Counter()
@@ -661,6 +667,7 @@ def closure_rows(book: dict) -> list[dict]:
             "kind": item["kind"],
             "bus_lines": ", ".join(item["lines"]),
             "shortcuts_stopped": item["shortcuts_stopped"],
+            "residents_pass": "yes" if item["residents_pass"] else "",
             "only_way_in_for": ", ".join(item["only_way_in_for"]),
             "trial_eur": round(item["trial_eur"]),
             "permanent_eur": round(item["permanent_eur"]),

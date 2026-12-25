@@ -88,7 +88,8 @@ CLOSURES = {
     ),
     "bus gate": (
         "A sign and a camera on a street with a bus, trolleybus or tram.",
-        "As above, and public transport and emergency vehicles without stopping.",
+        "As above, and public transport and emergency vehicles without stopping. Residents too, "
+        "where the sheet says that it stays open to them.",
         "€40,000<br/>€40,000",
     ),
     "resident gate": (

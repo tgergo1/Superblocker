@@ -96,16 +96,16 @@ Run on 2026-12-25 with default settings on the exact administrative polygon ([fu
 | Result | Value |
 | --- | ---: |
 | Neighbourhoods between main roads | 582, once the eight largest areas are divided |
-| Already free of shortcuts | 209 |
-| Closures | 2,290 (2,058 bollards, 196 bus gates, 36 resident gates) |
+| Already free of shortcuts | 208 |
+| Closures | 2,284 (2,051 bollards, 198 bus gates, 35 resident gates), each with its street and corners in [a table](docs/research/runs-2026-12/plan/closures.csv) |
 | Closures per neighbourhood that needs any, median | 5 |
-| Blocks of streets whose closures are proven to be the cheapest | 600 of 608 |
-| Shortcuts found, then left | 27,286, then 0 |
-| Shortcuts left in a separate check | 0 of 18,478 junction pairs |
-| Junctions that lose every legal way in or out by car | 0 of 24,408 |
-| Places where a mistake in the map would change the plan | 397, [listed](docs/research/runs-2026-12/sites-to-check.csv) with the most important first |
+| Blocks of streets whose closures are proven to be the cheapest | 598 of 606 |
+| Shortcuts found, then left | 27,445, then 0 |
+| Shortcuts left in a separate check | 0 of 19,075 junction pairs |
+| Junctions that lose every legal way in or out by car | 0 of 24,496 |
+| Places where a mistake in the map would change the plan | 382, [listed](docs/research/runs-2026-12/sites-to-check.csv) with the most important first |
 | Release status | `model_only`; no traffic counts or address dataset |
-| Run time | 11 minutes with `--rounds 40`; the default of 12 rounds is faster and proves fewer blocks |
+| Run time | 9 minutes with `--rounds 40`; the default of 12 rounds is faster and proves fewer blocks |
 
 ## Evidence inputs
 
@@ -228,11 +228,14 @@ The traffic simulator (`POST /api/v1/simulation/capacity`) routes movement by mo
 
 ### What the map gets wrong, and what else a plan changes
 
-Three scripts read a plan that `backend/scripts/run_budapest.py plan` has saved:
+Four scripts read a plan that `backend/scripts/run_budapest.py plan` has saved:
 
 - `check_map_data.py` makes the map wrong in the ways it can be wrong (missing alleys, gaps of a few metres, shut gates, impossible turn bans and more), searches again with the plan's closures in place, and writes a CSV of the places where the answer changes, worst first. Visit those before building.
 - `propose_divisions.py` proposes lines that divide very large areas along quarter borders, rivers and the edge of built-up land, never across a shortcut. `--apply` puts approved lines into the plan.
 - `assess_street_use.py` reports what the plan does for walking, cycling, parking and deliveries.
+- `describe_plan.py` writes every closure with its street, corners, type and cost, and puts the neighbourhoods into a building order. [`docs/plan-book`](docs/plan-book/README.md) turns that into a book with a sheet for each neighbourhood, and a spreadsheet.
+
+`update_streets.py` brings a saved Overpass response up to date from OpenStreetMap's daily change files, for when no Overpass server can be reached.
 
 ### Walking access to public transport
 
