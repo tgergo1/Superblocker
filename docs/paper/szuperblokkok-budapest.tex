@@ -1,0 +1,772 @@
+% Hungarian version of superblocks-budapest.tex. Keep the two in step.
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\PassOptionsToPackage{defaults=hu-min,postpara=unchanged}{magyar.ldf}
+\usepackage[magyar]{babel}
+\usepackage{microtype}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{siunitx}
+\usepackage{enumitem}
+\usepackage{graphicx}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[hidelinks]{hyperref}
+\usepackage{xurl}
+
+\graphicspath{{figures/hu/}}
+\sisetup{group-separator={\,},group-minimum-digits=5,output-decimal-marker={,}}
+\setlist{itemsep=2pt,topsep=4pt}
+\setlength{\belowcaptionskip}{6pt}
+
+\title{Szuperblokkok Budapesten:\\egész környékek automatikus tervezése\\és próbája két megvalósult forgalomcsillapításon}
+\author{Várhelyi-Tóth Gergely}
+\date{2026. december}
+
+\begin{document}
+\shorthandoff{:;!?}
+\maketitle
+
+\begin{abstract}
+\noindent A szuperblokk a környék körüli főutakon tartja az átmenő forgalmat, miközben belül minden cím elérhető marad autóval. Aki kézzel tervez ilyet, annak meg kell találnia minden útvonalat, amelyen egy autós átvághat, és úgy kell lezárnia, hogy közben egyetlen utca se váljon elérhetetlenné, és egyetlen busz se akadjon el. Bemutatunk egy nyílt forráskódú eszközt, amely ezt az OpenStreetMap adataiból egy egész városra elvégzi, és alkalmazzuk Budapestre.
+Az eszköz felsorol minden olyan, lakóutcákon vezető útvonalat két főúti csomópont között, amely csúcsidőben legalább 10 másodperccel gyorsabb a főutaknál. Ezután egy egészértékű program megkeresi a lezárásoknak azt a legolcsóbb halmazát, amely mindegyiket megállítja. A buszos utcákba buszkapu kerül, célforgalmi kapu pedig oda, ahol a szűrő valakit elvágna a behajtástól.
+Budapesten 582 környék fekszik a főutak között. Közülük 208-ban ma sincs átmenő útvonal. A többi 374 környéken összesen 2284 lezárásra van szükség, környékenként jellemzően (medián) 5-re. Nincs olyan működő terv, amely 2,1\%-nál többel olcsóbb lehetne. Egy külön útvonalkeresés 19\,075 főúti csomópontpárt vizsgált meg, és egyetlen megmaradt átmenő útvonalat sem talált, miközben minden lakó szabályosan be és ki tud hajtani autóval. Az összes lezárás próbaváltozata az eszköz saját egységáraival nagyjából 14 millió euróba kerülne. A tanulmányhoz tartozó tervkönyv környékenként mutatja meg az összes lezárást a maga utcájában, és javaslatot ad az építés sorrendjére is.
+A tervet két olyan forgalomcsillapítással vetjük össze, amelyet budapesti kerületek már megépítettek. Az eszköz mindkét helyen lezárja azt az utcát, amelyre a forgalom átterelődött.
+Azt is megvizsgáljuk, mitől függ a terv, és mi mást változtat meg. 382 helyen a térkép hibája megváltoztatná; felsoroljuk, melyiket érdemes először megnézni. Azoknak a lakosoknak az aránya, akik átmenő útvonal menti mellékutcában élnek, 48\%-ról nullára csökken. A rövid kerékpárutak közül 1\% alattiról 20\%-ra nő azok aránya, amelyek végig nyugodt utcákon megtehetők. A mellékutcai üzletekbe tartó áruszállítás átlagosan 1,7 perccel tart tovább.
+Egy városi szintű forgalmi modell, amelyet közzétett hídforgalmi számlálásokhoz illesztettünk, azt jelzi, hogy ha az összes lezárás egyszerre épülne meg, az autóforgalom a lakóutcákon csaknem a felére csökkenne, a csúcsidei autós utak pedig 11--15\%-kal hosszabb ideig tartanának. Ezek az összesített értékek minden általunk változtatott feltevés mellett fennállnak, a közölt tartományokon belül. Az egyes lakóutcákon viszont a modell nem állja ki a számlálásokkal való összevetés próbáját, ezért ott nem használjuk.
+Arra jutunk, hogy a tervezési módszer készen áll arra, hogy valódi környékeken segítse a kerületi mérnökök munkáját, és hogy az első mintaterületek körüli forgalomszámlálásnak meg kell előznie minden városi szintű előrejelzést.
+\end{abstract}
+
+\section{Bevezetés}
+
+Sok lakóutcán olyan forgalom halad át, amely nem ott indul, és nem is oda tart. A navigációs alkalmazások minden olyan utcába beküldik az autósokat, amellyel egy percet nyerni lehet, és ez zajt, légszennyezést és veszélyt visz olyan utcákba, amelyek a házak megközelítésére épültek.
+
+A szuperblokk (katalánul \emph{superilla}) a hálózat átalakításával felel erre. A háztömbök egy csoportját főutak veszik körül, ezek viszik az átmenő forgalmat. Belül néhány forgalomszűrő (\emph{modal filter}), egyirányú hurok vagy kapu gondoskodik arról, hogy bármely két főút között minden belső út lassabb legyen, mint a kerülő, a lakók, az áruszállítók és a mentők mégis minden kapuhoz eljutnak. Az elképzelést Salvador Rueda és a barcelonai városökológiai ügynökség dolgozta ki \citep{rueda2019}. A legjobban dokumentált megvalósításai Barcelona 2016-os programja, Gent 2017-es közlekedési terve és London csökkentett forgalmú lakónegyedei (\emph{low-traffic neighbourhoods}).
+
+A rossz helyre tett szűrő elzár egy utcát, feltart egy buszt, vagy a szomszédos háztömbök közé küldi a forgalmat. Az utóbbit a legnehezebb előre látni: a beavatkozás lezárja a legforgalmasabb menekülőutat, a forgalom pedig egy utcával arrébb költözik. Az összes lehetséges kerülő előzetes megtalálása útvonal-keresési feladat, tehát kiszámítható. Ez a tanulmány négy kérdést tesz fel Budapestről:
+\begin{enumerate}
+  \item Meg lehet-e találni és le lehet-e zárni automatikusan, nyílt adatokból egy város minden érdemi átmenő útvonalát úgy, hogy egyetlen lakó se maradjon behajtási lehetőség nélkül?
+  \item Mennyire függ a terv a térkép hibáitól, és mit változtat meg azoknak, akik gyalogolnak, kerékpároznak, parkolnak vagy árut szállítanak?
+  \item Egyezik-e az eredmény azzal, ami abban a két budapesti kerületben történt, ahol már zártak le utcákat az átmenő forgalom elől?
+  \item Mennyire lehet megbízni egy nyílt adatokból épített városi szintű forgalmi modellben, ha egy ilyen terv hatását kell megjósolnia?
+\end{enumerate}
+
+\section{Háttér és korábbi munkák}
+
+Egy-egy ilyen területen belül a forgalom megbízhatóan csökken. Az, hogy a környező utcákon mi történik, attól függ, mennyi forgalom tűnik el, és mennyi terelődik át.
+
+\paragraph{Barcelona.} A poblenoui és a Sant Antoni-i szuperblokk erősen csökkentette a belső forgalmat. Sant Antoniban a NO$_2$ szintje 25\%-kal (14,6\,\si{\micro\gram\per\cubic\metre}), a PM$_{10}$-é 17\%-kal csökkent, Hortában viszont összességében nem volt szignifikáns változás, a poblenoui lakók pedig arról számoltak be, hogy a forgalom a környező utcákba húzódott \citep{perez2025}. A teljes, 503 szuperblokkból álló elképzelés egészségügyi hatásvizsgálata évente mintegy 667 elkerült korai halálesetet becsült \citep{mueller2020}. Ez feltételezi, hogy a kiszorított forgalom nagy része eltűnik. A számlálások ezt csak részben támasztják alá: a forgalmi sávot vesztett utcákon a forgalom 14,8\%-kal csökkent a város többi részéhez képest, a szomszédos utcákon alig változott ($+$0,7\%), a teljes hatásterületen pedig 4,1\%-kal csökkent \citep{nellodeakin2022}. Az Eixample 2023-ban megnyílt zöld tengelyein a napi átlagos zajszint 3,1\,dB-lel lett alacsonyabb \citep{nellodeakin2026}.
+
+\paragraph{Gent, Leuven és Bécs.} Gent 2017-ben hat szektorra osztotta a belvárosát, amelyek között autóval csak a körgyűrűn lehet közlekedni \citep{ghent2017}. Leuven 2016-os közlekedési terve 8\%-kal csökkentette a belváros autóforgalmát és 32\%-kal növelte a kerékpározást, miközben a körgyűrűn az autóforgalom 9\%-kal nőtt \citep{leuven2017}. Egy MATSim modellel készült bécsi tanulmány 61 változatot szimulált legfeljebb 46 szuperblokkal, és azt találta, hogy a belső autós utak száma nagyjából a szuperblokkok számával arányosan csökken \citep{mueller2023}.
+
+\paragraph{London.} 46 csökkentett forgalmú lakónegyedben az átlagos belső forgalom napi 1780 járműről 930-ra csökkent, miközben a háttértrendek alapján 1745 lett volna várható; a határoló utak forgalma átlagosan alig változott \citep{thomas2024}. Az egyes területek eredményei nagyon eltérnek. Az újabb kutatások magukat az autósokat követik. Hét északkelet-londoni terület telefonos nyomvonalai szerint a belső forgalom nagyjából a felére esett, a határoló utakon nem volt szignifikáns változás, a lakók 21\%-kal kevesebb autós úton hagyták el a területet, és a korábban áthajtó autósok útja mintegy 14\%-kal lett hosszabb \citep{zhang2026}. Öt terület határoló útjain a menetidő az első évben 8,6\%-kal nőtt (95\%-os megbízhatósági intervallum: 2,6--15,0\%), a második évtől pedig jellemzően visszatért a régi szintre \citep{furlong2026times}.
+
+\paragraph{Biztonság.} A sérülésekről is Londonból származik a legjobb bizonyíték. 113 területen a belső utcákon a sérülések száma 35\%-kal (95\%-os intervallum: 29--40\%), a halálos és súlyos sérüléseké 37\%-kal (24--48\%) csökkent, a határoló utakon pedig nem változott ($-$2\%, $-$5 és $+$2\% között) \citep{furlong2025}. Ahol a beavatkozást visszavonták, ott az eredmény is elveszett.
+
+\paragraph{Eltűnő forgalom.} Mintegy 100 útszűkítés áttekintése azt mutatta, hogy a forgalom az érintett utakon átlagosan 41\%-kal csökkent, és ennek kevesebb mint a fele jelent meg újra a közelben \citep{cairns2002}.
+
+\paragraph{Számítógépes tervezés.} \citet{eggimann2022} sok városban azonosított lehetséges szuperblokkokat az utcahálózat geometriájából. A superblockify csomag egész városokat oszt szuperblokkokra azzal a szabállyal, hogy átmenő forgalom nem lehet; szerzői 180 városra alkalmazták \citep{superblockify}. A területeket megrajzolja, de szűrőket nem helyez el. Az A/B Street lakónegyed-eszköze megmutatja a területen átvezető rövidítéseket, és a felhasználó kézzel tehet ki szűrőket \citep{abstreet}. \citet{nguyen2024} többszempontú szűréssel 49 szuperblokkot választottak ki Bolognában, és 592 forgalomszámláló detektorral ellenőrzött mikroszkopikus szimulációban vizsgálták őket. \citet{clough2025} egyensúlyi modellel keresték a forgalomszűrők legjobb helyét. \citet{fonseca2026} Bogotában úgy keresik a valószínű menekülőutakat, hogy a szabad áramlás sebességével számolt útvonalakat a mért csúcsidei sebességgel számoltakkal vetik össze. A mi hozzájárulásunk ezek közé esik: egy egész városra kiválasztjuk a szűrőket, igazoljuk, hogy a számuk mennyire van közel a lehető legkisebbhez, minden főúti csomópontpárt megvizsgálunk, maradt-e köztük átmenő útvonal, ellenőrizzük minden lakó behajtását, és az eredményt összevetjük megépült beavatkozásokkal.
+
+\paragraph{Budapest.} A városnak nincs az egész városra kiterjedő szuperblokkprogramja, de két kerülete már zárt le utcákat az átmenő forgalom elől. A VIII. kerület 2023 októberében a Magdolna utcában elhelyezett három forgalomterelővel csillapította a Magdolna negyed forgalmát, és közzétette az előtte és utána végzett számlálásokat \citep{magdolna2023}. A VII. kerület 2023 januárjában kamerával ellenőrzött, engedélyhez kötött behajtási pontokat állított fel a belső negyedében \citep{erzsebetvaros2022}, 2025 júniusában pedig sétálóövezetet hozott létre a Dob utca környékén \citep{telexsip}. \Aref{sec:districts}.~szakasz mindkettőt felhasználja.
+
+\section{Adatok}\label{sec:data}
+
+Minden bemenő adat nyílt, és regisztráció nélkül elérhető (\ref{tab:data}.~táblázat), így a vizsgálat Budapestre megismételhető, vagy egy másik városra is lefuttatható.
+
+\begin{table}[ht]
+\centering\small
+\caption{A felhasznált adatok.}\label{tab:data}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright}p{3.4cm}>{\raggedright}X>{\raggedright\arraybackslash}X@{}}
+\toprule
+Réteg & Forrás & Mire használjuk \\
+\midrule
+Utcák: 24\,870 csomópont & OpenStreetMap az OSMnx segítségével \citep{boeing2017}, 2026. december 25. & Területek, átmenő útvonalak, szűrők, útkapacitás \\
+Kanyarodási tilalmak & OSM-relációk az Overture Maps 2026-12-16-i kiadásából & Mely kanyarodások szabályosak \\
+Gyalogutak, átkelők, üzletek, iskolák, járdaszegélyek & OSM, valamint az Overture Maps helyszínei, ugyanaz a kiadás & Gyaloglás, kerékpározás, parkolás és áruszállítás \\
+Az OSM-ből hiányzó utak & TomTom-utak az Overture Maps ugyanazon kiadásából & A térkép ellenőrzése \\
+Városrészek & Hivatalos városrészhatárok az OSM-ben & A legnagyobb területek felosztása \\
+Busz-, trolibusz- és villamosvonalak & A BKK menetrendi adatai (GTFS) & Hol kell a szűrőnek buszkapunak lennie; melyik főút mennyire lassul le csúcsidőben \\
+Lakosok & Meta High Resolution Settlement Layer, 30\,m & Az utazások kiindulópontja, lakosok területenként \\
+Munkahelyek (becsült) & Az Overture helyszínei és épületei & Az utazások célpontja \\
+Hídforgalom, 2024 & BKK, átlagos munkanap \citep{bkkbridges} & A forgalmi modell illesztése \\
+Autók a városhatáron & Budapesti Mobilitási Terv 2030 \citep{bmt} & A városon kívülről érkező utazások \\
+Torlódás & TomTom Traffic Index 2025 \citep{tomtom2025} & Csúcsidei menetidő \\
+NO$_2$, 2025 & 10 budapesti mérőállomás az OpenAQ-ból & A NO$_2$-modell illesztése \\
+Számlálások városrészekben & VIII. \citep{magdolna2023} és XIII. kerület \citep{ujlipotvaros} & Csak ellenőrzés, nem illesztés \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Az utcákat először 2026. augusztus 31-én töltöttük le, majd annak a 116 napi változásfájlnak a segítségével frissítettük, amelyet az OpenStreetMap december 25-ig közzétett. Ez alatt a városban és környékén 526 utcaszakasz került fel a térképre, 112 lekerült róla, és több mint 5000 módosult. Minden alábbi eredmény a frissített térképre épül.
+
+Háromféle címke többet számít, mint elsőre látszik. Az OpenStreetMapben autók elől lezártként, engedélyhez kötöttként vagy „kivéve célforgalom” jelzéssel szereplő utcákat ennek megfelelően kezeljük, ezért egy kerület által már lezárt utcát nem kínálunk fel az autósoknak. Az utca közepére térképezett pollerek, betontömbök és növényládák lezárják az utcát, hacsak a címkéjük szerint autóval is át lehet jutni rajtuk. A buszsávokat nem számítjuk bele az út kapacitásába.
+
+A BKK stratégiai modelljében (EFM~3.0) és a főváros több száz számlálóberendezésében sokkal jobb forgalmi adatok vannak \citep{bkkefm,bkkcounters}. Ezek nem jelentek meg nyílt fájlként, és nem használtuk őket.
+
+\section{Módszer}\label{sec:method}
+
+\subsection{Környékek}
+Főútnak tekintünk minden utcát, amelyet az OpenStreetMap a \emph{motorway}, \emph{trunk}, \emph{primary}, \emph{secondary} vagy \emph{tertiary} osztályba sorol, tehát az autópályáktól a gyűjtőutakig. Az általuk közrefogott területek a környékek. Mindegyiket egyben tartjuk. Az eszköz egy korábbi változata 6--20 hektáros cellákra vágta ezeket a területeket, és a vágások mentén minden utcába szűrőt tett, amihez több mint háromszor ennyi lezárás kellett (\ref{sec:plan}.~szakasz).
+
+Ahol egyetlen főút sem szel át egy erdőt, a repülőteret vagy a folyót, ott egy terület nagyon nagy lehet. A nyolc, 1000 hektárnál nagyobb területet olyan vonalak mentén osztjuk fel, amelyeket az emberek már ismernek: a hivatalos városrészek határán, a Duna közepén és a beépített terület szélén. Egyik vonal sem vághat el ma létező átmenő útvonalat, mert akkor a két oldalán lévő lezárásoknak egyszerre kellene megépülniük. A vonalak semmit sem zárnak le. Csak azt mondják meg, mely lezárások tartoznak össze.
+
+\subsection{Mi számít átmenő útvonalnak}
+Átmenő útvonalnak azt a lakóutcákon vezető útvonalat nevezzük két főúti csomópont között, amely a reggeli csúcsban legalább 10 másodperccel gyorsabb a főutakon vezető leggyorsabb útvonalnál. Egy útvonal ideje három részből áll.
+\begin{itemize}
+  \item \emph{Haladás} a megengedett sebességgel.
+  \item \emph{Csomópontok.} Pusztán a sebességhatárokkal számolva az utak nagyjából egyötöddel gyorsabbnak látszanak a valóságosnál, és ennek a hibának a nagy része eltűnik, ha a kanyarodást és a forgalomirányítást is számításba vesszük \citep{boeing2026}. Ezért egy csomóponton minden áthaladás jellemző késleltetéssel jár: jelzőlámpánál 12--25 másodperccel, elsőbbségadásnál 6--12 másodperccel, főútvonalról balra kanyarodva 3 másodperccel. A kanyarodási tilalmak minden utcában érvényesek.
+  \item \emph{Sorok}, kizárólag a főutakon. A BKK menetrendje több percet ad a buszoknak ott, ahol a forgalom feltartja őket. A buszok és trolibuszok 6:45 és 8:45 között tervezett menetidejéből levonjuk a késő estére tervezettet, és ezt tekintjük az egyes főutak soridejének, irányonként. A menetrendek egész perceket tartalmaznak, és a megállók között gyakran interpoláltak \citep{kalika2026}, ezért minden pont körül 3\,km-en hasonlítjuk össze őket, sohasem megállótól megállóig. Amelyik főúton nem jár busz, az az átlagot kapja.
+\end{itemize}
+A két főúti csomópontot összekötő, 40\,m-nél rövidebb lakóutcai szakasz, például egy körút két pályája közötti átkötés, a csomópont részének számít.
+
+Minden főúti csomópontpárt megvizsgálunk, bárhol fekszik is a kettő, és bármely területeken halad is át az útvonal. Feltételezzük, hogy az autós betartja a „Behajtani tilos, kivéve célforgalom” táblát. Külön megszámoljuk, hány további átmenő útvonal nyílna meg, ha az autósok figyelmen kívül hagynák.
+
+\subsection{A lezárások kiválasztása}
+A lezárások egy halmaza akkor működik, ha minden átmenő útvonalon van legalább egy közülük, és minden lakónak marad szabályos útja be- és kifelé is. A szabályos itt azt jelenti, hogy az egyirányú utcákon a megengedett irányban, tiltott kanyarodás nélkül, bár a mellékutcákban meg lehet fordulni. A legolcsóbb működő halmazt keressük. Egy busz-, trolibusz- vagy villamosvonal által használt utca lezárása 16-szor annyiba kerül, mint egy másiké, ezért a megoldó lehetőleg máshol zár le. A lakókat átengedő kapu 16-tal többe kerül, mint egy lezárás ugyanabban az utcában.
+
+Ha minden átmenő útvonalat ismernénk, a feladat a minimális lefogó halmaz (\emph{minimum hitting set}) megkeresése volna, amelyet egészértékű programozással meg lehet oldani. Nem ismerjük azonban mindet, mert ha egy útvonal lezárul, az autósok a következő legjobbat választják. Az implicit lefogó halmaz módszerét használjuk \citep{moreno2013}. Jelölje $x_e$ az $e$ utca lezárását, $g_e$ pedig az ott álló célforgalmi kaput. A módszer a következőt oldja meg:
+\begin{equation}
+\begin{gathered}
+  \min \sum_e \left(c_e x_e + (c_e+16)\, g_e\right)
+  \quad\text{feltéve, hogy}\\
+  \sum_{e\in P}(x_e+g_e)\ge 1 \;\;\forall P\in\mathcal{P},
+  \qquad
+  \sum_{e\in F} x_e \le |F|-1 \;\;\forall F\in\mathcal{F},
+\end{gathered}
+\end{equation}
+ahol $\mathcal{P}$ az eddig talált átmenő útvonalakat tartalmazza, $\mathcal{F}$ pedig a lezárásoknak azokat a halmazait, amelyekről kiderült, hogy valakit elvágnak. Ezután átkutatja a lezárt hálózatot, hozzáveszi a kimaradt átmenő útvonalakat és elvágásokat, majd újra megoldja a feladatot. A még fel nem fedezett szabályok csak drágíthatják a tervet, ezért minden megoldás alsó korlát minden működő tervre. Az első olyan megoldás tehát, amelyhez már nem kell új szabály, a létező legolcsóbb terv.
+
+A feladat összefüggő lakóutcák független tömbjeire esik szét, amelyek elég kicsik ahhoz, hogy egyenként megoldhatók legyenek. Ha egy tömb a megadott számú körön belül nem fejeződik be, a megoldó megtartja a talált legjobb működő tervet, és közli az alsó korláttól mért eltérést. Az eszköz egy korábbi változata mindig a legforgalmasabb utcát zárta le először, majd ezt ismételte, anélkül hogy tudta volna, milyen messze maradt a legjobb tervtől.
+
+Ha ugyanazt a két csomópontot két külön utca köti össze, például egy tér két oldala, akkor mindkettő kap egy-egy lezárást. Ezután minden lezárás típust kap. Ahol közösségi közlekedés jár, oda kamerával ellenőrzött buszkapu kerül. Ahol valaki csak azon az utcán tud behajtani, oda kamerával ellenőrzött célforgalmi kapu; ha ezt az utcát busz is használja, akkor a buszkapu a lakókat is átengedi. Minden más helyre poller kerül, amelyet a mentők és a tűzoltók ki tudnak nyitni.
+
+\subsection{Ellenőrzések}
+\begin{enumerate}
+  \item \textbf{Átmenő útvonalak.} Egy második, a megoldótól függetlenül megírt keresés a tervezett hálózaton újra végignézi az összes főúti csomópontot. Ezt olyan autósokkal is megismételjük, akik a lakóutcákban figyelmen kívül hagyják a kanyarodási tilalmakat. Mindkét keresés a mai utcákon méri az útvonal két végének idejét, hogy egy csomópont melletti lezárástól ne látsszon lassabbnak a főút.
+  \item \textbf{Behajtás.} Minden csomópontnak, amelyet egy lakó ma autóval elér, az összes lezárás megépülése után is meg kell őriznie egy szabályos bevezető és egy szabályos kivezető utat. Ahol egy utcához ma engedély kell, például a belváros sétálóövezeteiben, az nem számít bevezető útnak annak, aki enélkül is boldogul.
+  \item \textbf{A térkép.} Megkérdezzük, a térkép mely bizonytalan részletei változtatnák meg a tervet, ha hibásak volnának. A bizonytalanság minden fajtájánál módosítjuk a térképet, megtartjuk a lezárásokat, és újra keresünk. A fajták a következők: udvarok, parkolók és átjárók, amelyeket a terv nem vesz figyelembe, mert nem utcák; csak a TomTom térképén szereplő utak; néhány méteres hézagok egy utca vége és a következő utca között; esetleg zárva tartott kapuk; átmenő útvonalnak túl rossz burkolatú utcák; valamint a kanyarodási tilalmak azokban a csomópontokban, ahol az adatok szerint minden továbbhaladás tilos.
+\end{enumerate}
+
+\subsection{Forgalmi modell}\label{sec:model}
+A modell a reggeli csúcsforgalom egy óráját becsüli meg. A várost 2461, nagyjából 400 méteres körzetre osztjuk. Az utazások gravitációs modell szerint a lakóhelyektől a munkahelyek felé tartanak, és azon a 19 helyen is belépnek a városba vagy elhagyják azt, ahol a főutak átlépik a városhatárt. Mindegyik ilyen hely annyit kap a külső utazásokból, amennyit a mögötte lévő főutak be tudnak vezetni a városba. Az utazásokat bikonjugált Frank--Wolfe-algoritmus \citep{frank1956} terheli rá a hálózatra addig, amíg az útvonalváltással már a teljes menetidő 0,5\%-ánál is kevesebbet lehetne megtakarítani. Egy $t_0$ szabad menetidejű és $c$ kapacitású utcán a menetidő a BPR-képlet \citep{bpr1964} szerint nő a $v$ forgalommal:
+\begin{equation}
+  t(v) = t_0\left[1 + \alpha\left(\frac{v}{c}\right)^{2}\right].
+\end{equation}
+A 2-es kitevő az, amelyet a Transport for London a saját számlálásaihoz illesztett \citep{casey2020}. A szokásos 4-es érték az autópályákat írja le, amelyek egészen addig szabadon áramlanak, amíg majdnem meg nem telnek. A jelzőlámpánál végződő utcák a piros idő miatt veszítenek a kapacitásukból. A kereszteződő utcák a sávonkénti forgalmuk arányában osztoznak a zöld időn \citep{webster1958}, és amíg az tart, sávonként óránként 1900 autó halad át \citep{fhwa}.
+
+Az autósok nem mind ismerik a leggyorsabb útvonalat, és nem is ugyanazt gondolják róla, ezért az a modell, amely mindenkit erre küld, a legtöbb mellékutcát üresen hagyja. Nálunk 16 szomszédos körzetenként az autósok minden utcát véletlen hibával ítélnek meg, amelynek a szórásnégyzete az utca menetidejével együtt nő \citep{nielsen1997}. Egy 10 perces útvonalat nagyjából 13\%-kal becsülnek félre. A hibákat egyszer sorsoljuk ki, és a tervvel és a terv nélkül is ugyanazok maradnak, így a modellnek továbbra is egyetlen egyensúlya van, és a két állapot összehasonlítható. Másik sorsolás más hibákat ad, ezért a fő eredményeket több sorsolással is megismételjük.
+
+Három mennyiséget illesztünk közzétett adatokhoz:
+\begin{itemize}
+  \item az utazások számát, hogy a hat Duna-híd összes forgalma megegyezzen a BKK számlálásával;
+  \item az $\alpha$ értékét, hogy egy csúcsidei út 1,9-szer annyi ideig tartson, mint üres utakon, ahogyan a TomTom mérte;
+  \item hidanként egy állandó késleltetést, hogy mindegyik híd közel kerüljön a saját számlálásához.
+\end{itemize}
+A kívülről érkező utazásokat ahhoz a 755\,000 emberhez igazítjuk, aki naponta autóval átlépi a városhatárt \citep{bmt}. Feltételezzük, hogy a csúcsóra a napi forgalom 7\%-át viszi, és hogy egy autóban 1,3 ember ül. A Széchenyi lánchíd kimarad, mert magánautóval nem lehet rajta közlekedni.
+
+A terv megvalósulása után a kereslet csökken, ahogy az utak lassulnak; az utazási időre vonatkozó rugalmasság $-0{,}5$.
+
+Egy korábbi változat 800 méteres körzeteket használt. A kisebb körzetek több utcára osztják szét az utazásokat, és az autósok több csoportja alkot saját képet az útvonalakról, ezért már azelőtt a 400 métert választottuk, hogy tudtuk volna, hogyan szerepel \aref{sec:fit}.~szakasz próbáján. Ezután változtatjuk mindazt, amit feltételeznünk kellett: a hidankénti késleltetést, a csúcsóra részesedését a napi forgalomból és a véletlen sorsolást. A csúcsóra részesedése 6 és 9\% között mozog, mert a XIII. kerület számlálásai három helyen 6,5, 8,4 és 9,1\%-ot adtak \citep{ujlipotvaros}. Ezek a kiegészítő futtatások 800 méteres körzetekkel dolgoznak, amelyek harmadannyi időt igényelnek, és csaknem ugyanazokat az összesített értékeket adják. Az augusztusi térképhez tartozó tervvel készültek, és az illesztés is. A fő futtatás ugyanazokkal az illesztett értékekkel a decemberi térképen, az új tervvel ismétli meg az összehasonlítást.
+
+\section{Eredmények}\label{sec:results}
+
+\subsection{A budapesti terv}\label{sec:plan}
+
+Budapest összes érdemi átmenő útvonalának megszüntetéséhez 2284 lezárás kell (\ref{tab:plan}.~táblázat). A feladat egyenetlenül oszlik el (\ref{fig:city}.~ábra): az 582 környékből 208-ban nincs teendő, 141-ben egy--három lezárás kell, egy 209 hektáros környéken pedig 30.
+
+\begin{table}[ht]
+\centering\small
+\caption{A terv az alapbeállításokkal.}\label{tab:plan}
+\begin{tabular}{@{}lr@{}}
+\toprule
+Eredmény & Érték \\
+\midrule
+Környékek & 582 \\
+\quad már ma sincs bennük átmenő útvonal & 208 \\
+\quad lezárásra szorulnak & 374 \\
+A lezárásra szoruló környékek mediánmérete & 53\,ha \\
+Átmenő útvonalak ma & 27\,445 \\
+Lezárások & 2284 \\
+\quad poller & 2051 \\
+\quad buszkapu & 198 \\
+\quad célforgalmi kapu & 35 \\
+Lezárások egy lezárásra szoruló környéken: medián, legtöbb & 5, 30 \\
+Lezárást tartalmazó utcatömbök, ebből bizonyítottan a legolcsóbb & 606, 598 \\
+Csomópontok, amelyek elvesztik a szabályos be- vagy kihajtást & 0 / 24\,496 \\
+Csomópontok, amelyeket a lakók csak kapun át érnek el & 341 \\
+A környékek lakossága & 1,80 millió \\
+A próbaváltozatok, a végleges változatok költsége & 14,4 M\,\texteuro, 25,7 M\,\texteuro \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.86\linewidth]{city-map.pdf}
+\caption{Budapest főutak közötti 582 környéke aszerint, hány lezárás kell az összes átmenő útvonal megszüntetéséhez. A fehér foltokban alig van lakóutca. Térképi adatok: \textcopyright{} az OpenStreetMap közreműködői.}\label{fig:city}
+\end{figure}
+
+\paragraph{Mennyire teljes?} A megoldó végén nem marad átmenő útvonal. A külön keresés, amely 19\,075 főúti csomópontpárt vizsgál meg, szintén nem talál egyet sem. További 1200 átmenő útvonal nyílna meg, ha az autósok figyelmen kívül hagynák a ma is kint lévő „kivéve célforgalom” táblákat. Ha a lakóutcák kanyarodási tilalmait hagynák figyelmen kívül, 44 csomópontpár között nyílnának átmenő útvonalak. Ezeken a helyeken ellenőrzésre van szükség, nem új tervre. A lakók számára egyetlen csomópont sem veszíti el a szabályos be- vagy kihajtást, és a ma engedély nélkül elérhető 24\,375 csomópont közül egyhez sem kell a jövőben engedély.
+
+\paragraph{Mennyire van közel a legjobbhoz?} A lezárásra szoruló 606 utcatömb közül 598-ban a megoldó bizonyítja, hogy nincs olcsóbb terv. A teljes városra a terv legfeljebb 2,1\%-kal kerül többe az e szabályok mellett lehetséges legalacsonyabb költségnél, a megoldó saját súlyaival számolva.
+
+\paragraph{Kis cellákkal összevetve.} Az eszköz korábbi változata 2293, egyenként 6--20 hektáros cellára osztotta ugyanezt a várost, és 7434 lezárásra volt szüksége, többségükben olyan utcákon, ahol cellahatárt húzott. Ráadásul 435 főúti csomópontpár között hagyott átmenő útvonalat. Az egész környékekhez kevesebb mint harmadannyi lezárás kell, és nem marad rés. Ezek olyan területek is, amelyekre egy ott lakó ráismerne.
+
+\paragraph{Érzékenység.} \Aref{tab:sensitivity}.~táblázat azt mutatja, hogyan függ a lezárások száma a feltételezett időktől. Ha a főúti sorok feleakkorák vagy másfélszer akkorák volnának, mint amit a menetrend mond, a városnak 10\%-kal kevesebb, illetve 9\%-kal több lezárás kellene. A csomóponti késleltetések elhagyása 8\%-ot takarítana meg, mert a jelzőlámpák jobban lassítják a főutakat, mint a mellékutcákat. A kiválasztás módszere ugyanennyit számít. Egy korábbi változat szabályaival a legforgalmasabb utca lezárása és ennek ismétlése 2578 lezárást igényelt, míg az egzakt módszernek 2071 is elég volt.
+
+\begin{table}[ht]
+\centering\small
+\caption{A mai átmenő útvonalak és a szükséges lezárások száma más feltevésekkel. Ezek a futtatások 40 helyett 6 keresési kört használtak, ezért a terv saját szabályai itt 2287, \aref{tab:plan}.~táblázatban pedig 2284 lezárást adnak.}\label{tab:sensitivity}
+\begin{tabular}{@{}llrr@{}}
+\toprule
+Főúti sorok & Csomóponti késleltetés & Átmenő útvonalak & Lezárások \\
+\midrule
+\textbf{Menetrend szerint (a terv)} & van & 27\,445 & 2287 \\
+A menetrend szerinti fele & van & 22\,005 & 2069 \\
+A menetrend szerinti másfélszerese & van & 32\,105 & 2484 \\
+Nincsenek & van & 16\,930 & 1869 \\
+Menetrend szerint & nincs & 24\,773 & 2103 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{A legnagyobb területek.} A főutak közötti 566 terület közül nyolc nagyobb 1000 hektárnál. Kettő a Dunát követi, egyben a repülőtér fekszik, a többi javarészt hegyvidék, szántó és erdő. Az elválasztó vonalak 24 környéket és 12 olyan folyó-, erdő-, szántó- vagy kifutópálya-szakaszt hoznak létre belőlük, ahol alig van utca (\ref{fig:divisions}.~ábra). Ma egyetlen átmenő útvonal sem keresztezi a vonalakat, így az egyes környékek lezárásai önmagukban is működnek. A legnagyobb lezárásra szoruló környék most 997 hektáros.
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=0.93\linewidth]{divisions-map.pdf}
+\caption{A nyolc, 1000 hektárnál nagyobb területet felosztó vonalak. Térképi adatok: \textcopyright{} az OpenStreetMap közreműködői.}\label{fig:divisions}
+\end{figure}
+
+\paragraph{Költség.} A költségek közép-európai tájékoztató egységárakkal készültek: egy kivehető pollerkészlet például 2500\,\texteuro, egy kamerás kapu 40\,000\,\texteuro. Csak a lezárásokat tartalmazzák, az új burkolatot, a fákat és a lakossági egyeztetést nem. Az eszköz szerint mintaterületnek legalkalmasabb tíz terület próbaváltozata nagyjából 707\,500\,\texteuro{} volna.
+
+\subsection{Hol tévedhet a térkép}\label{sec:map}
+
+A terv azon a térképen érvényes, amelyből készült. Hogy lássuk, mennyire függ tőle, \aref{sec:method}.~szakaszban leírt módok mindegyikén elrontottuk a térképet, és a terv lezárásaival újra kerestünk. A megváltoztatott részletek közül 382 nyitna átmenő útvonalat, vagy tenne fölöslegessé egy lezárást (\ref{tab:map}.~táblázat). A többi nem változtat a terven.
+
+\begin{table}[ht]
+\centering\small
+\caption{A térkép azon részletei, amelyek hibája megváltoztatná a tervet. A több helyszínen is áthaladó átmenő útvonalat egyszer számoljuk, annál a helyszínnél, amelyen a legtöbb megnyíló útvonal osztozik.}\label{tab:map}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Bizonytalanság & Helyszín & Megnyíló & Fölösleges \\
+ & & átmenő útvonal & lezárás \\
+\midrule
+Udvarok, parkolók és átjárók, ahol talán át lehet hajtani & 281 & 1467 & 0 \\
+Legfeljebb 30\,m-es hézag két utca között & 78 & 465 & 0 \\
+Csak a TomTom térképén szereplő utak & 8 & 22 & 0 \\
+Átmenő útvonalnak túl rossz burkolatú utcák & 14 & 0 & 16 \\
+Esetleg zárva tartott kapuk & 1 & 0 & 1 \\
+\midrule
+Együtt & 382 & 1954 & 17 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Az udvarok, a parkolók és az átjárók számítanak a legtöbbet. A terv azért hagyja ki őket, mert nem közutak, de néhányukon át lehet hajtani. A hézagok következnek: az az utca, amely néhány méterrel a következő előtt ér véget, vagy valódi zsákutca, vagy rajzolási hiba. Egy pillantás a helyszínen vagy egy utcaképre választ ad a kérdésre. A térkép is változik. Amikor ezt az ellenőrzést az augusztusi térkép tervére megismételtük, az azóta felvett vagy az autók előtt megnyitott utcák 91 átmenő útvonalat nyitottak volna meg; ezért készítettük el újra a tervet a december 25-i térképen. Mielőtt egy terület tervezése elkezdődik, az utcákat ismét frissíteni kell. Az a hét csomópont, ahol a kanyarodási tilalmak minden továbbhaladást megtiltanak, ártalmatlannak bizonyult. Bármelyik tilalom hibás is, nem nyílik átmenő útvonal, és egyetlen lezárás sem válik fölöslegessé.
+
+A bizonytalanságok kevés helyre összpontosulnak. A tíz legfontosabb helyszín adja az összes esetleg megnyíló átmenő útvonal 29\%-át, az első ötven a 60\%-át (\ref{tab:visit}.~táblázat). A teljes lista a koordinátákkal és a helyszínenként megválaszolandó kérdéssel együtt megtalálható a kódtárban, a tervkönyv pedig minden helyszínt a maga környékének tervlapján is feltüntet. Az eszköz szerint mintaterületnek legalkalmasabb tíz területre mindössze három helyszín esik.
+
+\begin{table}[ht]
+\centering\small
+\caption{A tíz hely, amelyet először érdemes megnézni.}\label{tab:visit}
+\begin{tabularx}{\linewidth}{@{}r>{\raggedright}Xlr@{}}
+\toprule
+ & Hely és kérdés & Koordináták & Útvonalak \\
+\midrule
+1 & II. kerület, a Kökény utca közelében: át lehet-e hajtani autóval azon a 16\,m-en, amely egy zsákutca és a Kisasszony utca között van? & 47.55855, 18.95220 & 92 \\
+2 & XIV. kerület, Szuglói körvasút sor: át lehet-e hajtani autóval? & 47.53096, 19.12804 & 83 \\
+3 & XVIII. kerület, névtelen út a Thököly út közelében: át lehet-e hajtani autóval? & 47.44794, 19.18455 & 70 \\
+4 & XVIII. kerület, névtelen út a Schaub Mihály utca közelében: át lehet-e hajtani autóval? & 47.40756, 19.21017 & 66 \\
+5 & XXIII. kerület, Vecsés út: át lehet-e hajtani autóval? & 47.40726, 19.15310 & 59 \\
+6 & II. kerület, a Miatyánk utca közelében: át lehet-e hajtani autóval azon a 20\,m-en, amely egy zsákutca és a Kisasszony utca között van? & 47.56124, 18.95133 & 51 \\
+7 & XVIII. kerület, névtelen út a Rákóczi utca közelében: át lehet-e hajtani autóval? & 47.41154, 19.18336 & 44 \\
+8 & XVII. kerület, Rétvége utca: át lehet-e hajtani autóval? & 47.49625, 19.29988 & 42 \\
+9 & XIX. kerület, Templom tér: át lehet-e hajtani autóval azon a 3\,m-en, amely egy zsákutca és az Ady Endre út között van? & 47.45238, 19.14290 & 34 \\
+10 & XIX. kerület, névtelen út a Zrínyi utca közelében: át lehet-e hajtani autóval? & 47.45278, 19.15121 & 32 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Gyaloglás, kerékpározás, parkolás és áruszállítás}\label{sec:use}
+
+Egy lezárás nemcsak az autók útvonalát változtatja meg. A nyílt adatokból nem derül ki, hogyan viselkednek majd az emberek, az viszont igen, hogyan változnak az utcák és a távolságok (\ref{tab:use}.~táblázat).
+
+\begin{table}[ht]
+\centering\small
+\caption{Utcák és távolságok a gyalogosok, a kerékpárosok és az áruszállítók számára.}\label{tab:use}
+\begin{tabular}{@{}lrr@{}}
+\toprule
+ & Ma & A tervvel \\
+\midrule
+Lakosok olyan mellékutcában, amelyen átmenő útvonal vezet & 48,4\% & 0\% \\
+Legfeljebb 5\,km-es kerékpárutak, amelyek végig nyugodt utcákon megtehetők & 0,6\% & 20,3\% \\
+\quad ha a széles főutakon is vannak biztonságos átkelők & & 23,7\% \\
+Átmenő forgalom mellett megtett kerékpáros távolság & 43\% & 9\% \\
+Áruszállító oda-vissza útja mellékutcai üzlethez: átlagos többletidő & & 1,7 perc \\
+Áruszállító oda-vissza útja főúti üzlethez: átlagos többletidő & & 0,5 perc \\
+Ma elérhető, a tervvel nem elérhető üzletek és éttermek & & 0 / 22\,809 \\
+Megszűnő út menti parkolóhelyek, legfeljebb & & 9136 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Gyaloglás.} Ma a lakosok csaknem fele olyan mellékutcában él, amelyen átmenő útvonal vezet, a terv megvalósulása után senki. További 21\% főúton lakik, ahol a terv nem hoz enyhülést. A legtöbb napi ügyhöz nem kell átkelni főúton: a lakosok 80\%-ának nagyjából 800 méteres sétán belül, a saját környékén van élelmiszerboltja, 67\%-ának iskolája és 57\%-ának óvodája. A többieknek át kell kelniük. A lakóházakkal szegélyezett 1069\,km főút 42,5\%-án a térképen szereplő legközelebbi kijelölt gyalogátkelőhely vagy jelzőlámpa 100\,m-nél messzebb van, pedig az útmutató 80--100 méterenként javasol egyet, és óv a 200\,m-nél nagyobb távolságoktól \citep{gdci}. Ha a főutak forgalma nő, akkor a gyalogátkelőknek ugyanabba a projektbe kell kerülniük, mint a lezárásoknak.
+
+\paragraph{Kerékpározás.} Nyugodtnak nevezünk egy utcát, ha nem vezet rajta átmenő útvonal, és nem főút. Ezután azt nézzük, hány út tehető meg végig nyugodt utcákon és utakon úgy, hogy közben legfeljebb negyedével lesz hosszabb; az ötlet a kis stresszel járó kerékpáros hálózatok kutatásából származik \citep{mekuria2012}. Az utak 500 véletlenszerűen kiválasztott lakostól indulnak az összes többihez 5\,km-en belül. Az arány 0,6\%-ról 20,3\%-ra nő. A többi úthoz valahol még mindig főút vagy nagyobb kerülő kell, tehát a szűrők önmagukban nem alkotnak kerékpáros hálózatot. Annak a kerékpárosnak, aki az útvonalválasztáskor kétszeresen számol minden átmenő forgalom melletti métert, az ilyen forgalom mellett megtett távolsága 43\%-ról 9\%-ra csökken.
+
+\paragraph{Parkolás.} Az OpenStreetMap a város lakóutcáinak csak 7\%-án írja le a járdaszegélyt, ezért nyílt adatokból senki sem tudja megszámolni a parkolóhelyeket. A veszteségnek viszont meg lehet adni a felső határát. Egy lezárás mindkét oldalon legfeljebb két hely hosszát foglalja el, ami az egész városban 9136 hely. A csomóponttól számított 5\,m-en belül már ma is tilos megállni \citep{autoklub}, az ide helyezett szűrő tehát egyetlen helyet sem vesz el.
+
+\paragraph{Áruszállítás.} A város 24 főúti pontjáról áruszállítót küldtünk 23\,264 üzlethez és étteremhez és vissza, a terv előtti és utáni hálózaton. Az áruszállító a főutakon marad, amíg el nem éri az üzlet környékét, minden táblát betart, és behajthat a „kivéve célforgalom” jelzésű utcákba. A mellékutcákban az oda-vissza út átlagosan 1,7 perccel lesz hosszabb, az üzletek 6\%-ánál pedig több mint öt perccel. Egyetlen, ma elérhető üzlet sem válik elérhetetlenné, bár 25-höz ezután csak a szomszédos környék mellékutcáin át vezet út. További 1717 csak olyan kapun át érhető el, amely a lakókat átengedi, ezért a beszállítóiknak engedély kell. 2355 pedig olyan utcában van, ahová lezárás kerül; itt a szűrő pontos helye dönti el, melyik oldalról tud rakodni az áruszállító.
+
+\medskip
+A bérleti díjakról és az üzletek bevételéről a térkép nem mond semmit. Ehhez egy mintaterület előtti és utáni adatok kellenek.
+
+\subsection{Két beavatkozás, amelyet kerületek építettek}\label{sec:districts}
+
+Mindkét kerület az átvezető útvonalaknak csak egy részét zárta le, és mindkettőben megnőtt a forgalom egy szomszédos utcában. Az eszköz mindkét esetben ezt az utcát is lezárja (\ref{fig:quarters}.~ábra).
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\linewidth]{quarters-map.pdf}
+\caption{A városi terv lezárásai a két negyedben, a mai utcákon. A rombuszok a VIII. kerület által 2023-ban épített forgalomterelőket jelölik. Térképi adatok: \textcopyright{} az OpenStreetMap közreműködői.}\label{fig:quarters}
+\end{figure}
+
+\paragraph{Magdolna negyed, VIII. kerület.} A kerület 2023 októberében három forgalomterelőt helyezett el a Magdolna utcában: a Koszorú, a Dankó és a Lujza utcánál. Ezután megszámolta a forgalmat (\ref{tab:magdolna}.~táblázat). Egyedül a Karácsony Sándor utca lett forgalmasabb: a csúcsidőszaka napi 4--5 óráról 7--8 órára nőtt, mert a Fiumei utat továbbra is ki lehet kerülni rajta \citep{magdolna2023}.
+
+Visszaépítettük a beavatkozás előtti utcahálózatot, és ugyanazzal az útvonalkereséssel vizsgáltuk. Az OpenStreetMap nem őrzi meg az összes korábbi egyirányúsítást, ezért ezekről háromféle feltevést próbáltunk ki. A megépült beavatkozás 58--71-ről 39-re csökkenti a negyeden átvezető átmenő útvonalak számát, a legnagyobb visszaesés a Dankó és a Magdolna utcában látszik. A Lujza utcai csökkenést a keresés nem adja vissza. A beavatkozás után 11 átmenő útvonal továbbra is a Karácsony Sándor utcán vezet át.
+
+A régi hálózaton az eszköz három--öt szűrővel zárja le a negyedet. Mindhárom feltevés mellett lezárja a Teleki László teret, ahol a Karácsony Sándor utca véget ér, így az utca az áthajtó autósnak már nem vezet sehová. A mai hálózaton, a már kint lévő terelőkkel, a városi terv buszkaput tesz a Karácsony Sándor utcába.
+
+\begin{table}[ht]
+\centering\small
+\caption{A Magdolna negyed a 2023-as beavatkozás előtt és után. A számlálások a kerület által közzétett napi járműszámok. Az átmenő útvonalak oszlopa az adott utcán áthaladókat mutatja; a tartományok a korábbi egyirányúsításokról tett három feltevést fedik le.}\label{tab:magdolna}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+ & \multicolumn{2}{c}{Számlálás} & \multicolumn{2}{c}{Talált átmenő útvonalak} \\
+\cmidrule(lr){2-3}\cmidrule(l){4-5}
+Utca & Előtte & Utána & Előtte & Utána \\
+\midrule
+Dankó utca & 5000 & 2000 alatt & 19--32 & 16 \\
+Lujza utca & 3500 & 2000 alatt & 11--14 & 13 \\
+Magdolna utca & 1200 & 600 & 32--43 & 23 \\
+Karácsony Sándor utca & \multicolumn{2}{c}{hosszabb csúcs, szám nélkül} & 14--17 & 11 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Belső-Erzsébetváros, VII. kerület.} A belső negyedben 2023 óta vannak engedélyhez kötött behajtási pontok, 2025 júniusa óta pedig sétálóövezet a Dob és a Kazinczy utca környékén. Mindkettő szerepel az OpenStreetMapben, a keresés mégis 46 átmenő útvonalat talál a területen át. Egy környezetvédő szervezet a sétálóövezet megnyitása után naponta 500--800-zal több autót számolt a Síp utcában \citep{telexsip}. A városi terv kilenc lezárással egészíti ki a negyedet, és az egyik éppen a Síp utcában van.
+
+\paragraph{Mit mutat az összehasonlítás?} Ez két eset, és az eredményüket már az eszköz futtatása előtt ismertük. Nem bizonyítják, hogy az eszköz előre jelzi a forgalmat. Azt mutatják, hogy a térképről előre leolvasható lett volna, melyik utca veszi át később a forgalmat, és az is, hogy milyen szűrő zárja le.
+
+\subsection{A forgalmi modell a számlálások tükrében}\label{sec:fit}
+
+A városi szintű illesztés 100\,300 autós utazást ad a csúcsórában, ezek 41\%-a a városon kívül indul vagy végződik. Az átlagos út 10,0\,km hosszú és 29 percig tart, ami 20,5\,km/h. A TomTom a reggeli csúcsban 18\,km/h-t mért. Az illesztett $\alpha$ értéke 5,3, míg a Transport for London 1,0-t kapott. A modell utcái tehát jobban lelassulnak, mint amennyit a modellezett forgalom indokolna, talán azért, mert kimaradnak belőle a teherautók, a buszok, a parkolás és az órán belüli legforgalmasabb percek.
+
+\Aref{tab:bridges}.~táblázat a hidakat mutatja. Ha csak az összes forgalmat illesztjük, a hatból öt híd 24\%-on belül van a számláláshoz képest. A Szabadság híd a valódi forgalmának csaknem négyszeresét kapja, mert a modell nem tudja, miért kerülik el az autósok. Hidanként egy állandó késleltetés mind a hatot 5\%-on belülre hozza. Ez illesztés, nem próba: a késleltetéseket éppen a számlálásokból állítottuk be. Az a tíz perc, amely a Szabadság hídhoz kell, nem valódi sor. Mindazt jelképezi, ami ott a modellből hiányzik.
+
+\begin{table}[ht]
+\centering\small
+\caption{Járművek a hidakon a csúcsórában, a két irányban együtt. A számlálás a BKK 2024-es átlagos munkanapjának 7\%-a. A modellt az augusztusi utcatérképen illesztettük; a negyedik oszlop a decemberi térképen végzett fő futtatást mutatja.}\label{tab:bridges}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Híd & Számlálás & Modell, csak az & Modell, illesztett & Illesztett \\
+ & & összes illesztve & késleltetésekkel & késleltetés \\
+\midrule
+Árpád híd & 7105 & 5677 & 6944 & 0\,s \\
+Margit híd & 3599 & 4454 & 3678 & 269\,s \\
+Erzsébet híd & 4925 & 4095 & 5071 & 88\,s \\
+Szabadság híd & 612 & 2384 & 622 & 586\,s \\
+Petőfi híd & 4352 & 4636 & 4417 & 236\,s \\
+Rákóczi híd & 5936 & 5283 & 5699 & 124\,s \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Két próba olyan adatokon, amelyekhez a modellt nem illesztettük.} Az első a BKK menetrendje. Azon az 1249\,km főúton, amelyet lefed, a buszok csúcsidőben kilométerenként 36 másodperccel több időt kapnak, mint késő este, a modell autói pedig 32 másodpercet veszítenek. A sorban állás mennyisége tehát nagyjából helyes. A helye nem: az egyes utcák körüli 1\,km-en a kettő rangkorrelációja mindössze 0,28.
+
+A második egy 2024. októberi számlálássorozat, amikor a XIII. kerület megszámolta az Újlipótvárosba vezető utcák forgalmát \citep{ujlipotvaros}. \Aref{tab:counts}.~táblázat ezek közül 16 utcát vet össze a modellel. A kisebb körzetek valamennyit segítenek: a modell mind a négy sorsolásban többet visz a megszámolt forgalomból, mint 800 méteres körzetekkel. Más biztosan nem javul. Az utcánkénti korreláció gyenge, és két sorsolás között nagyobb a különbség, mint a két körzetméret között. A GEH mediánja az augusztusi térképen mind a négy sorsolásban alacsonyabb volt 400 méteres körzetekkel, de a fő futtatásban, amely ugyanezen sorsolások egyikét használja a decemberi térképen, ismét 10,3. A térkép néhány módosítása tehát ugyanannyit változtat az egyes utcák eredményén, mint a kisebb körzetek. A táblázat egy korábbi adatot is helyesbít: a december 24-i változat 0,56-os korrelációt közölt, egyetlen sorsolásból, 800 méteres körzetekkel. Négy sorsolás 0,15--0,39-et ad, így annak az értéknek a jó része a véletlen műve volt.
+
+\begin{table}[ht]
+\centering\small
+\caption{A modell és a számlálások az Újlipótvárosba vezető 16 utcában, amelyekhez a modellt nem illesztettük; átlagosan 287 autó óránként. A tartományok az autósok hibáinak négy véletlen sorsolását fedik le az augusztusi utcatérképen. A fő futtatás ezek egyikét használja a decemberi térképen. Általában 5 alatti GEH-t várnak el.}\label{tab:counts}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+ & 800\,m-es körzetek & 400\,m-es körzetek & Fő futtatás, 400\,m \\
+\midrule
+A megszámolt forgalom hányada & 67--73\% & 75--78\% & 77\% \\
+Utcánkénti korreláció & 0,15--0,39 & 0,23--0,44 & 0,34 \\
+Átlagos hiba, autó/óra & 164--186 & 151--168 & 164 \\
+A GEH mediánja & 9,5--11,4 & 7,6--9,2 & 10,3 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+A modellt többször javítottuk azután, hogy mindkét próbát láttuk, bár egyetlen értéket sem hangoltunk hozzájuk, ezért a próbák kissé jobb színben tüntetik fel. A modell továbbra sem tudja megmondani, mennyire forgalmas egy adott lakóutca, vagy hogyan változtatja meg egy beavatkozás. Csak városi összesített értékekre és a főutakra használjuk.
+
+\subsection{Mit mond a forgalmi modell a tervről}\label{sec:impact}
+
+\Aref{tab:impact}.~táblázat a mai állapotot veti össze a tervvel, ha a város összes lezárása egyszerre épülne meg. Ezt senki sem javasolja, de a főutaknak ez a legnehezebb eset.
+
+\begin{table}[ht]
+\centering\small
+\caption{Az összes lezárás egyidejű modellezett hatása a reggeli csúcs egy órájára. A jobb oldali oszlopban a lelassuló utazások száma csökken.}\label{tab:impact}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+ & Ma & Változatlan utazások & Kevesebb utazás \\
+\midrule
+Autós utazások & 100\,300 & 100\,300 & 95\,800 \\
+Átlagos utazási idő, perc & 29,1 & 33,6 & 32,3 \\
+\quad változás & & +15\% & +11\% \\
+Autóforgalom a városban, változás & & +2\% & $-$3\% \\
+Autóforgalom a főutakon, változás & & +22\% & +17\% \\
+Autóforgalom a lakóutcákon, változás & & $-$44\% & $-$47\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+A modellben a lakóutcák mai autóforgalmának csaknem a fele a főutakra kerül át, és az átlagos csúcsidei utazás 11--15\%-kal hosszabb ideig tart. 610--670\,km főúton több mint 10\%-kal nő a forgalom. Az irány az, amire minden átmenő útvonal lezárásakor számítani lehet. A mérték bizonytalan. A modell túl kevés forgalmat tesz azokra a lakóutcákra, amelyeket ellenőrizni tudtunk, így a ténylegesen kiszoruló forgalom több lehet annál, mint amit mutat. Ezzel szemben hat, hogy a valódi beavatkozásoknál összességében több forgalom tűnt el, mint ami a $-0{,}5$-ös rugalmasságból következik \citep{cairns2002}. Londonban a határoló utak menetideje az első évben 8,6\%-kal nőtt, majd visszaesett \citep{furlong2026times}, Barcelona átalakított utcái körül pedig 4,1\%-kal csökkent a forgalom \citep{nellodeakin2022}, szemben a jobb oldali oszlopunk 3\%-os városi csökkenésével. Azok a beavatkozások néhány környéket érintettek, nem egy egész várost.
+
+\paragraph{Mennyit számítanak a feltevések?} \Aref{tab:ranges}.~táblázat más feltevésekkel ismétli meg az összehasonlítást. A változások alig mozdulnak. A térkép négyhavi változása és az új terv kevesebb mint fél százalékponttal tolja el őket. Másik véletlen sorsolással, a hidakon késleltetés nélkül, vagy ha a napi forgalom 6, illetve 9\%-a esik a csúcsórára, egy utazás továbbra is 14--15\%-kal tart tovább, illetve 10--11\%-kal, ha egyes utazások elmaradnak, és a lakóutcák autóforgalmának közel a fele eltűnik. Ennek megvan az oka. A más feltevésekkel készült futtatásokat is ugyanahhoz a mért torlódáshoz illesztettük, ezért az útjaik ugyanannyira telítettek, bármennyi is az utazások száma. A táblázat tehát nem mond semmit arról, mi történik, ha maga a torlódási adat vagy a modell felépítése hibás.
+
+\begin{table}[ht]
+\centering\small
+\caption{Százalékos változás az összes lezárás egyidejű megépülésekor, más feltevésekkel. Az első szám változatlan, a második kevesebb utazásra vonatkozik.}\label{tab:ranges}
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+ & Utazások & Utazási & Autóforgalom & Autóforgalom \\
+ & ma & idő & a főutakon & a lakóutcákon \\
+\midrule
+Fő futtatás, 400\,m (\ref{tab:impact}.~táblázat) & 100\,300 & +15 / +11 & +22 / +17 & $-$44 / $-$47 \\
+\midrule
+\multicolumn{5}{@{}l}{\emph{Az augusztusi utcatérképen, a hozzá tartozó, 2290 lezárásos tervvel}} \\
+400\,m-es körzetek & 100\,300 & +15 / +11 & +22 / +17 & $-$44 / $-$47 \\
+800\,m-es körzetek, négy sorsolás & 106\,100 & +14 / +10 & +21--22 / +16--17 & $-$43--44 / $-$46--47 \\
+\quad késleltetés nélkül minden hídon & 106\,000 & +14 / +10 & +21 / +17 & $-$44 / $-$46 \\
+\quad a nap 6\%-a a csúcsórában & 90\,900 & +14 / +10 & +21 / +16 & $-$43 / $-$46 \\
+\quad a nap 9\%-a a csúcsórában & 136\,400 & +14 / +10 & +21 / +17 & $-$43 / $-$47 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Levegő és zaj.} A NO$_2$-t és a zajt is megbecsültük az emberek lakóhelyén, az utóbbit az európai CNOSSOS módszerrel \citep{cnossos2021}. A NO$_2$-modellt tíz állomáshoz illesztettük, és egy számára ismeretlen állomáson 4,8\,\si{\micro\gram\per\cubic\metre} a hibája (négyzetes középérték). A modellezett városi változás 0,2--0,6\,\si{\micro\gram\per\cubic\metre}, vagyis ennél jóval kisebb, ezért a levegőminőségről nem vonunk le következtetést. A zaj az egyes utcák forgalmától függ, ahol a modell a leggyengébb, ezért nem közöljük.
+
+\section{Korlátok}\label{sec:limits}
+
+\paragraph{A térkép.} A terv az OpenStreetMapben rögzített utcahálózaton érvényes. \Aref{sec:map}.~szakasz felsorolja, hol változtatná meg a tervet a térkép hibája, de csak azokra a hibafajtákra, amelyekre gondoltunk, és amelyeknek nyoma van a nyílt adatokban. Egy rosszul jelölt egyirányú utcának vagy egy hiányzó pollernek nincs nyoma. A térképet önkéntesek rajzolják, és egy csendes utca változása sokára kerülhet fel rá. A buszmenetrend 2026. júniusi. Minden helyszínt meg kell nézni.
+
+\paragraph{Az átmenő útvonalak ideje.} A csomóponti késleltetések jellemző, nem mért értékek. A buszsáv elrejti az autósor egy részét, a zsúfoltabb buszok pedig tovább állnak a megállókban, ezért a menetrend mindkét irányban tévedhet. A mért autósebességek jobbak volnának, és a BKK-nak vannak ilyenjei.
+
+\paragraph{Az elválasztó vonalak.} A nyolc legnagyobb területet átszelő vonalak városrészhatárokat, a folyót és a beépített terület szélét követik. Program rajzolta és a szerző hagyta jóvá őket, nem a kerületek, és az ott lakók másképp láthatják a környéküket. Egy vonal áthelyezése nem változtat a lezárásokon, amíg nem vág el átmenő útvonalat.
+
+\paragraph{A forgalmi modell.} Hat hídhoz, egy torlódási adathoz és a kívülről érkező utazások egyetlen számához illesztettük. Az egyetlen csúcsórát leíró statikus modellben nincs közösségi közlekedés, kerékpározás vagy parkolás. \Aref{tab:ranges}.~táblázat szerint a városi szintű változások alig függnek a hidankénti késleltetéstől, a csúcsóra részesedésétől és a véletlen sorsolástól. Mindezek a futtatások azonban ugyanarra a szerkezetre épülnek, így a szerkezet hibája együtt tolná el őket. Az egyes lakóutcák forgalma kisebb körzetekkel is elérhetetlen marad. Ehhez a kerületeken belüli számlálások vagy a BKK saját modellje kell.
+
+\paragraph{Gyaloglás, kerékpározás, parkolás és áruszállítás.} \Aref{sec:use}.~szakasz számai utcákat és távolságokat írnak le, nem viselkedést. A térképről hiányzó gyalogátkelők és üzletek úgy számítanak, mintha a városból is hiányoznának. A kerékpárutak lakosoktól más lakosokhoz vezetnek, mert nincs nyílt adat arról, merre kerékpároznak valójában az emberek.
+
+\paragraph{Ami kimaradt.} Nem vizsgáltuk a bérleti díjakra és az üzletek bevételére gyakorolt hatást, és a tervet még egyetlen lakó vagy mérnök sem véleményezte.
+
+\section{A terv használata Budapesten}\label{sec:implementation}
+
+\paragraph{A tervkönyv.} A tanulmányhoz tartozó tervkönyvben a lezárásra szoruló 374 környék mindegyikének van tervlapja. Ez térképen és közelről is megmutatja a lezárásokat, és mindegyiknél megadja az utcát, a két szélső sarkot, a típust, az árat és a megállított átmenő útvonalakat. Megnevezi azokat az utcákat is, ahol előtte és utána számlálni kell a forgalmat, valamint \aref{sec:map}.~szakaszban szereplő megnézendő helyeket. Ugyanez a lista táblázatként is megvan. Példát \aref{fig:sheet}.~ábra mutat. Minden tervlap egy helyszíni bejárás első vázlata, nem kiviteli terv.
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=0.94\linewidth,trim=15mm 21mm 15mm 14mm,clip]{plan-book-sheet.pdf}
+\caption{A tervkönyv egyik tervlapja: az öt mintaterület egyikének, a VI-07 környéknek az első oldala. A következő oldal a többi lezárást sorolja fel. Térképi adatok: \textcopyright{} az OpenStreetMap közreműködői.}\label{fig:sheet}
+\end{figure}
+
+\paragraph{Építési sorrend.} \Aref{tab:stages}.~táblázat négy ütemre osztja az egész várost. Az első az eszköz mintaterület-rangsorának legjobb területeiből áll, kerületenként eggyel. Ezután a környékek aszerint következnek, hogy egy euró hány, átmenő útvonal mentén élő lakost mentesít. A lakosok első fele a pénz ötödébe kerül. Az utolsó ötödük csaknem a felébe, mert ebbe az ütembe esik a 233 kamerás kapuból 139, és 13 környékén 50-nél kevesebben laknak átmenő útvonal mentén. Ezek várhatnak, vagy el is hagyhatók.
+
+\begin{table}[ht]
+\centering\small
+\caption{A város négy ütemben. A mentesülő lakosok olyan mellékutcában élnek, amelyen ma átmenő útvonal vezet.}\label{tab:stages}
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Ütem & Környékek & Lezárások & A próba & Mentesülő & Összesen \\
+ & & & költsége & lakosok & eddig \\
+\midrule
+1. Mintaterületek számlálással & 5 & 65 & 0,4 M\,\texteuro & 41\,505 & 5\% \\
+2. Legjobb ár-érték arány, a lakosok feléig & 149 & 808 & 2,6 M\,\texteuro & 396\,439 & 50\% \\
+3. Legjobb ár-érték arány, a lakosok 80\%-áig & 91 & 732 & 4,5 M\,\texteuro & 281\,123 & 82\% \\
+4. A többi & 129 & 679 & 6,9 M\,\texteuro & 153\,245 & 100\% \\
+\midrule
+Együtt & 374 & 2284 & 14,4 M\,\texteuro & 872\,312 & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+A sorrend javaslat, mert a legtöbb környék önmagában is működik. 19 környéken azonban a mai átmenő útvonalak egyikét csak egy másik környék lezárása állítja meg. Annak előbb vagy ugyanakkor kell megépülnie, és a tervkönyv megmondja, melyik az.
+
+\paragraph{Ki dönt?} A legtöbb lakóutcát a 23 kerületi önkormányzat kezeli. A főutakat és a közösségi közlekedést a főváros és közlekedési szervezete, a BKK. Egy környék forgalomcsillapítása tehát kerületi döntés, amelyhez a buszkapuk és a környező csomópontok ügyében a BKK egyetértése kell.
+
+\paragraph{Jog.} A szűrők, az egyirányú utcák, a 30\,km/h-s övezetek és a „kivéve célforgalom” táblák a szokásos forgalmi rend elemei. A behajtási tilalom megszegése már ma is azok közé a szabályszegések közé tartozik, amelyekért kamerafelvétel alapján meg lehet bírságolni az autó tulajdonosát \citep{decree410}. A gyakorlatban csak a rendőrségi rendszerhez kapcsolt kamerák számítanak \citep{telexg7}. Ez a rendelet általunk adott olvasata, nem jogi tanács. Mivel a 2284 lezárásból csak 233-hoz kell kamera, a terv nagy része nem függ ettől a kérdéstől.
+
+\paragraph{A lépések.} A mintaterületeken a következő lépéseket javasoljuk:
+\begin{enumerate}
+  \item Ki kell választani három--öt területet a mintaterületek rangsorából, olyan kerületekben, amelyek szeretnének ilyet. Ismét frissíteni kell az utcáikat, meg kell nézni a listánkon szereplő helyeket, és minden szűrőt a helyszínen kell ellenőrizni a kerületi mérnökkel, a buszok üzemeltetőjével és a készenléti szolgálatokkal.
+  \item Legalább két héten át számlálni kell a forgalmat a belső utcákon, minden olyan utcán, amelyet az eszköz a következő legjobb átmenő útvonalként sorol fel, és a környező főutakon.
+  \item A szűrőket próbaként, kivehető pollerekkel és növényládákkal, egyetlen lépésben kell kitenni. A két megépült beavatkozás megmutatja, mivel jár a részleges lezárás.
+  \item Három hónap és egy év múlva újra számlálni kell, az eredményeket közzé kell tenni, és előre meg kell állapodni arról, milyen eredmény esetén kell változtatni.
+  \item A számlálásokkal ki kell javítani a főúti késleltetéseket és a forgalmi modellt, mielőtt további területek tervezése kezdődik.
+\end{enumerate}
+
+\section{Következtetés}
+
+Budapest lakóutcáinak minden érdemi átmenő útvonala megtalálható és lezárható a térképen, nyílt adatokból, nagyjából 15 perc alatt úgy, hogy egyetlen lakó se maradjon behajtási lehetőség nélkül, vagy csak tiltott kanyarodással. A lezárások halmaza csaknem minden utcatömbben bizonyítottan a legolcsóbb működő megoldás. Az, hogy kis cellák helyett egész környékekkel dolgozunk, és a lezárásokat egzakt módszerrel választjuk ki, 7434-ről 2284-re csökkenti a számukat. Mindkét kerületben, amely már zárt le utcákat, az eszköz azt az utcát is lezárja, amely átvette az átterelődött forgalmat. Az is felsorolható, mitől függ a terv: 382 hely, ahol a térkép tévedhet, a legfontosabbakkal az élen.
+
+A forgalmi modell ma már visszaadja a Duna fölötti fő áramlatokat, és azt mondja, hogy ha minden egyszerre záródna le, az megterhelné a főutakat, ami a lépésenkénti építés mellett szól. Az egyes lakóutcákhoz még mindig túl durva, ezért nem helyettesítheti a számlálást. A következő lépés nem egy nagyobb modell, hanem néhány mintaterület előtte és utána végzett számlálással, a kerületekkel közösen megtervezve.
+
+\section*{Az adatok és a kód elérhetősége}
+{\sloppy
+A kód és a tesztek elérhetők: \url{https://github.com/tgergo1/Superblocker} (GPL-3.0). Minden eredmény egyetlen tervből származik, amelyet a \texttt{backend/scripts/run\_budapest.py} készített 2026. december 25-én, a \texttt{backend/scripts/fetch\_open\_data.py} által letöltött bemenő adatokkal. Csak azok a forgalmi futtatások kivételek, amelyeket \aref{tab:counts}. és \aref{tab:ranges}.~táblázat augusztusi térképen készültként jelöl. A beállítások és a teljes eredmények a \texttt{docs/research/december-2026-runs.md} fájlban, a megnézendő helyek listája a \texttt{docs/research/runs-2026-12/sites-to-check.csv} fájlban van. A lezárások és a környékek táblázatként és térképrétegként a \texttt{docs/research/runs-2026-12/plan} mappában találhatók, ezekből a \texttt{docs/plan-book} rajzolja meg a tervkönyvet. Az ábrákat a \texttt{docs/paper/figures.py} készíti. A tanulmány angol eredetije a \texttt{docs/paper/superblocks-budapest.tex}.\par}
+
+\section*{Változások a 2026. novemberi változathoz képest}
+
+A novemberi változat hibákat tartalmazott, amelyeket ez a változat kijavít. A módszer két eleme is új: a lezárásokat egészértékű program választja ki, nem pedig az a szabály, amely mindig a legforgalmasabb utcát zárta le először, és minden főútnak saját csúcsidei késleltetése van az egységes 1,5-szeres szorzó helyett.
+\begin{itemize}
+  \item Azt állította, hogy egyetlen főúti belépési pontról sem lehet lakóutcákon át másik főútra jutni. Az emögötti ellenőrzés figyelmen kívül hagyta a cella azonos oldalán lévő két belépési pont közötti átmenő útvonalakat. A terv 435 átmenő útvonalat nyitva hagyott.
+  \item A forgalmi modellje 2,6\,km-es, nem 800\,m-es körzeteket használt, nem vette figyelembe az autók elől lezárt utcákat, és nem vetették össze számlálásokkal. Óránként 120 autót tett az Erzsébet hídra, amelyen naponta 70\,360 jármű halad át. A menetidőre, a kapacitásra, a zajra, a NO$_2$-re, a terv részleges megépítésére és a behajtási díjra vonatkozó összes adatát visszavonjuk.
+  \item Azt állította, hogy Budapest nem tesz közzé forgalomszámlálást, nincs ilyen beavatkozása, és nem bírságolhat kamerafelvétel alapján. Mindhárom téves vagy túlzó volt.
+  \item 7,6 millió eurót adott meg a teljes terv próbaváltozatára. Ez egy korábbi futtatásból származott. Az ott leírt terv ugyanezekkel az egységárakkal nagyjából 121 millió euróba került volna.
+  \item Nem hivatkozott azokra a korábbi eszközökre, amelyek városokat osztanak szuperblokkokra.
+\end{itemize}
+
+Egy korábbi, 2026. december 24-i változatban 2277 lezárás szerepelt. Azóta az eszköz két hibáját javítottuk ki. Figyelmen kívül hagyott mintegy 245 pollert, betontömböt és kaput, amelyet az OpenStreetMap az utca közepén jelöl, ezért már lezárt utcákat is felkínált az autósoknak. A lakók behajtását pedig a kanyarodási tilalmak nélkül ellenőrizte, így 37 csomópont maradt szabályos be- vagy kivezető út nélkül. Az a változat a nyolc legnagyobb területet is egyben tartotta, a forgalmi modellben 800\,m-es körzeteket használt, és a modellt egyetlen véletlen sorsolással vetette össze a számlálásokkal, amely történetesen kedvező volt.
+
+Egy 2026. december 25-i reggeli változatban 2290 lezárás szerepelt. Ez az augusztus 31-i utcatérképet használta, amelyből négy hónap változásai hiányoztak. Az ugyanazon csomópontok közötti két külön utcát egynek számolta, ezért nyolc helyen egy lezárást sorolt fel, ahol kettő kell, és 120 lezárást a saját utcájától 15\,m-nél messzebb rajzolt meg.
+
+\begin{thebibliography}{99}\small
+
+\bibitem[GDCI(2016)]{gdci}
+Global Designing Cities Initiative és NACTO.
+\newblock \emph{Global Street Design Guide}: Pedestrian crossings. Island Press, 2016.
+\newblock \url{https://globaldesigningcities.org/publication/global-street-design-guide/designing-streets-people/designing-for-pedestrians/pedestrian-crossings/}.
+
+\bibitem[Mekuria et~al.(2012)]{mekuria2012}
+M.~C. Mekuria, P.~G. Furth, and H.~Nixon.
+\newblock \emph{Low-stress bicycling and network connectivity}.
+\newblock Mineta Transportation Institute, San Jos{\'e}, 2012.
+\newblock \url{https://scholarworks.sjsu.edu/mti_publications/74}.
+
+\bibitem[Magyar Aut{\'o}klub(2018)]{autoklub}
+Magyar Aut{\'o}klub.
+\newblock Meg{\'a}ll{\'a}s, v{\'a}rakoz{\'a}s: jogi mozaik, 2018.
+\newblock \url{https://www.autoklub.hu/media/files/jogimozaik/Megallas_jogi_mozaik_apriis_majus_2018.pdf}.
+
+\bibitem[Rueda(2019)]{rueda2019}
+S.~Rueda.
+\newblock Superblocks for the design of new cities and renovation of existing ones: Barcelona's case.
+\newblock In \emph{Integrating Human Health into Urban and Transport Planning}. Springer, 2019.
+
+\bibitem[Mueller et~al.(2020)]{mueller2020}
+N.~Mueller, D.~Rojas-Rueda, H.~Khreis, et~al.
+\newblock Changing the urban design of cities for health: the superblock model.
+\newblock \emph{Environment International}, 134:105132, 2020.
+
+\bibitem[Eggimann(2022)]{eggimann2022}
+S.~Eggimann.
+\newblock The potential of implementing superblocks for multifunctional street use in cities.
+\newblock \emph{Nature Sustainability}, 5:406--414, 2022.
+
+\bibitem[Cairns et~al.(2002)]{cairns2002}
+S.~Cairns, S.~Atkins, and P.~Goodwin.
+\newblock Disappearing traffic? {T}he story so far.
+\newblock \emph{Proceedings of the ICE: Municipal Engineer}, 151(1):13--22, 2002.
+
+\bibitem[Thomas and Aldred(2024)]{thomas2024}
+A.~Thomas and R.~Aldred.
+\newblock Changes in motor traffic in {L}ondon's low traffic neighbourhoods and boundary roads.
+\newblock \emph{Case Studies on Transport Policy}, 15:101124, 2024.
+
+\bibitem[Zhang et~al.(2026)]{zhang2026}
+X.~Zhang, P.~Jones, A.~Emmonds, and T.~Cheng.
+\newblock Evaluating local-area transport interventions through mobile phone {GPS} data: a framework and case study of low traffic neighbourhoods.
+\newblock \emph{Transportation Research Part A}, 211:105047, 2026.
+
+\bibitem[Furlong et~al.(2026)]{furlong2026times}
+J.~Furlong, D.~Fevyer, N.~Berkoff, et~al.
+\newblock Low traffic neighbourhoods in {L}ondon: boundary road journey times and congestion.
+\newblock Preprint, SSRN 6795014, 2026. május.
+
+\bibitem[Furlong et~al.(2025)]{furlong2025}
+J.~Furlong, D.~Fevyer, B.~Armstrong, P.~Edwards, R.~Aldred, and A.~Goodman.
+\newblock Low traffic neighbourhoods in {L}ondon reduce road traffic injuries: a controlled before-and-after analysis (2012--2024).
+\newblock \emph{Injury Prevention}, 2025.
+\newblock \url{https://doi.org/10.1136/ip-2024-045571}.
+
+\bibitem[Nello-Deakin(2022)]{nellodeakin2022}
+S.~Nello-Deakin.
+\newblock Exploring traffic evaporation: findings from tactical urbanism interventions in {B}arcelona.
+\newblock \emph{Case Studies on Transport Policy}, 10:2430--2442, 2022.
+
+\bibitem[Nello-Deakin and Delcl{\`o}s-Ali{\'o}(2026)]{nellodeakin2026}
+S.~Nello-Deakin and X.~Delcl{\`o}s-Ali{\'o}.
+\newblock Quieter except on weekend evenings: changes in street-level noise following pedestrianisation.
+\newblock \emph{Cities \& Health}, 2026.
+\newblock \url{https://doi.org/10.1080/23748834.2026.2616563}.
+
+\bibitem[Boeing and Zhou(2026)]{boeing2026}
+G.~Boeing and Y.~Zhou.
+\newblock Travel time prediction from sparse open data.
+\newblock \emph{International Journal of Geographical Information Science}, 2026.
+\newblock \url{https://doi.org/10.1080/13658816.2026.2628193}.
+
+\bibitem[Fonseca-Zamora et~al.(2026)]{fonseca2026}
+J.~P. Fonseca-Zamora, R.~Beecham, J.~Tate, and R.~Lovelace.
+\newblock Spotting rat-runs: a network-based method for identifying potential cut-through routes in {B}ogot{\'a}, {C}olombia.
+\newblock \emph{Computers, Environment and Urban Systems}, 129:102488, 2026.
+
+\bibitem[Kalika and Kalika(2026)]{kalika2026}
+S.~Kalika and S.~Kalika.
+\newblock Temporal resolution and interpolation of inter-stop travel times in {GTFS} bus schedules.
+\newblock \emph{Findings}, 2026. december.
+\newblock \url{https://doi.org/10.32866/001c.175711}.
+
+\bibitem[Moreno-Centeno and Karp(2013)]{moreno2013}
+E.~Moreno-Centeno and R.~M. Karp.
+\newblock The implicit hitting set approach to solve combinatorial optimization problems with an application to multigenome alignment.
+\newblock \emph{Operations Research}, 61(2):453--468, 2013.
+
+\bibitem[EU(2021)]{cnossos2021}
+Európai Bizottság.
+\newblock (EU) 2021/1226 felhatalmazáson alapuló irányelv a közös zajértékelési módszerekről, 2021.
+
+\bibitem[P{\'e}rez et~al.(2025)]{perez2025}
+K.~P{\'e}rez, L.~Pal{\`e}ncia, M.~J. L{\'o}pez, et~al.
+\newblock Environmental and health effects of the {B}arcelona superblocks.
+\newblock \emph{BMC Public Health}, 25:634, 2025.
+
+\bibitem[POLIS(2017)]{leuven2017}
+POLIS.
+\newblock Promising results of {L}euven's new circulation plan, 2017.
+\newblock \url{https://polisnetwork.eu/?p=17522}.
+
+\bibitem[M{\"u}ller et~al.(2023)]{mueller2023}
+J.~M{\"u}ller, M.~Straub, M.~Stubenschrott, and A.~Graser.
+\newblock Simulation of a full scale implementation of superblocks in {V}ienna.
+\newblock In \emph{Proceedings of the 15th ITS European Congress}, Lisbon, 2023.
+
+\bibitem[BKK(2024a)]{bkkefm}
+BKK.
+\newblock Egységes Forgalmi Modell (EFM 3.0).
+\newblock \url{https://bkk.hu/rolunk/forgalmi-adatok-diagramok/egyseges-forgalmi-modell/}.
+
+\bibitem[BKK(2024b)]{bkkcounters}
+BKK és Budapest Közút.
+\newblock Közúti mérőeszközök adatai.
+\newblock \url{https://bkk.hu/rolunk/forgalmi-adatok-diagramok/kozuti-meroeszkozok-adatai/}.
+
+\bibitem[TomTom(2026)]{tomtom2025}
+TomTom.
+\newblock Traffic Index 2025: Budapest.
+\newblock \url{https://www.tomtom.com/traffic-index/budapest-traffic/}.
+
+\bibitem[Boeing(2017)]{boeing2017}
+G.~Boeing.
+\newblock {OSMnx}: new methods for acquiring, constructing, analyzing, and visualizing complex street networks.
+\newblock \emph{Computers, Environment and Urban Systems}, 65:126--139, 2017.
+
+\bibitem[Frank and Wolfe(1956)]{frank1956}
+M.~Frank and P.~Wolfe.
+\newblock An algorithm for quadratic programming.
+\newblock \emph{Naval Research Logistics Quarterly}, 3:95--110, 1956.
+
+\bibitem[Nielsen(1997)]{nielsen1997}
+O.~A. Nielsen.
+\newblock On the distribution of the stochastic component in {SUE} traffic assignment models.
+\newblock In \emph{25th European Transport Forum, Seminar F}, 1997.
+
+\bibitem[BPR(1964)]{bpr1964}
+Bureau of Public Roads.
+\newblock \emph{Traffic Assignment Manual}.
+\newblock US Department of Commerce, 1964.
+
+\bibitem[Casey et~al.(2020)]{casey2020}
+G. Casey, B. Zhao, K. Kumar, and K. Soga.
+\newblock Context-specific volume--delay curves by combining crowd-sourced traffic data with automated traffic counters: a case study for {L}ondon.
+\newblock \emph{Data-Centric Engineering}, 1:e18, 2020.
+\newblock \url{https://doi.org/10.1017/dce.2020.18}.
+
+\bibitem[Webster(1958)]{webster1958}
+F.~V. Webster.
+\newblock \emph{Traffic Signal Settings}.
+\newblock Road Research Technical Paper 39, HMSO, London, 1958.
+
+\bibitem[FHWA(2022)]{fhwa}
+Federal Highway Administration.
+\newblock \emph{Highway Performance Monitoring System Field Manual}, Appendix~N: Procedures for estimating highway capacity. Frissítve: 2022. október.
+\newblock \url{https://www.fhwa.dot.gov/ohim/hpmsmanl/appn5.cfm}.
+
+\bibitem[B{\"u}th et~al.(2024)]{superblockify}
+C.~M. B{\"u}th, A.~Vybornova, and M.~Szell.
+\newblock superblockify: a {P}ython package for automated generation, visualization, and analysis of potential superblocks in cities.
+\newblock \emph{Journal of Open Source Software}, 9(100):6798, 2024.
+
+\bibitem[Nguyen et~al.(2024)]{nguyen2024}
+N.~A. Nguyen, J.~Schweizer, F.~Rupi, S.~Palese, and L.~Posati.
+\newblock Superblock design and evaluation by a microscopic door-to-door simulation approach.
+\newblock \emph{ISPRS International Journal of Geo-Information}, 13(3):77, 2024.
+
+\bibitem[Clough et~al.(2025)]{clough2025}
+H.~Clough, G.~Auricchio, and J.~Zhang.
+\newblock Strategic agent-based equilibrium models for urban mobility: the traffic filter location problem.
+\newblock In \emph{PRIMA 2025}, LNCS 16366, pages 168--186. Springer, 2025.
+
+\bibitem[A/B Street()]{abstreet}
+A/B Street.
+\newblock The low-traffic neighbourhood tool.
+\newblock \url{https://a-b-street.github.io/docs/software/ltn/index.html}.
+
+\bibitem[VIII. kerület(2023)]{magdolna2023}
+J{\'o}zsefv{\'a}ros {\"O}nkorm{\'a}nyzata.
+\newblock Hogyan alakul a {M}agdolna negyed forgalomcsillap{\'i}t{\'a}sa?, 2023. december.
+\newblock \url{https://jozsefvaros.hu/otthon/hirdetotabla/hirek/2023/12/hogyan-alakul-a-magdolna-negyed-forgalomcsillapitasa/}.
+
+\bibitem[VII. kerület(2022)]{erzsebetvaros2022}
+Erzs{\'e}betv{\'a}ros {\"O}nkorm{\'a}nyzata.
+\newblock Forgalomcsillap{\'i}t{\'a}s: lakoss{\'a}gi t{\'a}j{\'e}koztat{\'o}, 2022.
+\newblock \url{https://erzsebetvaros.hu/uploads/files/phpVH99W2-1669981415-forgalomcsillap\%C3%ADt\%C3%A1s\%20lakoss\%C3%A1gi\%20t\%C3%A1j\%C3%A9koztat\%C3%B3.pdf}.
+
+\bibitem[Telex(2025)]{telexsip}
+Telex.
+\newblock A Levegő Munkacsoport forgalomszámlálása a Dob utcai sétálóövezet környékén, 2025. augusztus.
+\newblock \url{https://telex.hu/belfold/2025/08/29/budapest-bulinegyed-setaloutca-dob-utca-autoforgalom-levego-munkacsoport}.
+
+\bibitem[BKK(2024c)]{bkkbridges}
+BKK.
+\newblock A Duna-hidak forgalma, átlagos munkanap, 2024.
+\newblock \url{https://bkk.hu/downloads/32305/}.
+
+\bibitem[BKK()]{bmt}
+BKK.
+\newblock Budapesti Mobilitási Terv 2030, 26.~o.
+\newblock \url{https://bkk.hu/downloads/31919}.
+
+\bibitem[XIII. kerület(2025)]{ujlipotvaros}
+Budapest Főváros XIII. Kerületi Önkormányzat.
+\newblock {\'U}jlip{\'o}tv{\'a}ros forgalmi vizsg{\'a}lat, 2024. október 9-i felmérés.
+\newblock \url{https://www.budapest13.hu/wp-content/uploads/2025/01/Ujlipotvaros-forgalmi-vizsgalat.pdf}.
+
+\bibitem[410/2007. Korm. rendelet()]{decree410}
+410/2007. (XII.~29.) Korm.\ rendelet a közigazgatási bírsággal sújtandó közlekedési szabályszegésekről.
+\newblock \url{https://njt.jog.gov.hu/jogszabaly/2007-410-20-22}.
+
+\bibitem[Telex G7(2026)]{telexg7}
+Telex G7.
+\newblock Mely közlekedési kamerák alapján lehet bírságolni Budapesten, 2026. október.
+\newblock \url{https://telex.hu/g7/elet/2026/10/04/kozlekedesi-szabalytalansagok-budapest-kamerak-buntetes}.
+
+\bibitem[EU Urban Mobility Observatory(2017)]{ghent2017}
+EU Urban Mobility Observatory.
+\newblock Gent's traffic circulation plan, 2017. október.
+\newblock \url{https://urban-mobility-observatory.transport.ec.europa.eu/resources/case-studies/gents-traffic-circulation-plan-belgium_en}.
+
+\end{thebibliography}
+
+\end{document}

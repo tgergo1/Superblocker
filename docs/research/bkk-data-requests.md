@@ -1,5 +1,7 @@
 # Data requests to BKK (drafts, updated 2026-11-05 for the EFM user declaration)
 
+*[Magyar változat](bkk-data-requests.hu.md)*
+
 Two requests. The first goes through the form on BKK's model page
 (https://bkk.hu/rolunk/forgalmi-adatok-diagramok/egyseges-forgalmi-modell/ → "adatigénylő űrlap",
 https://forms.office.com/e/a4JAqQ2157). The second is a public-data request (közérdekű adatigénylés)

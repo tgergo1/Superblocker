@@ -1,8 +1,10 @@
 """Draw the paper's maps from a plan saved by ``backend/scripts/run_budapest.py plan``.
 
     python docs/paper/figures.py --plan runs/plan.pkl [--divisions runs/divisions.geojson]
+        [--language hu]
 
-``--divisions`` also draws the lines that ``propose_divisions.py`` suggests.
+``--divisions`` also draws the lines that ``propose_divisions.py`` suggests. ``--language hu``
+writes the maps with Hungarian words into ``figures/hu``.
 
 Needs matplotlib, which the application itself does not use.
 """
@@ -45,7 +47,7 @@ MAIN |= {f"{name}_link" for name in MAIN}
 BUILT = ((47.49007, 19.08034), (47.49032, 19.08314), (47.49140, 19.08579))
 QUARTERS = (
     (
-        "Magdolna quarter (district VIII)",
+        "magdolna",
         (47.4872, 47.4946, 19.0762, 19.0885),
         BUILT,
         (
@@ -61,7 +63,7 @@ QUARTERS = (
         ),
     ),
     (
-        "Belső-Erzsébetváros (district VII)",
+        "erzsebetvaros",
         (47.4957, 47.5040, 19.0565, 19.0703),
         (),
         (
@@ -78,6 +80,82 @@ QUARTERS = (
         ),
     ),
 )
+
+ENGLISH = {
+    "calm": "Already calm",
+    "few": "1 to 3 closures",
+    "some": "4 to 10 closures",
+    "many": "More than 10 closures",
+    "main": "Main road",
+    "residential": "Residential street",
+    "magdolna": "Magdolna quarter (district VIII)",
+    "erzsebetvaros": "Belső-Erzsébetváros (district VII)",
+    "filter": "Planned filter",
+    "gate": "Planned camera gate",
+    "built": "Built in 2023",
+    "and more": " and more",
+    "and district": ", ",
+    "district": "District {}",
+    "closure": "{} ha, {} closure",
+    "closures": "{} ha, {} closures",
+    "empty": "{} ha, hardly any streets",
+    "area": "District {}: {} ha into {}",
+    "areas": "Districts {}: {} ha into {}",
+    "line": "Dividing line",
+    "edge": "Main road or city limit",
+    "a closure": "Closure",
+    "neighbourhood": "Neighbourhood",
+    "hardly any": "Hardly any streets",
+}
+HUNGARIAN = {
+    "calm": "Már ma is nyugodt",
+    "few": "1\u20133 lezárás",
+    "some": "4\u201310 lezárás",
+    "many": "10-nél több lezárás",
+    "main": "Főút",
+    "residential": "Lakóutca",
+    "magdolna": "Magdolna negyed (VIII. kerület)",
+    "erzsebetvaros": "Belső-Erzsébetváros (VII. kerület)",
+    "filter": "Tervezett szűrő",
+    "gate": "Tervezett kamerás kapu",
+    "built": "2023-ban épült",
+    "and more": " és mások",
+    "and district": "., ",
+    "district": "{}. kerület",
+    "closure": "{} ha, {} lezárás",
+    "closures": "{} ha, {} lezárás",
+    "empty": "{} ha, alig van utca",
+    "area": "{}. kerület: {} ha, {} részre osztva",
+    "areas": "{}. kerület: {} ha, {} részre osztva",
+    "line": "Elválasztó vonal",
+    "edge": "Főút vagy városhatár",
+    "a closure": "Lezárás",
+    "neighbourhood": "Környék",
+    "hardly any": "Alig van utca",
+}
+
+
+class Say:
+    """The words on the maps, and where the maps of a language go."""
+
+    words, folder = ENGLISH, HERE / "figures"
+
+    @classmethod
+    def choose(cls, language: str) -> None:
+        if language == "hu":
+            cls.words, cls.folder = HUNGARIAN, HERE / "figures" / "hu"
+        cls.folder.mkdir(exist_ok=True)
+
+    @classmethod
+    def number(cls, value: int) -> str:
+        if cls.words is HUNGARIAN:
+            return f"{value:,}".replace(",", "\u00a0") if value >= 10_000 else str(value)
+        return f"{value:,}"
+
+
+def say(key: str, *values) -> str:
+    return Say.words[key].format(*values)
+
 
 plt.rcParams.update(
     {
@@ -182,17 +260,17 @@ def city_map(partition, graph) -> None:
     _scale_bar(ax, 5000, "5 km")
     ax.legend(
         handles=[
-            Patch(color=CALM, label="Already calm"),
-            Patch(color=STEPS[0], label="1 to 3 closures"),
-            Patch(color=STEPS[1], label="4 to 10 closures"),
-            Patch(color=STEPS[2], label="More than 10 closures"),
-            Line2D([], [], color="#474747", lw=0.8, label="Main road"),
+            Patch(color=CALM, label=say("calm")),
+            Patch(color=STEPS[0], label=say("few")),
+            Patch(color=STEPS[1], label=say("some")),
+            Patch(color=STEPS[2], label=say("many")),
+            Line2D([], [], color="#474747", lw=0.8, label=say("main")),
         ],
         loc="upper right",
         frameon=False,
         fontsize=7.5,
     )
-    figure.savefig(HERE / "figures" / "city-map.pdf", dpi=300, bbox_inches="tight", pad_inches=0.02)
+    figure.savefig(Say.folder / "city-map.pdf", dpi=300, bbox_inches="tight", pad_inches=0.02)
     plt.close(figure)
 
 
@@ -298,14 +376,14 @@ def quarter_maps(partition, graph) -> None:
         ax.set_ylim(south, north)
         _map_axes(ax, south, north)
         _scale_bar(ax, 200, "200 m")
-        ax.set_title(title, fontsize=8.5, loc="left", color=INK)
+        ax.set_title(say(title), fontsize=8.5, loc="left", color=INK)
     figure.legend(
         handles=[
-            Line2D([], [], color="#474747", lw=2.4, label="Main road"),
-            Line2D([], [], color="#b5b5b5", lw=1.0, label="Residential street"),
-            Line2D([], [], marker="o", color=BLUE, lw=0, label="Planned filter"),
-            Line2D([], [], marker="s", color=ORANGE, lw=0, label="Planned camera gate"),
-            Line2D([], [], marker="D", color=AQUA, lw=0, label="Built in 2023"),
+            Line2D([], [], color="#474747", lw=2.4, label=say("main")),
+            Line2D([], [], color="#b5b5b5", lw=1.0, label=say("residential")),
+            Line2D([], [], marker="o", color=BLUE, lw=0, label=say("filter")),
+            Line2D([], [], marker="s", color=ORANGE, lw=0, label=say("gate")),
+            Line2D([], [], marker="D", color=AQUA, lw=0, label=say("built")),
         ],
         loc="lower center",
         ncol=5,
@@ -315,7 +393,7 @@ def quarter_maps(partition, graph) -> None:
         columnspacing=1.4,
     )
     figure.subplots_adjust(left=0.01, right=0.99, top=0.93, bottom=0.09, wspace=0.04)
-    figure.savefig(HERE / "figures" / "quarters-map.pdf", bbox_inches="tight", pad_inches=0.02)
+    figure.savefig(Say.folder / "quarters-map.pdf", bbox_inches="tight", pad_inches=0.02)
     plt.close(figure)
 
 
@@ -325,9 +403,9 @@ def _piece_name(facts: dict) -> str:
         first, *others = facts["quarters"]
         if len(others) == 1 and len(first + others[0]) < 32:
             return f"{first}, {others[0]}"
-        return first + (" and more" if others else "")
+        return first + (say("and more") if others else "")
     around = "".join(f", {name}" for name in facts["main_streets"][:1])
-    return f"District {facts['districts'][0].removesuffix('. kerület')}{around}"
+    return say("district", facts["districts"][0].removesuffix(". kerület")) + around
 
 
 def division_maps(partition, graph, divisions: dict) -> None:
@@ -397,9 +475,10 @@ def division_maps(partition, graph, divisions: dict) -> None:
                 path_effects=[withStroke(linewidth=2.2, foreground="white")],
             )
             closures = facts["closures"]
-            detail = f"{facts['hectares']:,} ha, {closures} closure{'s' * (closures != 1)}"
+            size = Say.number(facts["hectares"])
+            detail = say("closure" if closures == 1 else "closures", size, closures)
             if not facts["needs_design"]:
-                detail = f"{facts['hectares']:,} ha, hardly any streets"
+                detail = say("empty", size)
             listing.append(f"{number}  {_piece_name(facts)}\n    {detail}")
         # The map fills the left of its panel, whatever its shape, and the list the right.
         height = max(north - south, (east - west) * stretch / 0.95) * 1.04
@@ -419,22 +498,22 @@ def division_maps(partition, graph, divisions: dict) -> None:
         )
         districts = {name for item in pieces for name in item["properties"]["districts"]}
         order = sorted(districts, key=lambda name: ROMAN.index(name.removesuffix(". kerület")))
-        names = ", ".join(name.removesuffix(". kerület") for name in order)
+        names = say("and district").join(name.removesuffix(". kerület") for name in order)
+        size = sum(item["properties"]["hectares"] for item in pieces)
         ax.set_title(
-            f"District{'s' * (len(districts) > 1)} {names}: "
-            f"{sum(item['properties']['hectares'] for item in pieces):,} ha into {len(pieces)}",
+            say("areas" if len(districts) > 1 else "area", names, Say.number(size), len(pieces)),
             fontsize=8,
             loc="left",
             color=INK,
         )
     figure.legend(
         handles=[
-            Line2D([], [], color=ORANGE, lw=1.6, label="Dividing line"),
-            Line2D([], [], color="#474747", lw=1.2, label="Main road or city limit"),
-            Line2D([], [], color="#8a8a8a", lw=0.7, label="Residential street"),
-            Line2D([], [], marker="o", color=BLUE, lw=0, markersize=4, label="Closure"),
-            Patch(color=STEPS[0], alpha=0.5, label="Neighbourhood"),
-            Patch(color=CALM, label="Hardly any streets"),
+            Line2D([], [], color=ORANGE, lw=1.6, label=say("line")),
+            Line2D([], [], color="#474747", lw=1.2, label=say("edge")),
+            Line2D([], [], color="#8a8a8a", lw=0.7, label=say("residential")),
+            Line2D([], [], marker="o", color=BLUE, lw=0, markersize=4, label=say("a closure")),
+            Patch(color=STEPS[0], alpha=0.5, label=say("neighbourhood")),
+            Patch(color=CALM, label=say("hardly any")),
         ],
         loc="lower center",
         ncol=6,
@@ -445,7 +524,7 @@ def division_maps(partition, graph, divisions: dict) -> None:
     )
     figure.subplots_adjust(left=0.01, right=0.99, top=0.975, bottom=0.035, wspace=0.03, hspace=0.1)
     for name, dpi in (("divisions-map.pdf", 300), ("divisions-map.png", 200)):
-        figure.savefig(HERE / "figures" / name, dpi=dpi, bbox_inches="tight", pad_inches=0.05)
+        figure.savefig(Say.folder / name, dpi=dpi, bbox_inches="tight", pad_inches=0.05)
     plt.close(figure)
 
 
@@ -455,7 +534,9 @@ def main() -> None:
     parser.add_argument(
         "--divisions", type=Path, help="the .geojson that propose_divisions.py --apply writes"
     )
+    parser.add_argument("--language", choices=("en", "hu"), default="en")
     args = parser.parse_args()
+    Say.choose(args.language)
     with open(args.plan, "rb") as handle:
         saved = pickle.load(handle)
     if args.divisions:

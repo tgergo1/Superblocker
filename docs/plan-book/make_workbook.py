@@ -3,6 +3,7 @@
     python docs/plan-book/make_workbook.py runs/plan-book --out runs/plan-book/budapest-plan.xlsx
 
 The folder holds what ``backend/scripts/describe_plan.py`` wrote. Needs openpyxl.
+``--language hu`` writes it in Hungarian.
 """
 
 from __future__ import annotations
@@ -12,15 +13,19 @@ import csv
 import datetime as dt
 import json
 from pathlib import Path
+from types import ModuleType
 
 from openpyxl import Workbook
 from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.utils import get_column_letter
 
-from sheets import DISTRICTS
+import english
+import hungarian
+from names import DISTRICTS
 
 HEAD = PatternFill("solid", fgColor="1F3A5F")
-EURO, COUNT = "€#,##0", "#,##0"
+LANGUAGES = {"en": english, "hu": hungarian}
+COUNT = "#,##0"
 LINK = Font(name="Calibri", size=10, color="1A5FB4", underline="single")
 PLAIN, BOLD = Font(name="Calibri", size=10), Font(name="Calibri", size=10, bold=True)
 WIDTHS = {
@@ -40,18 +45,9 @@ WIDTHS = {
     "build_after_or_with": 18,
     "count_before": 44,
     "count_after": 44,
-    "what to look for": 80,
+    "question": 80,
     "near": 28,
     "map": 10,
-}
-TITLES = {
-    "trial_eur": "Trial, €",
-    "permanent_eur": "Permanent, €",
-    "residents_pass": "Open to residents",
-    "only_way_in_for": "Only way in for",
-    "count_before": "Count traffic before and after on",
-    "count_after": "Count afterwards also on",
-    "residents_on_shortcuts": "Residents on a shortcut street",
 }
 
 
@@ -70,22 +66,24 @@ def read(path: Path) -> list[dict]:
         return [{key: number(text) for key, text in row.items()} for row in csv.DictReader(handle)]
 
 
-def fill(sheet, rows: list[dict]) -> dict[str, str]:
+def fill(sheet, rows: list[dict], say: ModuleType) -> dict[str, str]:
     """Write records under a heading; returns the column letter of each field."""
     fields = list(rows[0])
-    sheet.append([TITLES.get(key, key.replace("_", " ").capitalize()) for key in fields])
+    sheet.append([say.field(key) for key in fields])
     for row in rows:
         sheet.append([row[key] if row[key] != "" else None for key in fields])
     dress(sheet)
     letters = {key: get_column_letter(place) for place, key in enumerate(fields, start=1)}
     for key, letter in letters.items():
         sheet.column_dimensions[letter].width = WIDTHS.get(key, 13)
-        form = EURO if key.endswith("_eur") else "0.00000" if key in {"lat", "lon"} else None
+        form = (
+            say.EURO_FORM if key.endswith("_eur") else "0.00000" if key in {"lat", "lon"} else None
+        )
         for cell in sheet[letter][1:]:
             cell.number_format = form or (COUNT if isinstance(cell.value, int) else "General")
             cell.font = PLAIN
             if key == "map":
-                cell.hyperlink, cell.value, cell.font = cell.value, "open", LINK
+                cell.hyperlink, cell.value, cell.font = cell.value, say.OPEN, LINK
     sheet.auto_filter.ref = sheet.dimensions
     return letters
 
@@ -99,17 +97,13 @@ def dress(sheet) -> None:
     sheet.freeze_panes = "B2"
 
 
-def summary(sheet, what: str, keys: list[tuple], areas: dict, first: str) -> None:
+def summary(sheet, what: str, keys: list[tuple], areas: dict, first: str, say: ModuleType) -> None:
     """Totals by district or stage, as formulas on the neighbourhoods."""
-    sheet.append(
-        [
-            *(what, "Name", "Neighbourhoods to change", "Closures", "Bollards", "Bus gates"),
-            *("Resident gates", "Residents relieved", "Trial, €", "Permanent, €"),
-        ]
-    )
+    sheet.append([say.SUMMARY_OF[what], *say.SUMMARY_HEAD])
+    source = say.SHEETS["neighbourhoods"]
 
     def area(key: str) -> str:
-        return f"Neighbourhoods!${areas[key]}:${areas[key]}"
+        return f"'{source}'!${areas[key]}:${areas[key]}"
 
     for row, (key, name) in enumerate(keys, start=2):
         change = f'{area(first)},$A{row},{area("closures")},">0"'
@@ -135,25 +129,19 @@ def summary(sheet, what: str, keys: list[tuple], areas: dict, first: str) -> Non
     for row in sheet.iter_rows(min_row=2):
         for cell in row:
             cell.font = BOLD if cell.row == last + 1 else PLAIN
-            cell.number_format = EURO if cell.column >= 9 else COUNT
+            cell.number_format = say.EURO_FORM if cell.column >= 9 else COUNT
     for letter, width in zip("ABCDEFGHIJ", (10, 36, 16, 10, 10, 10, 10, 12, 14, 14), strict=True):
         sheet.column_dimensions[letter].width = width
-
-
-STAGES = [
-    (1, "Pilots, with counts before and after"),
-    (2, "Best value, to half of the residents"),
-    (3, "Best value, to 80% of the residents"),
-    (4, "The rest of the city"),
-]
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("folder", type=Path)
     parser.add_argument("--out", type=Path, required=True)
-    parser.add_argument("--map-date", default=f"{dt.date.today():%-d %B %Y}")
+    parser.add_argument("--map-date", type=dt.date.fromisoformat, default=dt.date.today())
+    parser.add_argument("--language", choices=LANGUAGES, default="en")
     args = parser.parse_args()
+    say = LANGUAGES[args.language]
     closures = read(args.folder / "closures.csv")
     areas = read(args.folder / "neighbourhoods.csv")
     book = json.loads((args.folder / "book.json").read_text(encoding="utf-8"))
@@ -161,13 +149,18 @@ def main() -> None:
         row["map"] = (
             f"https://www.google.com/maps/@?api=1&map_action=pano&viewpoint={row['lat']},{row['lon']}"
         )
+        row["street"], row["from"], row["to"] = map(
+            say.name, (row["street"], row["from"], row["to"])
+        )
+        row["kind"] = say.kind(row["kind"])
+        row["residents_pass"] = say.YES if row["residents_pass"] else ""
     checks = [
         {
             "neighbourhood": page["code"],
             "near": site["near"],
-            "what to look for": site["question"],
-            "shortcuts that would open": site["shortcuts"],
-            "closures not needed": site["closures_not_needed"],
+            "question": say.question(site["question"]),
+            "shortcuts_that_would_open": site["shortcuts"],
+            "closures_not_needed": site["closures_not_needed"],
             "lat": site["lat"],
             "lon": site["lon"],
             "map": f"https://www.openstreetmap.org/?mlat={site['lat']}&mlon={site['lon']}"
@@ -181,41 +174,23 @@ def main() -> None:
 
     workbook = Workbook()
     about = workbook.active
-    about.title = "About"
-    for line in (
-        "Superblocks for Budapest: the plan street by street",
-        f"{len(closures):,} closures. Streets as mapped on {args.map_date}.",
-        "",
-        "Districts and Stages: totals, calculated from the sheets after them.",
-        "Neighbourhoods: every area between main roads, also those that need nothing.",
-        "Closures: one row for each, with its street, the corners it lies between, type and cost.",
-        "Places to check: where a mistake in the map would change the plan.",
-        "",
-        "Bollards: planters and a bollard that emergency services can open. Walking and cycling pass.",
-        "Bus gate: sign and camera. Buses, trolleybuses, trams and emergency vehicles pass. Where "
-        "the gate is somebody's only way in, residents pass too (column Open to residents).",
-        "Resident gate: sign and camera. Residents, visitors and deliveries pass as well.",
-        "Costs are assumed unit prices for the closure alone. Nobody has checked the plan on site.",
-        "",
-        "Map data © OpenStreetMap contributors (ODbL). Residents: Meta and CIESIN. Bus lines: BKK, "
-        "June 2026.",
-    ):
+    about.title = say.SHEETS["about"]
+    for line in say.about(len(closures), args.map_date):
         about.append([line])
     for cell in about["A"]:
         cell.font = PLAIN
     about["A1"].font = Font(name="Calibri", size=14, bold=True)
     about.column_dimensions["A"].width = 110
     sheets = {
-        name: workbook.create_sheet(name)
-        for name in ("Districts", "Stages", "Neighbourhoods", "Closures", "Places to check")
+        key: workbook.create_sheet(name) for key, name in say.SHEETS.items() if key != "about"
     }
-    in_areas = fill(sheets["Neighbourhoods"], areas)
-    fill(sheets["Closures"], closures)
+    in_areas = fill(sheets["neighbourhoods"], areas, say)
+    fill(sheets["closures"], closures, say)
     if checks:
-        fill(sheets["Places to check"], checks)
-    districts = list(DISTRICTS.items())
-    summary(sheets["Districts"], "District", districts, in_areas, "district")
-    summary(sheets["Stages"], "Stage", STAGES, in_areas, "stage")
+        fill(sheets["checks"], checks, say)
+    districts, stages = list(DISTRICTS.items()), list(say.STAGE_NAMES.items())
+    summary(sheets["districts"], "districts", districts, in_areas, "district", say)
+    summary(sheets["stages"], "stages", stages, in_areas, "stage", say)
     workbook.save(args.out)
     print(len(closures), "closures,", len(areas), "neighbourhoods,", len(checks), "places to check")
 

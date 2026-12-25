@@ -1,5 +1,7 @@
 # December 2026 runs: whole neighbourhoods and a fitted traffic model
 
+*[Magyar változat](december-2026-runs.hu.md)*
+
 The runs behind `docs/paper/superblocks-budapest.tex`. The plan was built on 25 December 2026. It replaces every plan, cost and traffic number from before, also those of 24 December and those of the morning of 25 December (2,290 closures on the map of 31 August). The full traffic result, without per-street values, is in `runs-2026-12/impact.json`.
 
 ## How to repeat them

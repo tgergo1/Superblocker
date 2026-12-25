@@ -1,14 +1,16 @@
 """The pages of the plan book: maps, tables and the sheet of one neighbourhood.
 
-``make_book.py`` puts them together. Needs reportlab, shapely, pyarrow and the Lato fonts, which
+``make_book.py`` puts them together. The words are in ``english.py`` and ``hungarian.py``. Needs reportlab, shapely, pyarrow and the Lato fonts, which
 the application does not use.
 """
 
 from __future__ import annotations
 
+import datetime as dt
 import math
 from collections import Counter, defaultdict
 from pathlib import Path
+from types import ModuleType
 
 import numpy as np
 import shapely
@@ -22,6 +24,8 @@ from reportlab.pdfgen import canvas
 from reportlab.platypus import Paragraph
 from shapely.geometry import LineString, Point, box, shape
 from shapely.ops import linemerge
+
+from names import safe
 
 EAST, NORTH = 75_300.0, 111_200.0
 WIDE, HIGH = A4
@@ -41,33 +45,6 @@ CUT = "#ec4647"
 # Early stages dark, late ones light, calm ones grey: one hue, so the order shows.
 STAGES = {1: "#0f4a96", 2: "#338ced", 3: "#9dc8f7", 4: "#dcebfc"}
 CALM = "#ececec"
-DISTRICTS = {
-    "I": "Budavár",
-    "II": "",
-    "III": "Óbuda-Békásmegyer",
-    "IV": "Újpest",
-    "V": "Belváros-Lipótváros",
-    "VI": "Terézváros",
-    "VII": "Erzsébetváros",
-    "VIII": "Józsefváros",
-    "IX": "Ferencváros",
-    "X": "Kőbánya",
-    "XI": "Újbuda",
-    "XII": "Hegyvidék",
-    "XIII": "",
-    "XIV": "Zugló",
-    "XV": "Rákospalota, Pestújhely, Újpalota",
-    "XVI": "",
-    "XVII": "Rákosmente",
-    "XVIII": "Pestszentlőrinc-Pestszentimre",
-    "XIX": "Kispest",
-    "XX": "Pesterzsébet",
-    "XXI": "Csepel",
-    "XXII": "Budafok-Tétény",
-    "XXIII": "Soroksár",
-}
-NO_NAME = "a street without a name"
-LONGEST_SAVING_S = 300
 CLOSE_UP_M, LEAST_MAP_M = 150.0, 250.0
 # Below 7 mm for 100 m a sheet also gets maps of 700 m across that show the closures.
 DETAIL_BELOW, DETAIL_M = 0.07 * mm, 700.0
@@ -97,51 +74,12 @@ HEAD = style(7, 9, "Lato-Bold", MUTED)
 HEAD_RIGHT = style(7, 9, "Lato-Bold", MUTED, alignment=TA_RIGHT)
 
 
-def euro(value: float) -> str:
-    return f"€{value:,.0f}"
-
-
-def million(value: float) -> str:
-    return f"€{value / 1e6:.1f}M"
-
-
-def plural(count: int, word: str) -> str:
-    return f"{count:,} {word}{'' if count == 1 else 's'}"
-
-
-def listed(items: list[str]) -> str:
-    return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
-
-
-def safe(text: str) -> str:
-    return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
-
-
-def saving(seconds: float) -> str:
-    if seconds >= LONGEST_SAVING_S:
-        return "main roads offer no comparable way"
-    time = f"{seconds:.0f} seconds" if seconds < 90 else f"{seconds / 60:.1f} minutes"
-    return f"{time} faster than by main roads"
-
-
 def flat(points) -> np.ndarray:
     return np.asarray(points, dtype=float).reshape(-1, 2) * (EAST, NORTH)
 
 
 def metres(geometry: dict):
     return shapely.transform(shape(geometry), lambda points: points * (EAST, NORTH))
-
-
-def title_of(page: dict) -> str:
-    if page["quarters"]:
-        return listed(page["quarters"][:2])
-    district = page["districts"][0]
-    return DISTRICTS[district] or f"District {district}"
-
-
-def between(page: dict) -> str:
-    names = page["around"]
-    return f"between {listed(names)}" if len(names) > 1 else f"beside {names[0]}" if names else ""
 
 
 class City:
@@ -192,13 +130,16 @@ class Frame:
 
 
 class Book:
-    def __init__(self, book: dict, city: City, out: Path | None, map_date: str) -> None:
+    def __init__(
+        self, book: dict, city: City, out: Path | None, map_date: dt.date, say: ModuleType
+    ) -> None:
         self.data, self.city, self.map_date = book, city, map_date
+        self.say = say  # the words, in one of the languages
         self.pages = book["neighbourhoods"]
         self.outlines = {page["code"]: metres(page["geometry"]) for page in self.pages}
-        self.pdf = canvas.Canvas(str(out), pagesize=A4, pageCompression=1)
-        self.pdf.setTitle("Superblocks for Budapest: the plan street by street")
-        self.pdf.setAuthor("Gergely Varhelyi-Toth")
+        self.pdf = canvas.Canvas(str(out), pagesize=A4, pageCompression=1, lang=say.LANGUAGE)
+        self.pdf.setTitle(say.TITLE)
+        self.pdf.setAuthor(say.AUTHOR)
         self.number = 0
         self.running = ""
         self.y = HIGH - TOP
@@ -565,8 +506,9 @@ class Book:
                 self.marker(x + 1.4 * mm, y + 0.8 * mm, kind, "", 1.3 * mm)
                 pdf.setFillColor(HexColor(MUTED))
                 pdf.setFont("Lato", 6.8)
-                pdf.drawString(x + 4 * mm, y, kind)
-                x += 6.5 * mm + pdfmetrics.stringWidth(kind, "Lato", 6.8)
+                name = self.say.kind(kind)
+                pdf.drawString(x + 4 * mm, y, name)
+                x += 6.5 * mm + pdfmetrics.stringWidth(name, "Lato", 6.8)
         used = [c for c, group in zip(POCKETS, page["streets"], strict=False) if group]
         for colour in used:
             pdf.setStrokeColor(HexColor(colour))
@@ -574,8 +516,7 @@ class Book:
             pdf.line(x, y + 0.8 * mm, x + 3 * mm, y + 0.8 * mm)
             x += 3.6 * mm
         pdf.setFillColor(HexColor(MUTED))
-        note = "one colour: streets that stay joined by car. Between two parts, drive by the main road."
-        pdf.drawString(x + 0.8 * mm, y, note)
+        pdf.drawString(x + 0.8 * mm, y, self.say.COLOUR_NOTE)
         self.y -= 2.4 * mm
 
     def today_tile(self, page: dict, x: float, w: float, h: float) -> None:
@@ -653,11 +594,11 @@ class Book:
             x = SIDE + slot * (w + TILE_GAP)
             if closure is None:
                 self.today_tile(page, x, 2 * w + TILE_GAP, h)
-                caption("Today: streets that carry a shortcut, wider for more routes", x, 2 * w)
+                caption(self.say.TODAY, x, 2 * w)
                 slot += 2
             else:
                 self.close_up(closure, x, w, h)
-                caption(closure["street"], x, w)
+                caption(self.say.name(closure["street"]), x, w)
                 slot += 1
             if slot >= TILES:
                 slot = 0
@@ -666,11 +607,11 @@ class Book:
             self.y -= h + 5 * mm
 
     def sheet(self, page: dict) -> None:
-        code = page["code"]
-        self.new_page(f"{code}  {title_of(page)}")
+        code, title = page["code"], self.say.title_of(page)
+        self.new_page(f"{code}  {title}")
         self.page_of[code] = self.number
         self.pdf.bookmarkPage(code)
-        self.pdf.addOutlineEntry(f"{code} {title_of(page)}", code, level=self.level, closed=True)
+        self.pdf.addOutlineEntry(f"{code} {title}", code, level=self.level, closed=True)
         pdf = self.pdf
         pdf.setFillColor(HexColor(STAGES[page["stage"]]))
         wide = pdfmetrics.stringWidth(code, "Lato-Bold", 13) + 6 * mm
@@ -682,16 +623,12 @@ class Book:
         pdf.setFillColor(HexColor(INK))
         room = FULL - wide - 4 * mm
         pdf.setFont("Lato-Bold", 13)
-        pdf.drawString(
-            left, self.y - 3.9 * mm, shorten(title_of(page), "Lato-Bold", 13, room - 30 * mm)
-        )
+        pdf.drawString(left, self.y - 3.9 * mm, shorten(title, "Lato-Bold", 13, room - 30 * mm))
         pdf.setFont("Lato", 8.5)
         pdf.setFillColor(HexColor(MUTED))
-        pdf.drawString(left, self.y - 8 * mm, shorten(between(page), "Lato", 8.5, room))
+        pdf.drawString(left, self.y - 8 * mm, shorten(self.say.between(page), "Lato", 8.5, room))
         others = page["districts"][1:]
-        where = f"Stage {page['stage']}"
-        if others:
-            where += f", also in district{'s' if len(others) > 1 else ''} {listed(others)}"
+        where = self.say.stage(page["stage"]) + (self.say.also_in(others) if others else "")
         pdf.drawRightString(WIDE - SIDE, self.y - 3.9 * mm, where)
         self.y -= 11.5 * mm
         self.figures(page)
@@ -711,23 +648,23 @@ class Book:
 
     def again(self, page: dict) -> None:
         self.text(
-            f"{page['code']}  {safe(title_of(page))}, continued",
+            self.say.continued(f"{page['code']}  {safe(self.say.title_of(page))}"),
             style(9, 12, "Lato-Bold", MUTED),
             gap=2 * mm,
         )
 
     def figures(self, page: dict) -> None:
         """The neighbourhood in six numbers."""
-        count = len(page["closures"])
-        facts = [
-            (str(count), "closure" if count == 1 else "closures"),
-            (f"{page['shortcuts']:,}", "shortcuts today"),
-            (f"{page['residents']:,}", "residents"),
-            (f"{page['residents_on_shortcuts']:,}", "live on a shortcut street"),
-            (euro(page["trial_eur"]), "as a trial"),
-            (euro(page["permanent_eur"]), "permanent"),
-        ]
-        self.row_of_figures(facts)
+        say, closures = self.say, len(page["closures"])
+        values = (
+            say.count(closures),
+            say.count(page["shortcuts"]),
+            say.count(page["residents"]),
+            say.count(page["residents_on_shortcuts"]),
+            say.euro(page["trial_eur"]),
+            say.euro(page["permanent_eur"]),
+        )
+        self.row_of_figures(list(zip(values, say.sheet_labels(closures), strict=True)))
 
     def row_of_figures(self, facts: list[tuple[str, str]]) -> None:
         step = FULL / len(facts)
@@ -787,21 +724,8 @@ class Book:
 
     def closure_table(self, page: dict) -> None:
         self.y -= 1 * mm
-        rows = []
+        say, rows = self.say, []
         for closure in page["closures"]:
-            corners = [end["corner"] for end in closure["ends"]]
-            if corners[0] == corners[1]:
-                where = f"both ends at {corners[0]}"
-            else:
-                where = f"between {corners[0]} and {corners[1]}"
-            what = closure["kind"]
-            if closure["lines"]:
-                shown = closure["lines"][:6]
-                more = len(closure["lines"]) - len(shown)
-                what += (
-                    f" for {listed(shown) if not more else ', '.join(shown) + f' and {more} more'}"
-                )
-            why = self.reason(closure)
             link = street_view(closure).replace("&", "&amp;")
             spot = (
                 f'<a href="{link}" color="#1a5fb4">{closure["lat"]:.5f}, {closure["lon"]:.5f}</a>'
@@ -810,85 +734,38 @@ class Book:
                 [
                     Paragraph(f"<b>{closure['number']}</b>", CELL),
                     Paragraph(
-                        f"<b>{safe(closure['street'])}</b><br/>{safe(where)}, "
+                        f"<b>{safe(say.name(closure['street']))}</b><br/>"
+                        f"{safe(say.place_of(closure))}, "
                         f"{closure['block_metres']}&nbsp;m<br/>{spot}",
                         CELL,
                     ),
-                    Paragraph(safe(what), CELL),
-                    Paragraph(safe(why), CELL),
+                    Paragraph(safe(say.how(closure)), CELL),
+                    Paragraph(safe(say.reason(closure)), CELL),
                     Paragraph(
-                        f"{euro(closure['trial_eur'])}<br/>{euro(closure['permanent_eur'])}",
+                        f"{say.euro(closure['trial_eur'])}<br/>"
+                        f"{say.euro(closure['permanent_eur'])}",
                         CELL_RIGHT,
                     ),
                 ]
             )
-        head = [
-            Paragraph(words, HEAD_RIGHT if words.startswith("Trial") else HEAD)
-            for words in ("", "Street to close", "How", "What it stops", "Trial, permanent")
-        ]
+        *others, price = say.SHEET_HEAD
+        head = [*(Paragraph(words, HEAD) for words in others), Paragraph(price, HEAD_RIGHT)]
         self.table([0.045, 0.36, 0.145, 0.34, 0.11], head, rows, lambda: self.again(page))
 
-    @staticmethod
-    def reason(closure: dict) -> str:
-        words = []
-        count, best = closure["shortcuts_stopped"], closure["example"]
-        if best:
-            by = [name for name in best["by"] if name not in {best["from"], best["to"]}][:4]
-            by = f" by {listed(by)}" if by else ""
-            ends = (
-                f"{best['from']} to {best['to']}"
-                if best["from"] != best["to"]
-                else f"one end of {best['from']} to another"
-            )
-            words.append(
-                f"{plural(count, 'shortcut')}{', the best' if count > 1 else ''} from {ends}{by}"
-                f" ({saving(best['saves_seconds'])})."
-            )
-        else:
-            words.append(
-                "No route of today, but the one drivers would take once the others are closed."
-            )
-        if closure["only_way_in_for"]:
-            words.append(
-                f"Stays open to residents: only way in for {listed(closure['only_way_in_for'][:4])}."
-            )
-        elif closure["residents_pass"]:
-            words.append("Stays open to residents, because bollards would cut somebody off.")
-        return " ".join(words)
-
     def notes(self, page: dict) -> None:
-        notes = []
+        say, notes = self.say, []
         if page["residents_on_shortcuts"] < FEW_RESIDENTS:
-            notes.append(
-                f"<b>Little to gain.</b> Fewer than {FEW_RESIDENTS} people live on the streets that "
-                "carry these shortcuts, so this neighbourhood can wait or stay as it is."
-            )
+            notes.append(say.little_to_gain(FEW_RESIDENTS))
         if page["needs"]:
-            notes.append(
-                f"<b>Needs {listed(page['needs'])}.</b> A shortcut through here is closed there, so "
-                "build that one before or at the same time."
-            )
+            notes.append(say.needs(page["needs"]))
         if page["count_before"]:
-            words = f"<b>Count traffic</b> before and after on {safe(listed(page['count_before']))}"
             after = [name for name in page["count_after"] if name not in page["count_before"]]
-            if after:
-                words += (
-                    f", and afterwards also on {safe(listed(after))}, where a new shortcut is "
-                    "closest to being worth it"
-                )
-            notes.append(words + ".")
+            notes.append(say.count_traffic(page["count_before"], after))
         for site in page["to_check"]:
-            effect = (
-                f"{plural(site['shortcuts'], 'shortcut')} would open"
-                if site["shortcuts"]
-                else f"{plural(site['closures_not_needed'], 'closure')} would not be needed"
-            )
-            link = f"https://www.openstreetmap.org/?mlat={site['lat']}&amp;mlon={site['lon']}#map=19/{site['lat']}/{site['lon']}"
-            notes.append(
-                f"<b>Check on site</b> near {safe(site['near'])} "
-                f'(<a href="{link}" color="#1a5fb4">{site["lat"]:.5f}, {site["lon"]:.5f}</a>): '
-                f"{safe(site['question'])} If the map is wrong here, {effect}."
-            )
+            lat, lon = site["lat"], site["lon"]
+            link = f"https://www.openstreetmap.org/?mlat={lat}&amp;mlon={lon}#map=19/{lat}/{lon}"
+            spot = f'<a href="{link}" color="#1a5fb4">{lat:.5f}, {lon:.5f}</a>'
+            notes.append(say.check_on_site(site, spot))
         if not notes:
             return
         self.y -= 1.5 * mm
