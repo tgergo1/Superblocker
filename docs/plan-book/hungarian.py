@@ -332,6 +332,33 @@ SURFACES = {
     "rock": "szikla",
 }
 
+# What a newer map says about a street: "Hun utca: motor_vehicle is now destination since the plan"
+CHANGES = {
+    "oneway is now yes": "egyirányú",
+    "oneway is now no": "kétirányú",
+    "oneway is now -1": "egyirányú, a térképi rajzolás irányával szemben",
+    "motor_vehicle is now yes": "autóval szabadon járható",
+    "motor_vehicle is now destination": "csak célforgalomnak járható",
+    "motor_vehicle is now permit": "autóval csak engedéllyel járható",
+    "motor_vehicle is now no": "autóval nem járható",
+}
+CLASSES = {
+    "motorway": "autópálya",
+    "trunk": "autóút vagy kiemelt főút",
+    "primary": "elsőrendű főút",
+    "secondary": "másodrendű főút",
+    "tertiary": "harmadrendű főút",
+    "residential": "lakóutca",
+    "living_street": "lakó-pihenő övezet",
+    "unclassified": "egyéb mellékutca",
+}
+
+
+def _change(text: str) -> str:
+    if found := re.fullmatch(r"highway is now (\w+?)(_link)?", text):
+        return CLASSES[found[1]] + (" összekötő ága" if found[2] else "")
+    return CHANGES[text]
+
 
 def question(text: str) -> str:
     """A question that ``backend/scripts/check_map_data.py`` asks about the map."""
@@ -359,6 +386,13 @@ def question(text: str) -> str:
         return f"{street} ({SURFACES[found[2]]}): átvágnak-e rajta tempósan az autók?"
     if text == "Which turns are allowed here? The map bans every way on.":
         return "Merre szabad itt kanyarodni? A térkép szerint minden továbbhaladás tilos."
+    if found := re.fullmatch(r"(.+): new on the map, or opened to cars, since the plan", text):
+        street = "Névtelen utca" if found[1] in UNNAMED else found[1]
+        return f"{street}: a terv készülte óta került a térképre, vagy azóta járható autóval."
+    if found := re.fullmatch(r"(.+?): (\w+ is now .+) since the plan", text):
+        street = "Névtelen utca" if found[1] == "Street" else found[1]
+        now = listed([_change(change) for change in found[2].split(", ")])
+        return f"{street}: a terv készülte óta megváltozott, most {now}."
     raise ValueError(f"no Hungarian for the question: {text}")
 
 
