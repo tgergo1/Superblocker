@@ -8,10 +8,14 @@ from pathlib import Path
 
 import pytest
 
+from app.services.network.car_access import GATES, CarAccess
+
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "docs" / "plan-book"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
 import english
 import hungarian
+from check_map_data import MAIN, ROUGH_SURFACES, STREETS
 
 ROOT = Path(__file__).resolve().parents[2]
 SOURCES = [
@@ -59,6 +63,40 @@ def test_streets_take_their_endings():
     assert hungarian.bent("Baross tér", hungarian.ONTO) == "a Baross térre"
 
 
+@pytest.mark.parametrize(
+    ("english_text", "hungarian_text"),
+    [
+        (
+            "Sörgyár utca: oneway is now yes since the plan",
+            "Sörgyár utca: a terv készülte óta megváltozott, most egyirányú.",
+        ),
+        (
+            "Street: motor_vehicle is now no, oneway is now no since the plan",
+            "Névtelen utca: a terv készülte óta megváltozott, most autóval nem járható és kétirányú.",
+        ),
+        (
+            "Fő utca: highway is now tertiary_link since the plan",
+            "Fő utca: a terv készülte óta megváltozott, most harmadrendű főút összekötő ága.",
+        ),
+        (
+            "a road without a name: new on the map, or opened to cars, since the plan",
+            "Névtelen utca: a terv készülte óta került a térképre, vagy azóta járható autóval.",
+        ),
+    ],
+)
+def test_changes_on_a_newer_map_have_a_translation(english_text, hungarian_text):
+    assert hungarian.question(english_text) == hungarian_text
+
+
+def test_every_value_that_the_map_check_can_name_has_a_word():
+    assert set(hungarian.GATES) >= GATES
+    assert set(hungarian.SURFACES) >= ROUGH_SURFACES | {"broken"}
+    assert set(hungarian.CLASSES) == STREETS | {name.removesuffix("_link") for name in MAIN}
+    for access in CarAccess:
+        now = {"open": "yes", "closed": "no"}.get(access.value, access.value)
+        assert f"motor_vehicle is now {now}" in hungarian.CHANGES
+
+
 def test_every_question_about_the_map_has_a_translation():
     with (ROOT / "docs/research/runs-2026-12/sites-to-check.csv").open(
         encoding="utf-8-sig"
@@ -67,5 +105,5 @@ def test_every_question_about_the_map_has_a_translation():
     assert questions
     for question in questions:
         assert hungarian.question(question).endswith("?")
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="new question"):
         hungarian.question("Is this a new question?")
