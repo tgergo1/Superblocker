@@ -312,7 +312,9 @@ def main() -> None:
         if lost:
             print("  " + ", ".join(map(str, lost[:20])))
     today, lost = cut_off(graph, without_permits(changes), bans, True)
-    print(f"{len(lost)} of {today} junctions are reached only through a gate that residents may pass")
+    print(
+        f"{len(lost)} of {today} junctions are reached only through a gate that residents may pass"
+    )
 
 
 if __name__ == "__main__":

@@ -6,3 +6,4 @@ All numbers come from the December 2026 run described in `../research/december-2
 
 - Rebuild with `latexmk -pdf superblocks-budapest.tex` (needs TeX Live with the latex-extra and science packages).
 - Redraw the maps with `python figures.py --plan <plan.pkl> --divisions <plan.geojson>` (needs matplotlib; `propose_divisions.py --apply` writes both files).
+- `figures/plan-book-sheet.pdf` is one page of the plan book (`../plan-book`), copied by hand.

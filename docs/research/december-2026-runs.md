@@ -119,18 +119,18 @@ From `assess_street_use.py`; all values are in `runs-2026-12/street-use.json`.
 | | Today | With the plan |
 | --- | ---: | ---: |
 | Residents on a side street that carries a shortcut | 48.4% | 0% |
-| Residents on a main road | 21.1% | the same |
-| Bike trips up to 5 km that can stay on calm streets, at most a quarter longer | 0.5% | 19.7% |
-| The same with safe crossings of wide main roads | | 22.9% |
-| Distance cycled beside through traffic, if each metre there counts double | 43.0% | 9.3% |
-| Van round trip to a shop on a side street | 63.7 min | mean +1.71, median +0.88, over 5 min for 6.4% |
-| Van round trip to a shop on a main road | 63.3 min | mean +0.54, median +0.05 |
+| Residents on a main road | 21.0% | the same |
+| Bike trips up to 5 km that can stay on calm streets, at most a quarter longer | 0.6% | 20.3% |
+| The same with safe crossings of wide main roads | | 23.7% |
+| Distance cycled beside through traffic, if each metre there counts double | 42.9% | 9.2% |
+| Van round trip to a shop on a side street | 55.5 min | mean +1.65, median +0.75, over 5 min for 6.4% |
+| Van round trip to a shop on a main road | 55.2 min | mean +0.48, median 0.00 |
 
 - In their own neighbourhood within a walk of about 800 m, 80.5% of residents have a food shop, 67.0% a school and 57.4% a kindergarten.
-- 42.5% of the 1,069.5 km of main road with homes is more than 100 m from a marked crossing or traffic light on the map.
-- OpenStreetMap describes the kerb on 6.6% of 3,567 km of residential streets, so parking spaces cannot be counted. 2,290 closures take at most 9,160 spaces, four each.
-- 458 of the 23,270 shops and restaurants cannot be reached legally by van on today's map. The plan cuts off none of the others. 25 are reached only through the side streets of another neighbourhood and 1,130 only through a resident gate. 2,119 stand on a street that gets bollards, 241 at a bus gate and 31 at a resident gate.
-- The van starts at 24 random places on main roads and keeps to main roads until it reaches the shop's neighbourhood. The bike trips run from 500 random residents to all others within 5 km. No open data says where people really ride or deliver.
+- 42.5% of the 1,069.1 km of main road with homes is more than 100 m from a marked crossing or traffic light on the map.
+- OpenStreetMap describes the kerb on 6.7% of 3,604 km of residential streets, so parking spaces cannot be counted. 2,284 closures take at most 9,136 spaces, four each.
+- 455 of the 23,264 shops and restaurants cannot be reached legally by van on today's map. The plan cuts off none of the others. 25 are reached only through the side streets of another neighbourhood and 1,717 only through a gate that lets residents pass. 2,106 stand on a street that gets bollards, 229 at a bus gate and 20 at a resident gate.
+- The van starts at 24 random places on main roads that are joined to each other (motorways cut off by the edge of the map are left out) and keeps to main roads until it reaches the shop's neighbourhood. The bike trips run from 500 random residents to all others within 5 km. No open data says where people really ride or deliver.
 - Rents and shop income are left out. They need data from before and after a pilot.
 
 ## Two schemes that districts built

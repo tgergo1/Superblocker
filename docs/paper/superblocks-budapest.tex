@@ -300,24 +300,24 @@ A closure changes more than car routes. Open data cannot say how people will beh
  & Today & With the plan \\
 \midrule
 Residents on a side street that carries a shortcut & 48.4\% & 0\% \\
-Bike trips up to 5\,km that can stay on calm streets and paths & 0.5\% & 19.7\% \\
-\quad with safe crossings on wide main roads as well & & 22.9\% \\
+Bike trips up to 5\,km that can stay on calm streets and paths & 0.6\% & 20.3\% \\
+\quad with safe crossings on wide main roads as well & & 23.7\% \\
 Distance cycled beside through traffic & 43\% & 9\% \\
 Van round trip to a shop on a side street: average extra time & & 1.7\,min \\
 Van round trip to a shop on a main road: average extra time & & 0.5\,min \\
-Shops and restaurants that vans reach today, but not with the plan & & 0 of 22,812 \\
-Kerbside parking spaces taken, at most & & 9,160 \\
+Shops and restaurants that vans reach today, but not with the plan & & 0 of 22,809 \\
+Kerbside parking spaces taken, at most & & 9,136 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\paragraph{Walking.} Almost half of all residents live on a side street that a shortcut runs along today, and with the plan nobody does. Another 21\% live on a main road, where the plan brings no relief. Most daily errands do not need a main road crossed: 80\% of residents have a food shop within a walk of about 800\,m in their own neighbourhood, 67\% a school and 57\% a kindergarten. The others have to cross. On 42.5\% of the 1,070\,km of main road with homes along it, the nearest marked crossing or traffic light on the map is more than 100\,m away, although guidance asks for one every 80 to 100\,m and advises against gaps of more than 200\,m \citep{gdci}. If traffic on the main roads grows, crossings belong in the same project as the closures.
+\paragraph{Walking.} Almost half of all residents live on a side street that a shortcut runs along today, and with the plan nobody does. Another 21\% live on a main road, where the plan brings no relief. Most daily errands do not need a main road crossed: 80\% of residents have a food shop within a walk of about 800\,m in their own neighbourhood, 67\% a school and 57\% a kindergarten. The others have to cross. On 42.5\% of the 1,069\,km of main road with homes along it, the nearest marked crossing or traffic light on the map is more than 100\,m away, although guidance asks for one every 80 to 100\,m and advises against gaps of more than 200\,m \citep{gdci}. If traffic on the main roads grows, crossings belong in the same project as the closures.
 
-\paragraph{Cycling.} We call a street calm if no shortcut runs along it and it is not a main road. We then ask how many trips can stay on calm streets and paths without becoming more than a quarter longer, an idea taken from work on low-stress cycling networks \citep{mekuria2012}. The trips run from 500 randomly drawn residents to all others within 5\,km. The share rises from 0.5 to 19.7\%. The other trips still need a main road somewhere or a longer detour, so filters alone do not make a cycling network. For a cyclist who counts each metre beside through traffic double when choosing a route, the distance ridden beside it falls from 43 to 9\%.
+\paragraph{Cycling.} We call a street calm if no shortcut runs along it and it is not a main road. We then ask how many trips can stay on calm streets and paths without becoming more than a quarter longer, an idea taken from work on low-stress cycling networks \citep{mekuria2012}. The trips run from 500 randomly drawn residents to all others within 5\,km. The share rises from 0.6 to 20.3\%. The other trips still need a main road somewhere or a longer detour, so filters alone do not make a cycling network. For a cyclist who counts each metre beside through traffic double when choosing a route, the distance ridden beside it falls from 43 to 9\%.
 
-\paragraph{Parking.} OpenStreetMap describes the kerb on only 7\% of the city's residential streets, so nobody can count parking spaces from open data. What can be bounded is the loss. A closure takes the length of two spaces on each side at the most, which makes 9,160 spaces in the whole city. Stopping within 5\,m of a junction is banned already \citep{autoklub}, so a filter placed there takes none.
+\paragraph{Parking.} OpenStreetMap describes the kerb on only 7\% of the city's residential streets, so nobody can count parking spaces from open data. What can be bounded is the loss. A closure takes the length of two spaces on each side at the most, which makes 9,136 spaces in the whole city. Stopping within 5\,m of a junction is banned already \citep{autoklub}, so a filter placed there takes none.
 
-\paragraph{Deliveries.} We sent a van from 24 places on main roads all over the city to each of 23,270 shops and restaurants and back, before and after. The van keeps to main roads until it reaches the neighbourhood of the shop, obeys all signs and may drive into streets marked ``destination only''. On side streets, the round trip gets 1.7~minutes longer on average, and more than five minutes longer for 6\% of the shops. No shop that the van can reach today is cut off, though the only way to 25 of them now leads through side streets of the neighbourhood next door. Another 1,130 are reached only through a resident gate, so their suppliers need a permit, and 2,391 stand on a street that gets a closure, where the exact position of the filter decides which side the van unloads from.
+\paragraph{Deliveries.} We sent a van from 24 places on main roads all over the city to each of 23,264 shops and restaurants and back, before and after. The van keeps to main roads until it reaches the neighbourhood of the shop, obeys all signs and may drive into streets marked ``destination only''. On side streets, the round trip gets 1.7~minutes longer on average, and more than five minutes longer for 6\% of the shops. No shop that the van can reach today is cut off, though the only way to 25 of them now leads through side streets of the neighbourhood next door. Another 1,717 are reached only through a gate that lets residents pass, so their suppliers need a permit, and 2,355 stand on a street that gets a closure, where the exact position of the filter decides which side the van unloads from.
 
 \medskip
 Rents and shop income cannot be answered from a map. They need data from before and after a pilot.
@@ -463,7 +463,13 @@ In the model, almost half of today's driving on residential streets moves to the
 
 \section{Using the design in Budapest}\label{sec:implementation}
 
-\paragraph{The plan book.} The companion plan book has a sheet for each of the 374 neighbourhoods that need closures. It shows the closures on a map and in close-up, and lists for each one the street, the corners on either side, the type, the price and the shortcuts it stops. It also names the streets to count before and after, and the places from Section~\ref{sec:map} to look at. The same list exists as a spreadsheet. Each sheet is a first drawing for a site visit and not a construction plan.
+\paragraph{The plan book.} The companion plan book has a sheet for each of the 374 neighbourhoods that need closures. It shows the closures on a map and in close-up, and lists for each one the street, the corners on either side, the type, the price and the shortcuts it stops. It also names the streets to count before and after, and the places from Section~\ref{sec:map} to look at. The same list exists as a spreadsheet. Figure~\ref{fig:sheet} shows an example. Each sheet is a first drawing for a site visit and not a construction plan.
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=0.94\linewidth,trim=15mm 21mm 15mm 14mm,clip]{plan-book-sheet.pdf}
+\caption{A sheet of the plan book: the first page for neighbourhood VI-07, one of the five pilots. The page after it lists the other closures. Map data \textcopyright{} OpenStreetMap contributors.}\label{fig:sheet}
+\end{figure}
 
 \paragraph{Building order.} Table~\ref{tab:stages} puts the whole city into four stages. The first takes the best areas of the tool's pilot ranking, one per district. After that, neighbourhoods follow by the number of residents on shortcut streets that each euro relieves. The first half of the residents costs a fifth of the money. The last fifth of them costs almost half, because this stage holds 139 of the 233 camera gates, and in 13 of its neighbourhoods fewer than 50 people live on a shortcut street. Those can wait, or be left out.
 
