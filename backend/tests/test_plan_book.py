@@ -5,6 +5,7 @@ import struct
 import sys
 import zlib
 from pathlib import Path
+from types import SimpleNamespace
 
 import networkx as nx
 import pytest
@@ -15,7 +16,7 @@ from app.services.network.parallel_streets import middle_of_street, separate_str
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
-from describe_plan import Streets, save_tables
+from describe_plan import Book, Streets, save_tables
 from planet_nodes import block_size, nodes_of
 from update_streets import _newest, merge, missing_inside
 
@@ -198,3 +199,14 @@ def test_every_closure_becomes_a_row_and_a_point(tmp_path):
     table = (tmp_path / "neighbourhoods.csv").read_text(encoding="utf-8-sig").splitlines()
     row = dict(zip(table[0].split(","), table[1].split(","), strict=True))
     assert (row["closures"], row["bus_gates"], row["bollards"]) == ("1", "1", "0")
+
+
+def test_both_streets_between_two_junctions_stay_in_their_pocket():
+    # Two one-way lanes around a square (streets 0 and 1) and a side street behind a closure.
+    book = SimpleNamespace(
+        areas=[SimpleNamespace(modifications=[SimpleNamespace(u=2, v=3)])],
+        streets_in={0: [0, 1, 2, 3]},
+        line_keys=[((1, 2), {}), ((1, 2), {}), ((2, 3), {}), ((3, 4), {})],
+        streets=SimpleNamespace(main=set()),
+    )
+    assert Book.pockets(book, 0) == [[0, 1], [3]]
