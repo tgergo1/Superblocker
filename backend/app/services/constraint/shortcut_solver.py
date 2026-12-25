@@ -190,8 +190,9 @@ class ShortcutSolver:
             ):
                 main |= {(u, v), (v, u)} - barred
         self._main = main
-        self._read_roads(roads, list(turn_restrictions))
-        self._read_access(car, access if access is not None else car, list(turn_restrictions))
+        restrictions = list(turn_restrictions)
+        self._read_roads(roads, restrictions)
+        self._read_access(car, access if access is not None else car, restrictions)
         self._build_main_routes()
         self.blocks = self._build_blocks()
 

@@ -175,7 +175,8 @@ def test_a_way_out_through_a_banned_turn_is_no_way_out(end, main_streets):
         )
         for number in main_streets
     ]
-    design = solve(graph, turn_restrictions=bans)
+    # An iterator can be read only once, and both searches need the bans.
+    design = solve(graph, turn_restrictions=iter(bans))
     assert design.filters == [tuple(sorted((end, 10)))]
 
 

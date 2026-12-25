@@ -443,6 +443,14 @@ def standing_places(graph, closures: list) -> list[tuple[Point, set[int]]]:
     return found
 
 
+def on_streets(doubts: dict[int, Doubt], ways: set[int]) -> dict[int, Doubt]:
+    """The doubts about these ways, and all about points, which have negative numbers.
+
+    The newer map reaches beyond the city, so some of its ways are not in the graph.
+    """
+    return {number: doubt for number, doubt in doubts.items() if number < 0 or number in ways}
+
+
 def survey(name: str, city: Map | None, graph, closures: list, bans=None, doubts=None):
     """Doubts of one kind that matter, with what they do to the plan."""
     if city is not None:
@@ -457,9 +465,7 @@ def survey(name: str, city: Map | None, graph, closures: list, bans=None, doubts
         ids = data.get("osmid")
         ways[street(u, v)] |= set(ids if isinstance(ids, list) else [ids])
     if city is not None:
-        # The newer map reaches beyond the city.
-        inside = set().union(*ways.values())
-        doubts = {way: doubt for way, doubt in doubts.items() if way in inside}
+        doubts = on_streets(doubts, set().union(*ways.values()))
     return {
         "name": name,
         "doubts": doubts,
