@@ -83,11 +83,11 @@ Solved with 6 search rounds instead of 40, so the totals are a little above the 
 
 | Main-road queues | Shortcuts | Closures | Of which resident gates | Blocks proven |
 | --- | ---: | ---: | ---: | ---: |
-| timetable (the plan's rules) | 27,286 | 2,294 | 37 | 588 of 608 |
-| timetable x 0.5 | 22,115 | 2,073 | 37 | 577 of 593 |
-| timetable x 1.5 | 31,705 | 2,484 | 40 | 607 of 626 |
-| none | 17,204 | 1,871 | 34 | 554 of 567 |
-| timetable, without junction delays | 24,459 | 2,101 | 34 | 571 of 588 |
+| timetable (the plan's rules) | 27,445 | 2,287 | 36 | 587 of 606 |
+| timetable x 0.5 | 22,005 | 2,069 | 34 | 575 of 590 |
+| timetable x 1.5 | 32,105 | 2,484 | 40 | 603 of 625 |
+| none | 16,930 | 1,869 | 34 | 551 of 564 |
+| timetable, without junction delays | 24,773 | 2,103 | 36 | 570 of 586 |
 
 On the rules of an earlier version (1.5 times the free-flow time on every main road, no junction delays), closing the busiest street first took 2,578 closures and the exact method 2,071.
 
@@ -151,22 +151,24 @@ Lujza utca is a miss: the count fell and the shortcut search shows no change. On
 
 ## Traffic model
 
-The city is divided into 2,465 zones of about 400 m. Until 24 December they were 800 m (758 zones). We chose the finer zones before seeing their result on the counts below, because they spread the trips over more streets and give more groups of drivers their own view of the routes. The runs for the ranges at the end use 800 m, which takes a third of the time.
+The model was fitted on the street map of 31 August. The main run keeps the fitted values (`--fitted`) and compares today with the new plan on the map of 25 December. The tests with other draws and other assumptions were made on the August map with its plan of 2,290 closures, and are marked so.
 
-Fitted: 100,348 peak-hour car trips, 41% from or to places outside the city, BPR alpha 5.3 with an exponent of 2, 19 entry points. Average trip 10.0 km, 29.4 minutes, 20.3 km/h (TomTom morning peak: 18.1 km/h).
+The city is divided into 2,461 zones of about 400 m (2,465 on the August map). Until 24 December they were 800 m (758 zones). We chose the finer zones before seeing their result on the counts below, because they spread the trips over more streets and give more groups of drivers their own view of the routes. The runs for the ranges at the end use 800 m, which takes a third of the time.
 
-| Bridge, peak hour | Counted | Total fitted only | With a delay per bridge | Delay |
+Fitted: 100,348 peak-hour car trips, 41% from or to places outside the city, BPR alpha 5.3 with an exponent of 2, 19 entry points. Average trip in the main run 10.0 km, 29.1 minutes, 20.5 km/h (TomTom morning peak: 18.1 km/h).
+
+| Bridge, peak hour | Counted | Total fitted only (August) | Main run, with a delay per bridge | Delay |
 | --- | ---: | ---: | ---: | ---: |
-| Árpád híd | 7,105 | 5,677 | 6,484 | 0 s |
-| Margit híd | 3,599 | 4,454 | 3,946 | 269 s |
-| Erzsébet híd | 4,925 | 4,095 | 5,138 | 88 s |
-| Szabadság híd | 612 | 2,384 | 617 | 586 s |
-| Petőfi híd | 4,352 | 4,636 | 4,609 | 236 s |
-| Rákóczi híd | 5,936 | 5,283 | 5,734 | 124 s |
+| Árpád híd | 7,105 | 5,677 | 6,944 | 0 s |
+| Margit híd | 3,599 | 4,454 | 3,678 | 269 s |
+| Erzsébet híd | 4,925 | 4,095 | 5,071 | 88 s |
+| Szabadság híd | 612 | 2,384 | 622 | 586 s |
+| Petőfi híd | 4,352 | 4,636 | 4,417 | 236 s |
+| Rákóczi híd | 5,936 | 5,283 | 5,699 | 124 s |
 
-**Test against BKK's timetable** (`backend/scripts/check_queues.py`), 1,249 km of main road, not used for the fit: cars in the model lose 31.9 s/km at the peak, buses are given 36.3. The rank correlation over 1 km around each street is 0.27, the same as with 800 m zones. The 20 worst streets hold 16% of all queueing.
+**Test against BKK's timetable** (`backend/scripts/check_queues.py`), 1,249 km of main road, not used for the fit: cars in the model lose 31.5 s/km at the peak, buses are given 36.3. The rank correlation over 1 km around each street is 0.28, about the same as with 800 m zones. The 20 worst streets hold 15% of all queueing.
 
-**Test against counts.** Streets into Újlipótváros, counted by district XIII on 9 October 2024 and not used for the fit. Drivers misjudge routes by random errors, and another draw of these errors changes the result street by street, so we repeated the test with four draws:
+**Test against counts.** Streets into Újlipótváros, counted by district XIII on 9 October 2024 and not used for the fit. Drivers misjudge routes by random errors, and another draw of these errors changes the result street by street, so we repeated the test with four draws on the August map:
 
 | Zones and draw | Share of counted traffic | Correlation | Mean error, cars an hour | Median GEH |
 | --- | ---: | ---: | ---: | ---: |
@@ -174,31 +176,32 @@ Fitted: 100,348 peak-hour car trips, 41% from or to places outside the city, BPR
 | 800 m, draw 1 | 71% | 0.15 | 186 | 10.2 |
 | 800 m, draw 2 | 73% | 0.32 | 165 | 11.0 |
 | 800 m, draw 3 | 70% | 0.39 | 164 | 9.5 |
-| **400 m, draw 2026 (used)** | 77% | 0.44 | 151 | 8.3 |
+| 400 m, draw 2026 | 77% | 0.44 | 151 | 8.3 |
 | 400 m, draw 1 | 78% | 0.40 | 159 | 8.8 |
 | 400 m, draw 2 | 78% | 0.23 | 165 | 7.6 |
 | 400 m, draw 3 | 75% | 0.24 | 168 | 9.2 |
+| **Main run: 400 m, draw 2026, map of 25 December** | 77% | 0.34 | 164 | 10.3 |
 
-Smaller zones help a little: the share of the traffic is higher and the median GEH lower in every draw. The correlation stays weak and differs more between draws than between zone sizes, and the median GEH is still above the 5 that is usually asked for. The notes of 24 December gave a correlation of 0.56 from a single draw with 800 m zones. Four draws on the corrected map give 0.15 to 0.39, so a good part of that figure was chance. The counts were known while the model was being corrected, but no value was tuned to them, and the choice of 400 m was made before its result was known.
+Smaller zones help a little: the share of the traffic is higher in every draw. Nothing else improves for certain. The correlation stays weak and differs more between draws than between zone sizes. The median GEH was lower with 400 m zones in all four draws, but the same draw on the map of December gives 10.3 again, so edits to the map move the result on single streets as much as smaller zones do. It is far above the 5 that is usually asked for. The notes of 24 December gave a correlation of 0.56 from a single draw with 800 m zones. Four draws on the corrected map give 0.15 to 0.39, so a good part of that figure was chance. The counts were known while the model was being corrected, but no value was tuned to them, and the choice of 400 m was made before its result was known.
 
-| Street | At | Counted | Modelled, 400 m |
+| Street | At | Counted | Main run |
 | --- | --- | ---: | ---: |
-| Visegrádi utca | Szent István körút | 48 | 162 |
-| Hegedűs Gyula utca | Szent István körút | 312 | 346 |
-| Pannónia utca | Szent István körút | 466 | 327 |
-| Tátra utca | Szent István körút | 55 | 175 |
-| Katona József utca | Újpesti rakpart | 115 | 217 |
-| Radnóti Miklós utca | Újpesti rakpart | 212 | 202 |
-| Ipoly utca | Újpesti rakpart | 112 | 173 |
-| Gogol utca | Újpesti rakpart | 508 | 93 |
-| Kárpát utca | Dráva utca | 824 | 411 |
-| Pannónia utca | Dráva utca | 345 | 230 |
-| Hegedűs Gyula utca | Dráva utca | 260 | 54 |
-| Visegrádi utca | Dráva utca | 91 | 338 |
-| Gogol utca | Váci út | 345 | 349 |
-| Victor Hugo utca | Váci út | 332 | 191 |
-| Csanády utca | Váci út | 500 | 212 |
-| Radnóti Miklós utca | Váci út | 62 | 64 |
+| Visegrádi utca | Szent István körút | 48 | 180 |
+| Hegedűs Gyula utca | Szent István körút | 312 | 355 |
+| Pannónia utca | Szent István körút | 466 | 279 |
+| Tátra utca | Szent István körút | 55 | 178 |
+| Katona József utca | Újpesti rakpart | 115 | 207 |
+| Radnóti Miklós utca | Újpesti rakpart | 212 | 177 |
+| Ipoly utca | Újpesti rakpart | 112 | 146 |
+| Gogol utca | Újpesti rakpart | 508 | 51 |
+| Kárpát utca | Dráva utca | 824 | 380 |
+| Pannónia utca | Dráva utca | 345 | 171 |
+| Hegedűs Gyula utca | Dráva utca | 260 | 72 |
+| Visegrádi utca | Dráva utca | 91 | 341 |
+| Gogol utca | Váci út | 345 | 413 |
+| Victor Hugo utca | Váci út | 332 | 245 |
+| Csanády utca | Váci út | 500 | 234 |
+| Radnóti Miklós utca | Váci út | 62 | 99 |
 
 Do not use the model for single residential streets.
 
@@ -206,21 +209,22 @@ Do not use the model for single residential streets.
 
 | Peak hour | Today | Same trips | Fewer trips (elasticity -0.5) |
 | --- | ---: | ---: | ---: |
-| Car trips | 100,348 | 100,348 | 95,953 |
-| Average trip, minutes | 29.4 | 33.8 (+14.9%) | 32.5 (+10.6%) |
-| Vehicle-km | 1,000,542 | +1.5% | -3.0% |
-| Vehicle-km on main roads, motorways included | 688,818 | +22.1% | +17.0% |
-| Vehicle-km on residential streets | 311,721 | -44.0% | -46.9% |
-| Main roads more than 10% busier, km | | 676 | 618 |
-| NO2 at homes, µg/m³ | 22.0 | 22.6 | 22.2 |
+| Car trips | 100,348 | 100,348 | 95,797 |
+| Average trip, minutes | 29.1 | 33.6 (+15.3%) | 32.3 (+10.8%) |
+| Vehicle-km | 1,000,290 | +1.6% | -3.1% |
+| Vehicle-km on main roads, motorways included | 687,748 | +22.3% | +17.0% |
+| Vehicle-km on residential streets | 312,539 | -44.0% | -47.3% |
+| Main roads more than 10% busier, km | | 671 | 610 |
+| NO2 at homes, µg/m³ | 21.9 | 22.5 | 22.1 |
 
-The NO2 model explains 55% of the variation between ten stations and misses a station it has not seen by 5.3 µg/m³, so the NO2 differences mean nothing. The same goes for noise, which depends on single streets.
+The NO2 model explains 64% of the variation between ten stations and misses a station it has not seen by 4.8 µg/m³ (root mean square), so the NO2 differences mean nothing. The same goes for noise, which depends on single streets.
 
 **Ranges.** Change with the plan, for the same trips and for fewer trips:
 
 | Run | Trips today | Trip time | Main-road traffic | Residential traffic |
 | --- | ---: | ---: | ---: | ---: |
-| **400 m zones (used)** | 100,348 | +14.9% / +10.6% | +22% / +17% | -44% / -47% |
+| **Main run: 400 m zones, map and plan of 25 December** | 100,348 | +15.3% / +10.8% | +22% / +17% | -44% / -47% |
+| 400 m zones, August map (as all below) | 100,348 | +14.9% / +10.6% | +22% / +17% | -44% / -47% |
 | 800 m zones | 106,092 | +14.2% / +9.6% | +21% / +17% | -43% / -47% |
 | 800 m, draw 1 | 106,092 | +14.0% / +9.6% | +22% / +17% | -43% / -46% |
 | 800 m, draw 2 | 106,092 | +14.1% / +9.7% | +22% / +17% | -44% / -47% |

@@ -148,7 +148,7 @@ Two separate streets between the same two junctions, such as the two sides of a 
 \end{enumerate}
 
 \subsection{Traffic model}\label{sec:model}
-The model estimates one morning peak hour of car traffic. The city is divided into 2,465 zones of about 400\,m. Trips run from residents to jobs by a gravity model, and also enter and leave the city at the 19 places where main roads cross the boundary. Each of these places gets as many of the outside trips as the main roads behind it can carry into the city. Trips are assigned by a bi-conjugate Frank--Wolfe algorithm \citep{frank1956} until switching routes would save drivers less than 0.5\% of the total travel time. The time on a street of free-flow time $t_0$ and capacity $c$ grows with its traffic $v$ by the BPR formula \citep{bpr1964}
+The model estimates one morning peak hour of car traffic. The city is divided into 2,461 zones of about 400\,m. Trips run from residents to jobs by a gravity model, and also enter and leave the city at the 19 places where main roads cross the boundary. Each of these places gets as many of the outside trips as the main roads behind it can carry into the city. Trips are assigned by a bi-conjugate Frank--Wolfe algorithm \citep{frank1956} until switching routes would save drivers less than 0.5\% of the total travel time. The time on a street of free-flow time $t_0$ and capacity $c$ grows with its traffic $v$ by the BPR formula \citep{bpr1964}
 \begin{equation}
   t(v) = t_0\left[1 + \alpha\left(\frac{v}{c}\right)^{2}\right].
 \end{equation}
@@ -166,7 +166,7 @@ Trips from outside are set to the 755,000 people who cross the boundary by car e
 
 With the plan in place, demand falls as trips get slower, with an elasticity of $-0.5$ on trip time.
 
-An earlier version used zones of 800\,m. Smaller zones spread the trips over more streets and give more groups of drivers their own view of the routes, so we chose 400\,m before we knew how it would do in the test of Section~\ref{sec:fit}. We then vary what we had to assume: the delay per bridge, the share of the day's traffic in the peak hour, and the random draw. The peak-hour share runs from 6 to 9\%, because the counts of district XIII gave 6.5, 8.4 and 9.1\% at three places \citep{ujlipotvaros}. These extra runs use 800\,m zones, which take a third of the time and give almost the same totals.
+An earlier version used zones of 800\,m. Smaller zones spread the trips over more streets and give more groups of drivers their own view of the routes, so we chose 400\,m before we knew how it would do in the test of Section~\ref{sec:fit}. We then vary what we had to assume: the delay per bridge, the share of the day's traffic in the peak hour, and the random draw. The peak-hour share runs from 6 to 9\%, because the counts of district XIII gave 6.5, 8.4 and 9.1\% at three places \citep{ujlipotvaros}. These extra runs use 800\,m zones, which take a third of the time and give almost the same totals. They were made for the plan on the street map of August, and so was the fit. The main run repeats the comparison with the same fitted values on the map of December, with the new plan.
 
 \section{Results}\label{sec:results}
 
@@ -212,20 +212,20 @@ Cost of trial versions, permanent versions & \texteuro14.4M, \texteuro25.7M \\
 
 \paragraph{Compared with small cells.} The earlier version of the tool divided the same city into 2,293 cells of 6 to 20\,ha and needed 7,434 closures, most of them on streets where a cell border had been drawn. It also left shortcuts open between 435 pairs of main-road junctions. Whole neighbourhoods need less than a third as many closures and leave no gap. They are also areas that a resident would recognise.
 
-\paragraph{Sensitivity.} Table~\ref{tab:sensitivity} shows how the number of closures depends on the times we assume. If the main-road queues were half or one and a half times as long as the timetable says, the city would need 10\% fewer or 8\% more closures. Leaving out the junction delays would save 8\%, because traffic lights slow the main roads more than the side streets. The method of choosing matters as much. On the rules of an earlier version, closing the busiest street first and repeating took 2,578 closures, where the exact method needed 2,071.
+\paragraph{Sensitivity.} Table~\ref{tab:sensitivity} shows how the number of closures depends on the times we assume. If the main-road queues were half or one and a half times as long as the timetable says, the city would need 10\% fewer or 9\% more closures. Leaving out the junction delays would save 8\%, because traffic lights slow the main roads more than the side streets. The method of choosing matters as much. On the rules of an earlier version, closing the busiest street first and repeating took 2,578 closures, where the exact method needed 2,071.
 
 \begin{table}[ht]
 \centering\small
-\caption{Shortcuts today and closures needed under other assumptions. These runs used 6 search rounds instead of 40, so the plan's own rules give 2,294 closures here and 2,290 in Table~\ref{tab:plan}.}\label{tab:sensitivity}
+\caption{Shortcuts today and closures needed under other assumptions. These runs used 6 search rounds instead of 40, so the plan's own rules give 2,287 closures here and 2,284 in Table~\ref{tab:plan}.}\label{tab:sensitivity}
 \begin{tabular}{@{}llrr@{}}
 \toprule
 Main-road queues & Junction delays & Shortcuts & Closures \\
 \midrule
-\textbf{Timetable (the plan)} & yes & 27,286 & 2,294 \\
-Timetable, halved & yes & 22,115 & 2,073 \\
-Timetable, one and a half times & yes & 31,705 & 2,484 \\
-None & yes & 17,204 & 1,871 \\
-Timetable & no & 24,459 & 2,101 \\
+\textbf{Timetable (the plan)} & yes & 27,445 & 2,287 \\
+Timetable, halved & yes & 22,005 & 2,069 \\
+Timetable, one and a half times & yes & 32,105 & 2,484 \\
+None & yes & 16,930 & 1,869 \\
+Timetable & no & 24,773 & 2,103 \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -361,42 +361,42 @@ Karácsony Sándor utca & \multicolumn{2}{c}{longer peak, no count given} & 14--
 
 \subsection{The traffic model against counts}\label{sec:fit}
 
-The citywide fit gives 100,300 car trips in the peak hour, 41\% of which start or end outside the city. The average trip is 10.0\,km long and takes 29~minutes, or 20\,km/h. TomTom measured 18\,km/h in the morning peak. The fitted $\alpha$ is 5.3, where Transport for London found 1.0. So streets in the model slow down more than their modelled traffic explains, perhaps because it leaves out lorries, buses, parking and the busiest minutes within the hour.
+The citywide fit gives 100,300 car trips in the peak hour, 41\% of which start or end outside the city. The average trip is 10.0\,km long and takes 29~minutes, or 20.5\,km/h. TomTom measured 18\,km/h in the morning peak. The fitted $\alpha$ is 5.3, where Transport for London found 1.0. So streets in the model slow down more than their modelled traffic explains, perhaps because it leaves out lorries, buses, parking and the busiest minutes within the hour.
 
-Table~\ref{tab:bridges} shows the bridges. With only the total fitted, five of the six are within 24\% of the count. Szabadság híd gets almost four times its real traffic, because the model does not know what makes drivers avoid it. A constant delay per bridge brings all six within 10\%. That is a fit, not a test: the counts were used to set the delays. The ten minutes that Szabadság híd needs are no real queue. They stand for everything the model misses there.
+Table~\ref{tab:bridges} shows the bridges. With only the total fitted, five of the six are within 24\% of the count. Szabadság híd gets almost four times its real traffic, because the model does not know what makes drivers avoid it. A constant delay per bridge brings all six within 5\%. That is a fit, not a test: the counts were used to set the delays. The ten minutes that Szabadság híd needs are no real queue. They stand for everything the model misses there.
 
 \begin{table}[ht]
 \centering\small
-\caption{Vehicles over the bridges in the peak hour, both directions. The count is 7\% of BKK's average workday in 2024.}\label{tab:bridges}
+\caption{Vehicles over the bridges in the peak hour, both directions. The count is 7\% of BKK's average workday in 2024. The model was fitted on the street map of August; the fourth column shows the main run on the map of December.}\label{tab:bridges}
 \begin{tabular}{@{}lrrrr@{}}
 \toprule
 Bridge & Counted & Model, total fitted & Model, delays fitted & Fitted delay \\
 \midrule
-Árpád híd & 7,105 & 5,677 & 6,484 & 0\,s \\
-Margit híd & 3,599 & 4,454 & 3,946 & 269\,s \\
-Erzsébet híd & 4,925 & 4,095 & 5,138 & 88\,s \\
-Szabadság híd & 612 & 2,384 & 617 & 586\,s \\
-Petőfi híd & 4,352 & 4,636 & 4,609 & 236\,s \\
-Rákóczi híd & 5,936 & 5,283 & 5,734 & 124\,s \\
+Árpád híd & 7,105 & 5,677 & 6,944 & 0\,s \\
+Margit híd & 3,599 & 4,454 & 3,678 & 269\,s \\
+Erzsébet híd & 4,925 & 4,095 & 5,071 & 88\,s \\
+Szabadság híd & 612 & 2,384 & 622 & 586\,s \\
+Petőfi híd & 4,352 & 4,636 & 4,417 & 236\,s \\
+Rákóczi híd & 5,936 & 5,283 & 5,699 & 124\,s \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\paragraph{Two tests on data the model was not fitted to.} The first is BKK's timetable. On the 1,249\,km of main road that it covers, buses are given 36 more seconds per kilometre at the peak than late in the evening, and cars in the model lose 32. So the amount of queueing is about right. Its place is not: over 1\,km around each street, the rank correlation between the two is only 0.27.
+\paragraph{Two tests on data the model was not fitted to.} The first is BKK's timetable. On the 1,249\,km of main road that it covers, buses are given 36 more seconds per kilometre at the peak than late in the evening, and cars in the model lose 32. So the amount of queueing is about right. Its place is not: over 1\,km around each street, the rank correlation between the two is only 0.28.
 
-The second is a set of counts from October 2024, when district XIII counted the traffic on the streets into Újlipótváros \citep{ujlipotvaros}. Table~\ref{tab:counts} compares 16 of those streets with the model. Smaller zones help a little. In all four draws the model carries more of the counted traffic than with 800\,m zones, and the median GEH is lower. The correlation street by street stays weak, and it differs more from one draw to the next than between the two zone sizes. The table also corrects an earlier figure: the version of 24 December gave a correlation of 0.56, from a single draw with 800\,m zones. Four draws give 0.15--0.39, so a good part of that figure was chance.
+The second is a set of counts from October 2024, when district XIII counted the traffic on the streets into Újlipótváros \citep{ujlipotvaros}. Table~\ref{tab:counts} compares 16 of those streets with the model. Smaller zones help a little: in all four draws the model carries more of the counted traffic than with 800\,m zones. Nothing else improves for certain. The correlation street by street is weak and differs more from one draw to the next than between the two zone sizes. The median GEH was lower with 400\,m zones in all four draws on the map of August, but in the main run, with one of the same draws on the map of December, it is 10.3 again. A few edits to the map thus change the result on single streets as much as smaller zones do. The table also corrects an earlier figure: the version of 24 December gave a correlation of 0.56, from a single draw with 800\,m zones. Four draws give 0.15--0.39, so a good part of that figure was chance.
 
 \begin{table}[ht]
 \centering\small
-\caption{The model against counts on 16 streets into Újlipótváros that it was not fitted to, 287 cars an hour on average. Ranges cover four random draws of drivers' errors. A GEH below 5 is usually asked for.}\label{tab:counts}
-\begin{tabular}{@{}lrr@{}}
+\caption{The model against counts on 16 streets into Újlipótváros that it was not fitted to, 287 cars an hour on average. Ranges cover four random draws of drivers' errors on the street map of August. The main run uses one of these draws on the map of December. A GEH below 5 is usually asked for.}\label{tab:counts}
+\begin{tabular}{@{}lrrr@{}}
 \toprule
- & 800\,m zones & 400\,m zones \\
+ & 800\,m zones & 400\,m zones & Main run, 400\,m \\
 \midrule
-Share of the counted traffic & 67--73\% & 75--78\% \\
-Correlation, street by street & 0.15--0.39 & 0.23--0.44 \\
-Mean error, cars an hour & 164--186 & 151--168 \\
-Median GEH & 9.5--11.4 & 7.6--9.2 \\
+Share of the counted traffic & 67--73\% & 75--78\% & 77\% \\
+Correlation, street by street & 0.15--0.39 & 0.23--0.44 & 0.34 \\
+Mean error, cars an hour & 164--186 & 151--168 & 164 \\
+Median GEH & 9.5--11.4 & 7.6--9.2 & 10.3 \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -414,8 +414,8 @@ Table~\ref{tab:impact} compares today with the plan if every closure in the city
 \toprule
  & Today & Same trips & Fewer trips \\
 \midrule
-Car trips & 100,300 & 100,300 & 96,000 \\
-Average trip time, minutes & 29.4 & 33.8 & 32.5 \\
+Car trips & 100,300 & 100,300 & 95,800 \\
+Average trip time, minutes & 29.1 & 33.6 & 32.3 \\
 \quad change & & +15\% & +11\% \\
 Driving in the city, change & & +2\% & $-$3\% \\
 Driving on main roads, change & & +22\% & +17\% \\
@@ -424,9 +424,9 @@ Driving on residential streets, change & & $-$44\% & $-$47\% \\
 \end{tabular}
 \end{table}
 
-In the model, almost half of today's driving on residential streets moves to the main roads, and the average peak trip gets 11 to 15\% longer. On 620 to 680\,km of main road, traffic rises by more than 10\%. The direction is what one would expect from closing every shortcut. The size is uncertain. The model puts too little traffic on the residential streets that we could check, so more might be displaced than it shows. Working against that, real schemes have lost more traffic altogether than an elasticity of $-0.5$ implies \citep{cairns2002}. In London, journey times on the boundary roads rose by 8.6\% in the first year and then fell back \citep{furlong2026times}, and traffic around Barcelona's converted streets fell by 4.1\% \citep{nellodeakin2022}, against the 3\% citywide in our right-hand column. Those schemes covered a few neighbourhoods, not a whole city.
+In the model, almost half of today's driving on residential streets moves to the main roads, and the average peak trip gets 11 to 15\% longer. On 610 to 670\,km of main road, traffic rises by more than 10\%. The direction is what one would expect from closing every shortcut. The size is uncertain. The model puts too little traffic on the residential streets that we could check, so more might be displaced than it shows. Working against that, real schemes have lost more traffic altogether than an elasticity of $-0.5$ implies \citep{cairns2002}. In London, journey times on the boundary roads rose by 8.6\% in the first year and then fell back \citep{furlong2026times}, and traffic around Barcelona's converted streets fell by 4.1\% \citep{nellodeakin2022}, against the 3\% citywide in our right-hand column. Those schemes covered a few neighbourhoods, not a whole city.
 
-\paragraph{How far the assumptions matter.} Table~\ref{tab:ranges} repeats the comparison under other assumptions. The changes hardly move. With another random draw, without any delay on the bridges, or with 6 or 9\% of the day in the peak hour, a trip still gets 14 to 15\% longer, or 10 to 11\% once some trips are not made, and close to half of the driving on residential streets disappears. There is a reason for this. Each run is fitted again to the same measured congestion, so its roads are equally full, whatever the number of trips. The table therefore says nothing about an error in that congestion figure, or in the way the model is built.
+\paragraph{How far the assumptions matter.} Table~\ref{tab:ranges} repeats the comparison under other assumptions. The changes hardly move. Four months of changes to the map and a new plan shift them by less than half a percentage point. With another random draw, without any delay on the bridges, or with 6 or 9\% of the day in the peak hour, a trip still gets 14 to 15\% longer, or 10 to 11\% once some trips are not made, and close to half of the driving on residential streets disappears. There is a reason for this. The runs with other assumptions are fitted again to the same measured congestion, so their roads are equally full, whatever the number of trips. The table therefore says nothing about an error in that congestion figure, or in the way the model is built.
 
 \begin{table}[ht]
 \centering\small
@@ -436,7 +436,10 @@ In the model, almost half of today's driving on residential streets moves to the
  & Trips today & Trip time & Driving on & Driving on \\
  & & & main roads & residential streets \\
 \midrule
-400\,m zones (Table~\ref{tab:impact}) & 100,300 & +15 / +11 & +22 / +17 & $-$44 / $-$47 \\
+Main run: 400\,m zones (Table~\ref{tab:impact}) & 100,300 & +15 / +11 & +22 / +17 & $-$44 / $-$47 \\
+\midrule
+\multicolumn{5}{@{}l}{\emph{On the street map of August, with its plan of 2,290 closures}} \\
+400\,m zones & 100,300 & +15 / +11 & +22 / +17 & $-$44 / $-$47 \\
 800\,m zones, four random draws & 106,100 & +14 / +10 & +21--22 / +16--17 & $-$43--44 / $-$46--47 \\
 \quad no delay on any bridge & 106,000 & +14 / +10 & +21 / +17 & $-$44 / $-$46 \\
 \quad 6\% of the day in the peak hour & 90,900 & +14 / +10 & +21 / +16 & $-$43 / $-$46 \\
@@ -445,7 +448,7 @@ In the model, almost half of today's driving on residential streets moves to the
 \end{tabular}
 \end{table}
 
-\paragraph{Air and noise.} We also estimated NO$_2$ and noise with the European CNOSSOS method \citep{cnossos2021} at people's homes. The NO$_2$ model is fitted to ten stations and misses a station it has not seen by 5.3\,\si{\micro\gram\per\cubic\metre} on average. The modelled citywide change is 0.2 to 0.6\,\si{\micro\gram\per\cubic\metre}, which is far smaller, so we draw no conclusion about air quality. Noise depends on the traffic of each single street, where the model is weakest, so we do not report it.
+\paragraph{Air and noise.} We also estimated NO$_2$ and noise with the European CNOSSOS method \citep{cnossos2021} at people's homes. The NO$_2$ model is fitted to ten stations and misses a station it has not seen by 4.8\,\si{\micro\gram\per\cubic\metre} (root mean square). The modelled citywide change is 0.2 to 0.6\,\si{\micro\gram\per\cubic\metre}, which is far smaller, so we draw no conclusion about air quality. Noise depends on the traffic of each single street, where the model is weakest, so we do not report it.
 
 \section{Limitations}\label{sec:limits}
 
@@ -514,7 +517,7 @@ The traffic model now reproduces the main flows over the Danube and says that cl
 
 \section*{Data and code availability}
 {\sloppy
-Code and tests are at \url{https://github.com/tgergo1/Superblocker} (GPL-3.0). All results come from one plan made by \texttt{backend/scripts/run\_budapest.py} on 25 December 2026, with inputs downloaded by \texttt{backend/scripts/fetch\_open\_data.py}. Settings and full results are in \texttt{docs/research/december-2026-runs.md}, and the list of places to visit is in \texttt{docs/research/runs-2026-12/sites-to-check.csv}. The closures and neighbourhoods are in \texttt{docs/research/runs-2026-12/plan} as tables and map layers, and the plan book is drawn from them by \texttt{docs/plan-book}. The figures are drawn by \texttt{docs/paper/figures.py}.\par}
+Code and tests are at \url{https://github.com/tgergo1/Superblocker} (GPL-3.0). All results come from one plan made by \texttt{backend/scripts/run\_budapest.py} on 25 December 2026, with inputs downloaded by \texttt{backend/scripts/fetch\_open\_data.py}. The only exceptions are the traffic runs that Tables~\ref{tab:counts} and~\ref{tab:ranges} mark as made on the August map. Settings and full results are in \texttt{docs/research/december-2026-runs.md}, and the list of places to visit is in \texttt{docs/research/runs-2026-12/sites-to-check.csv}. The closures and neighbourhoods are in \texttt{docs/research/runs-2026-12/plan} as tables and map layers, and the plan book is drawn from them by \texttt{docs/plan-book}. The figures are drawn by \texttt{docs/paper/figures.py}.\par}
 
 \section*{Changes from the November 2026 version}
 
