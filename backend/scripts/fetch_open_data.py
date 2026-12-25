@@ -11,6 +11,7 @@ Writes plain files into an output folder; point the settings at them:
     AIR_QUALITY_STATIONS_PATH=<out>/no2_stations.csv      OpenAQ archive, annual NO2
     <out>/roads.json     roads, barriers and quarters, for check_map_data.py and propose_divisions.py
     <out>/street_use.json   paths, crossings, shops and car parks, for assess_street_use.py
+    <out>/buildings.parquet     outlines for docs/plan-book/make_book.py, only with --buildings
 
 Every source is a public bucket or URL that needs no account. Overture reads
 need ``pyarrow`` (``pip install pyarrow``); it is not a dependency of the app.
@@ -589,6 +590,15 @@ def fetch_no2(locations: list[str], year: int, out: Path, min_hours: int = 2_000
     print(f"no2 stations: {len(kept)}", file=sys.stderr)
 
 
+def fetch_buildings(bbox, out: Path) -> None:
+    """Outlines of every building, for the close-up maps of the plan book."""
+    import pyarrow.parquet as pq
+
+    buildings = _overture("buildings", "building", [], bbox)
+    pq.write_table(buildings.select(["geometry"]), out / "buildings.parquet")
+    print(f"buildings: {buildings.num_rows}", file=sys.stderr)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--bbox", required=True, help="west,south,east,north")
@@ -596,6 +606,7 @@ def main() -> None:
     parser.add_argument("--gtfs-url")
     parser.add_argument("--openaq-locations", default="", help="comma-separated location ids")
     parser.add_argument("--year", type=int, default=2025)
+    parser.add_argument("--buildings", action="store_true", help="also fetch building outlines")
     parser.add_argument(
         "--skip", default="", help="comma-separated: population,places,turns,roads,use,gtfs,no2"
     )
@@ -613,6 +624,8 @@ def main() -> None:
         fetch_roads(bbox, args.out)
     if "use" not in skip:
         fetch_street_use(bbox, args.out)
+    if args.buildings:
+        fetch_buildings(bbox, args.out)
     if args.gtfs_url and "gtfs" not in skip:
         urllib.request.urlretrieve(args.gtfs_url, args.out / "gtfs.zip")
     if args.openaq_locations and "no2" not in skip:

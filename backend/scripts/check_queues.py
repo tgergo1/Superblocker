@@ -54,8 +54,13 @@ def _base_year(plan: dict, impact: dict, workers: int):
     model._alpha = impact["bpr_alpha"]
     network.demand = model._gravity_shares(minutes)
     model._counts = model._counted_streets(network)
-    delays = {item["name"]: item["delay_seconds"] for item in impact["traffic_counts"]}
-    fitted = [item for item in model._counts if item.count.calibrate]
+    # A run with ``--fitted`` no longer fits its counts, but keeps their delays.
+    delays = {
+        item["name"]: item["delay_seconds"]
+        for item in impact["traffic_counts"]
+        if item["calibrated"]
+    }
+    fitted = [item for item in model._counts if item.count.name in delays]
     for item in fitted:
         item.delay_s = delays[item.count.name]
     model._apply_count_delays(network, fitted, network.arcs.delay.copy())

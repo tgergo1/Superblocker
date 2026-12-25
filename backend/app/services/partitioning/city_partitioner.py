@@ -96,7 +96,9 @@ from app.services.impact.health import HealthEstimator
 from app.services.impact.transit_access import POORLY_SERVED_SHARE, TransitAccessChecker
 from app.services.importers.population import PopulationGrid, summarize_population
 from app.services.importers.timetable_delay import PeakDelays
+from app.services.network.car_access import CarAccess, car_access
 from app.services.network.junction_delay import JunctionDelays
+from app.services.network.parallel_streets import middle_of_street, separate_streets
 from app.services.network.turn_graph import TurnGraphBuilder
 from app.services.partitioning.fast_centrality import sampled_edge_betweenness
 
@@ -1383,7 +1385,7 @@ class CityPartitioner:
                 continue
             if street not in self._split_filters:
                 data = self.graph[u][v][key]
-                nodes = [self.graph.nodes.get(node, {}) for node in (u, v)]
+                middle = middle_of_street(self.graph, u, v, data)
                 ids = self._normalize_osm_ids(data.get("osmid"))
                 name = data.get("name")
                 self._split_filters[street] = self.filter_designer.design(
@@ -1395,10 +1397,7 @@ class CityPartitioner:
                             osm_id=ids[0] if ids else 0,
                             name=str(name[0] if isinstance(name, list) else name) if name else None,
                             modification_type=ModificationType.MODAL_FILTER,
-                            filter_location=Coordinates(
-                                lat=sum(node.get("y", 0) for node in nodes) / 2,
-                                lon=sum(node.get("x", 0) for node in nodes) / 2,
-                            ),
+                            filter_location=Coordinates(lat=middle.y, lon=middle.x),
                             allowed_modes=[
                                 TransportMode.WALK,
                                 TransportMode.WHEEL,
@@ -2470,7 +2469,9 @@ class CityPartitioner:
             closure_cost=self._closure_cost,
         ).solve(max_rounds=self.shortcut_settings.search_rounds, workers=self.workers)
         self.shortcuts_found = design.shortcuts_before
-        self.shortcut_filters = len(design.filters) + len(design.gates)
+        self.shortcut_filters = sum(
+            len(self._open_streets(*ends)) for ends in design.filters + design.gates
+        )
         self.remaining_shortcuts = len(design.remaining)
         self.closure_cost = design.cost
         self.closure_cost_lower_bound = design.lower_bound
@@ -2480,14 +2481,13 @@ class CityPartitioner:
         by_id = {superblock.id: superblock for superblock in self.superblocks}
         inputs = {item.superblock_id: item for item in self._impact_inputs}
         for streets, gated in ((design.filters, False), (design.gates, True)):
-            for u, v in streets:
-                if not self.graph.has_edge(u, v):
-                    u, v = v, u
+            for u, v, key in (edge for ends in streets for edge in self._open_streets(*ends)):
                 item = self._street_filter(
                     u,
                     v,
                     "Modal filter on a residential street that would otherwise be a "
                     "faster way between two main roads",
+                    key,
                 )
                 if gated:
                     item = self._destination_gate(item)
@@ -2546,7 +2546,17 @@ class CityPartitioner:
             cost *= TRANSIT_CLOSURE_COST
         if min((float(data.get("length", 0) or 0) for data in edges), default=0) < SHORT_STREET_M:
             cost *= SHORT_STREET_CLOSURE_COST
-        return cost
+        return cost * len(self._open_streets(u, v))
+
+    def _open_streets(self, u: int, v: int) -> list[tuple[int, int, int]]:
+        """The streets between two junctions that need a closure each: those open to cars."""
+        streets = separate_streets(self.graph, u, v)
+        open_to_cars = [
+            (a, b, key)
+            for a, b, key in streets
+            if car_access(self.graph[a][b][key]) == CarAccess.OPEN
+        ]
+        return open_to_cars or streets[:1]
 
     def _owner_of_street(self, u: int, v: int) -> str:
         """The superblock a street belongs to: inside it, else on its edge, else nearest."""
@@ -2578,11 +2588,16 @@ class CityPartitioner:
             "residential street, so traffic cannot cross from one into the other",
         )
 
-    def _street_filter(self, u: int, v: int, rationale: str) -> StreetModification:
-        key, data = min(
-            self.graph[u][v].items(), key=lambda item: float(item[1].get("length", 0) or 0)
-        )
-        nodes = [self.graph.nodes.get(node, {}) for node in (u, v)]
+    def _street_filter(
+        self, u: int, v: int, rationale: str, key: int | None = None
+    ) -> StreetModification:
+        """A filter on one street between two junctions, the shortest unless ``key`` says which."""
+        if key is None:
+            key = min(
+                self.graph[u][v], key=lambda k: float(self.graph[u][v][k].get("length", 0) or 0)
+            )
+        data = self.graph[u][v][key]
+        middle = middle_of_street(self.graph, u, v, data)
         ids = self._normalize_osm_ids(data.get("osmid"))
         name = data.get("name")
         return self.filter_designer.design(
@@ -2594,10 +2609,7 @@ class CityPartitioner:
                     osm_id=ids[0] if ids else 0,
                     name=str(name[0] if isinstance(name, list) else name) if name else None,
                     modification_type=ModificationType.MODAL_FILTER,
-                    filter_location=Coordinates(
-                        lat=sum(node.get("y", 0) for node in nodes) / 2,
-                        lon=sum(node.get("x", 0) for node in nodes) / 2,
-                    ),
+                    filter_location=Coordinates(lat=middle.y, lon=middle.x),
                     allowed_modes=[TransportMode.WALK, TransportMode.WHEEL, TransportMode.BICYCLE],
                     construction_treatment=(
                         "Accessible pass-through modal filter; exact geometry requires survey"

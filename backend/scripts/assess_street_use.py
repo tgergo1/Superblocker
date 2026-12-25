@@ -469,6 +469,14 @@ class VanRoads(check_plan.Roads):
         return car_access(self.edge[item]) == CarAccess.DESTINATION
 
 
+def on_one_network(roads: VanRoads) -> set:
+    """Streets that a van can reach from each other while it keeps to main roads."""
+    streets = list(roads.seconds)
+    way_in, _way_out = roads.matrices(anywhere=False)
+    _count, piece = connected_components(way_in, connection="strong")
+    return {streets[i] for i in np.flatnonzero(piece == np.bincount(piece).argmax())}
+
+
 def round_trips(
     roads: VanRoads, depots: list, number: dict, *, anywhere: bool = False
 ) -> tuple[np.ndarray, np.ndarray]:
@@ -510,7 +518,7 @@ def deliveries(city: City) -> dict:
         for closures in ([], city.closures, fixed)
     )
     chance = np.random.default_rng(SEED)
-    main = sorted(item for item in today.seconds if today.on_main(item) and item in planned.seconds)
+    main = sorted(on_one_network(today) & on_one_network(planned))
     depots = [main[i] for i in chance.choice(len(main), DEPOTS, replace=False)]
     ways_in, ways_out = [], []
     for index in nearest.tolist():

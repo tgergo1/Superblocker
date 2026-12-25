@@ -29,18 +29,23 @@ from app.models.schemas import (
     TransportMode,
     VehicleClass,
 )
+from app.services.network.parallel_streets import street_line
 
 ACTIVE_MODES = [TransportMode.WALK, TransportMode.WHEEL, TransportMode.BICYCLE]
 BUS_GATE_CLASSES = [VehicleClass.BUS, VehicleClass.EMERGENCY]
 
 
 def _edge_osm_ids(graph: nx.MultiDiGraph, modification: StreetModification) -> set[int]:
+    """The map's ways along the changed street, in both directions."""
     ids = {modification.osm_id} if modification.osm_id else set()
-    for u, v in ((modification.u, modification.v), (modification.v, modification.u)):
-        if not graph.has_edge(u, v):
-            continue
-        for data in graph[u][v].values():
-            ids |= _way_ids(data.get("osmid"))
+    u, v = modification.u, modification.v
+    changed = (graph.get_edge_data(u, v) or {}).get(modification.key)
+    course = set(street_line(graph, u, v, changed).coords) if changed else None
+    for a, b in ((u, v), (v, u)):
+        for data in (graph.get_edge_data(a, b) or {}).values():
+            # Another street between the same junctions has its own buses.
+            if course is None or set(street_line(graph, a, b, data).coords) == course:
+                ids |= _way_ids(data.get("osmid"))
     return ids
 
 

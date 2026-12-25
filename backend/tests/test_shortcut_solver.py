@@ -1,5 +1,6 @@
 import networkx as nx
 import pytest
+from shapely.geometry import LineString, Point
 
 from app.models.schemas import BoundingBox, ModificationType, TurnRestriction, VehicleClass
 from app.services.constraint.shortcut_solver import ShortcutSolver
@@ -260,6 +261,34 @@ def test_plan_leaves_no_shortcut_and_strands_nobody(method):
         assert plan.total_superblocks == 1
         assert {item.modification_type for item in changes} == {ModificationType.MODAL_FILTER}
         assert plan.shortcut_filters == len(changes)
+
+
+def test_two_streets_between_the_same_junctions_get_a_closure_each():
+    graph = network((1, 10), (10, 11), (11, 4))
+    start, end = (Point(graph.nodes[node]["x"], graph.nodes[node]["y"]) for node in (10, 11))
+    bend = Point((start.x + end.x) / 2, start.y + 0.0003)
+    around = LineString([start, bend, end])
+    # A square: one street straight on, another around it, both between junctions 10 and 11.
+    for u, v, course in ((10, 11, around), (11, 10, around.reverse())):
+        graph.add_edge(u, v, 1, highway="residential", length=120.0, geometry=course, name="Round")
+    partitioner = CityPartitioner(
+        graph,
+        BoundingBox(north=0.0041, south=-0.0001, east=0.0081, west=-0.0001),
+        arterial_road_types={"secondary"},
+        use_centrality_boundaries=False,
+        design_method="shortcuts",
+        min_area_ha=1,
+        max_area_ha=100,
+    )
+    partitioner._closure_cost = lambda u, v: 1.0 if {u, v} == {10, 11} else 50.0
+    plan = partitioner.partition()
+    changes = [item for sb in plan.superblocks for item in sb.modifications]
+    assert [{item.u, item.v} for item in changes] == [{10, 11}, {10, 11}]
+    assert plan.shortcut_filters == 2
+    # Each stands on its own street, also where that bends.
+    spots = [Point(item.filter_location.lon, item.filter_location.lat) for item in changes]
+    assert sorted(spot.distance(around) < 1e-9 for spot in spots) == [False, True]
+    assert any(spot.distance(LineString([start, end])) < 1e-9 for spot in spots)
 
 
 def test_a_review_finds_open_shortcuts_and_idle_closures():
