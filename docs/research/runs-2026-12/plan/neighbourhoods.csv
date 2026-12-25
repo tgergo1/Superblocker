@@ -1,0 +1,583 @@
+﻿neighbourhood,districts,quarters,between,stage,hectares,street_km,residents,residents_on_shortcuts,schools,shortcuts_today,closures,bollards,bus_gates,resident_gates,trial_eur,permanent_eur,build_after_or_with,count_before,count_after,places_to_check
+I-01,I,Víziváros,"Csalogány utca, Hattyú utca, Batthyány utca, Széna tér",4,5.4,0.4,306,104,0,6,5,5,0,0,12500,40000,,"Fazekas utca, Gyorskocsi utca, Erőd utca, Málna utca",,0
+I-02,I,Víziváros,Csalogány utca,,0.3,0.0,0,0,0,0,0,0,0,0,0,0,,,,0
+I-03,"I, II",Víziváros,"Bem rakpart, Fő utca, Batthyány tér, Szilágyi Dezső tér",4,8.9,0.9,850,260,0,14,12,9,3,0,142500,192000,,"Szilágyi Dezső tér, Csalogány utca, Halász utca, Vitéz utca",,0
+I-04,I,Krisztinaváros,"Krisztina körút, Alkotás utca, Márvány utca, Mészáros utca",2,22.3,1.6,2034,827,0,3,2,2,0,0,5000,16000,,"Koronaőr köz, Kosciuszkó Tádé utca, Győző utca, Kuny Domokos utca","Győző utca, Kosciuszkó Tádé utca",2
+I-05,I,Krisztinaváros,"Krisztina körút, Attila út, Krisztina tér, Alagút utca",4,16.9,0.6,750,319,1,6,3,3,0,0,7500,24000,,"Roham utca, Pauler utca, Mikó utca","Mikó utca, Pauler utca, Roham utca",0
+I-06,I,Krisztinaváros,"Krisztina körút, Krisztina tér",,0.7,0.1,43,0,0,0,0,0,0,0,0,0,,,,0
+I-07,I,"Víziváros, Krisztinaváros","Attila út, Fő utca, Alagút utca, Vérmező út",3,92.0,16.2,10280,5029,13,92,11,11,0,0,27500,88000,,"Várfok utca, Ostrom utca, Donáti utca, Fiáth János utca","Széna tér, Vérmező út, Ostrom utca",2
+I-08,"I, II","Tabán, Víziváros","Bem rakpart, Friedrich Born rakpart, Angelo Rotta rakpart, Lánchíd utca",4,11.6,1.0,615,198,0,2,1,0,0,1,40000,40000,,"Döbrentei utca, Attila út",,0
+I-09,"I, XII","Krisztinaváros, Németvölgy","Alkotás utca, Hegyalja út, Mészáros utca, Márvány utca",2,32.4,2.2,1550,815,1,7,2,2,0,0,5000,16000,,"Győri út, Csörsz utca, Avar utca, Kiss János altábornagy utca","Győri út, Csörsz utca, Kiss János altábornagy utca",1
+I-10,I,"Krisztinaváros, Tabán","Hegyalja út, Krisztina körút, Mészáros utca, Krisztina tér",3,52.9,7.3,4541,2714,5,25,7,6,1,0,55000,88000,,"Aladár utca, Czakó utca, Naphegy utca, Csap utca","Aladár utca, Csap utca, Czakó utca",1
+I-11,I,"Tabán, Krisztinaváros","Krisztina körút, Attila út, Dózsa György tér",4,3.3,0.1,129,0,0,2,2,1,1,0,42500,48000,,Dózsa György tér,,0
+I-12,I,"Tabán, Krisztinaváros","Attila út, Lánchíd utca, Alagút utca, Apród utca",3,23.7,2.7,1991,646,0,14,2,1,0,1,42500,48000,I-07,"Palota út, Dózsa György tér, Lovas út, Lotharingiai Károly park",,1
+I-13,I,Tabán,,,0.2,0.0,0,0,0,0,0,0,0,0,0,0,,,,0
+I-14,I,Gellérthegy,"Hegyalja út, Alsóhegy utca, Avar utca",4,2.1,0.1,276,86,0,1,1,1,0,0,2500,8000,,Harkály utca,,0
+I-15,"I, XI",Gellérthegy,"Villányi út, Alsóhegy utca, Kelenhegyi út, Somlói út",4,57.2,5.5,5032,881,2,4,3,2,1,0,45000,56000,,"Kelenhegyi út, Somlói út, Mihály utca, Szirtes út",Ménesi út,0
+II-01,II,"Pesthidegkút-Ófalu, Gercse",Hidegkúti út,,379.4,11.9,5204,0,0,0,0,0,0,0,0,0,,,,0
+II-02,II,"Máriaremete, Budaliget","Máriaremetei út, Hidegkúti út, Nagykovácsi út, Nagyrét utca",2,353.8,38.7,13830,3023,3,29,5,5,0,0,12500,40000,,"Ördögárok utca, Feketerigó utca, Határ utca, Rézsű utca","Ördögárok utca, Zsíroshegyi út, Egres utca, Péch Antal utca",1
+II-03,II,"Remetekertváros, Széphalom","Máriaremetei út, Hidegkúti út",2,235.1,30.5,11589,7624,12,291,12,12,0,0,30000,96000,,"Zrínyi utca, Széchenyi utca, Várhegy utca, Kerényi Frigyes utca","Kossuth Lajos utca, Szabadság utca, Attila utca, Várhegy utca",3
+II-04,II,"Kővár, Erzsébetliget",Hidegkúti út,2,407.0,12.0,4117,1176,0,14,2,2,0,0,5000,16000,,"Galóca utca, Arad utca, Harmatcsepp utca, Eskü utca","Galóca utca, Arad utca, Kővári út, Honvéd utca",0
+II-05,II,"Erzsébettelek, Hűvösvölgy","Nagykovácsi út, Hűvösvölgyi út, Nagyrét utca, Máriaremetei út",3,80.9,2.7,1387,667,0,7,3,3,0,0,7500,24000,,"Ördögárok utca, Bátori László utca, Villám utca, Vezér utca",,0
+II-06,II,Szépvölgy,,,265.3,6.9,1283,0,0,0,0,0,0,0,0,0,,,,0
+II-07,"II, XII","Budakeszierdő, Petneházyrét","Szép Juhászné út, Nagykovácsi út, Budakeszi út",,286.0,5.2,2707,0,1,0,0,0,0,0,0,0,,,,0
+II-08,II,"Hárshegy, Szépilona","Budakeszi út, Hűvösvölgyi út, Szép Juhászné út, Nagykovácsi út",3,450.1,10.8,6624,2444,10,22,5,4,1,0,50000,72000,,"Budenz út, Kuruclesi út, Tárogató út, Kuruc utca","Tárogató út, Furulya utca, Hárshegyi út, Pálos utca",0
+II-09,II,"Törökvész, Pasarét","Hűvösvölgyi út, Kapy utca, Törökvész út, Kelemen László utca",2,390.0,18.7,8409,2506,0,14,2,2,0,0,5000,16000,,"Vöröstorony utca, Vöröstorony lejtő, Pasaréti út, Nagybányai út","Csévi utca, Csalán út, Nagybányai út, Batyu utca",0
+II-10,II,Zöldmál,Zöldlomb utca,,0.3,0.0,4,0,0,0,0,0,0,0,0,0,,,,0
+II-11,II,"Törökvész, Vérhalom","Törökvész út, Gábor Áron utca, Pasaréti út, Kapy utca",2,128.2,12.9,6214,4069,3,86,8,8,0,0,20000,64000,,"Bimbó út, Branyiszkó út, Hidász utca, Endrődi Sándor utca","Endrődi Sándor utca, Gábor Áron köz, Törökvész lejtő, Tüske utca",0
+II-12,II,"Zöldmál, Vérhalom","Pusztaszeri út, Zöldlomb utca, Törökvész út, Csatárka út",2,78.0,7.0,3626,1766,1,28,4,4,0,0,10000,32000,,"Muraközi utca, Ferenchegyi út, Vend utca, Barlang utca","Muraközi utca, Őzgida utca, Ferenchegyi út, Gomba utca",0
+II-13,II,Zöldmál,"Pusztaszeri út, Szépvölgyi út, Felső Zöldmáli út, Zöldmáli lejtő",,20.1,0.8,1122,4,0,0,0,0,0,0,0,0,,,,0
+II-14,II,Szemlőhegy,Pusztaszeri út,,0.3,0.0,11,0,0,0,0,0,0,0,0,0,,,,0
+II-15,II,"Szemlőhegy, Rózsadomb","Pusztaszeri út, Frankel Leó út, Szépvölgyi út, Szemlőhegy utca",4,109.3,11.5,5123,2121,3,27,5,3,1,1,87500,104000,,"Bolyai utca, Borbolya utca, Vérhalom utca, Szeréna út","Cserfa utca, Ürömi utca, Bolyai utca, Apostol utca",1
+II-16,II,"Felhévíz, Újlak","Árpád fejedelem útja, Frankel Leó út, Zsigmond tér, Lajos utca",4,12.4,0.7,488,88,0,7,5,4,1,0,50000,72000,,"Zsigmond tér, Komjádi Béla utca, Árpád fejedelem útja, Sajka utca",,3
+II-17,II,Újlak,"Árpád fejedelem útja, Lajos utca, Zsigmond tér, Szépvölgyi út",4,4.7,0.3,274,23,0,1,1,1,0,0,2500,8000,,Dara utca,,1
+II-18,II,Pasarét,"Pasaréti út, Hűvösvölgyi út, Gábor Áron utca, Szilágyi Erzsébet fasor",3,41.8,3.1,1517,663,1,8,4,4,0,0,10000,32000,,"Lotz Károly utca, Hidász utca, Hűvösvölgyi út, Házmán utca",,1
+II-19,II,Pasarét,Gábor Áron utca,,0.0,0.0,4,0,0,0,0,0,0,0,0,0,,,,0
+II-20,II,Pasarét,"Szilágyi Erzsébet fasor, Pasaréti út, Gábor Áron utca",4,17.3,1.8,755,498,0,40,7,7,0,0,17500,56000,,"Torockó utca, Torockó tér, Júlia utca, Nagyajtai utca","Torockó utca, Júlia utca, Nagyajtai utca, Torockó tér",2
+II-21,II,"Országút, Törökvész","Bimbó út, Margit körút, Gábor Áron utca, Pasaréti út",3,189.2,20.1,9183,6398,22,238,20,19,1,0,87500,192000,,"Fillér utca, Bimbó út, Marczibányi tér, Retek utca","Dékán utca, Herman Ottó út, Retek utca, Ruszti út",0
+II-22,II,"Rózsadomb, Vérhalom","Bimbó út, Pusztaszeri út, Margit körút, Ankara utca",4,59.8,5.4,2812,1513,3,33,10,8,2,0,100000,144000,,"Ady Endre utca, Rómer Flóris utca, Buday László utca, Eszter utca","Rómer Flóris utca, Buday László utca, Ady Endre utca, Füge utca",1
+II-23,II,Rózsadomb,Bimbó út,,0.1,0.0,4,0,0,0,0,0,0,0,0,0,,,,0
+II-24,II,Felhévíz,"Török utca, Margit körút, Margit híd, Üstökös utca",4,3.3,0.2,188,69,0,1,1,0,1,0,40000,40000,,"Frankel Leó út, Vidra utca",,0
+II-25,II,Országút,"Margit körút, Széll Kálmán tér, Széna tér",,0.5,0.0,31,0,0,0,0,0,0,0,0,0,,,,0
+II-26,II,Országút,"Margit körút, Széna tér, Keleti Károly utca",,0.9,0.0,38,0,0,0,0,0,0,0,0,0,,,,0
+II-27,II,Víziváros,"Margit körút, Csalogány utca, Fő utca, Bem József utca",4,28.2,4.1,1621,1004,3,64,8,7,1,0,57500,96000,,"Kacsa utca, Horvát utca, Varsányi Irén utca, Nagy Imre tér","Horvát utca, Varsányi Irén utca, Kacsa utca, Bakfark Bálint utca",0
+II-28,II,Országút,"Margit körút, Tölgyfa utca",4,2.9,0.3,165,61,0,2,1,0,0,1,40000,40000,,"Fekete Sas utca, Margit körút, Rómer Flóris utca",,0
+II-29,II,"Országút, Felhévíz","Tölgyfa utca, Bem rakpart, Bem József utca, Margit híd",4,6.6,1.0,364,161,0,10,3,2,0,1,45000,56000,,"Bem József tér, Fekete Sas utca, Lipthay utca, Henger utca",,2
+II-30,II,Országút,"Bem József tér, Bem rakpart",,0.2,0.0,0,0,0,0,0,0,0,0,0,0,,,,0
+III-01,III,Békásmegyer,"Batthyány utca, Ország út, Budai út, Pünkösdfürdő utca",,25.3,0.2,203,0,0,0,0,0,0,0,0,0,,,,0
+III-02,III,Békásmegyer,"Hatvany Lajos utca, Hadrianus utca, Pünkösdfürdő utca",2,116.6,4.6,1911,498,0,2,1,1,0,0,2500,8000,,"Hadrianus utca, Királyok útja","Juhász Gyula utca, Királyok útja",0
+III-03,III,"Csillaghegy, Békásmegyer","Dózsa György utca, Ország út, Ürömi út, Táncsics Mihály utca",2,333.2,23.8,13033,3712,2,78,5,5,0,0,12500,40000,,"Kőbánya utca, Rókahegyi út, Honvéd utca, Óbor utca","Pusztadombi utca, Égető utca, Dűne utca, Pusztadombi köz",2
+III-04,III,Békásmegyer,"Ország út, Táncsics Mihály utca, Ezüsthegy utca, Dózsa György utca",,56.1,3.2,2378,0,11,0,0,0,0,0,0,0,,,,0
+III-05,III,Békásmegyer,"Hatvany Lajos utca, Madzsar József utca, Pünkösdfürdő utca, Hadrianus utca",4,59.1,5.0,2672,1310,2,21,4,3,1,0,47500,64000,,"Juhász Gyula utca, Bálint György utca, Füst Milán utca, Budakalász utca","Budakalász utca, Boglár utca, Bálint György utca, Juhász Gyula utca",0
+III-06,III,Csillaghegy,"Dózsa György utca, Szentendrei út, Hollós Korvin Lajos utca, Szentendrei út/Vasút sor",2,21.8,2.6,1377,608,1,13,2,2,0,0,5000,16000,,"Ráby Mátyás utca, Géza utca, Ékszer utca, Hegesztő utca","Géza utca, Ráby Mátyás utca, Ékszer utca",1
+III-07,III,Csillaghegy,"Batthyány utca, Szentendrei út, Mátyás király út, Szentendrei út/Vasút sor",4,19.6,1.2,1172,546,1,4,3,2,1,0,45000,56000,,"Szent István utca, Álmos utca, Árpád utca, Halász Gábor utca",,1
+III-08,III,"Csillaghegy, Békásmegyer","Batthyány utca, Királyok útja, Mátyás király út, Pünkösdfürdő utca",3,120.8,17.1,7865,5292,2,124,9,8,1,0,60000,104000,,"Árpád utca, Sinkovits Imre utca, Ármány utca, Margó utca","Széchenyi utca, Bivalyos utca, Igló utca, Akácfa utca",4
+III-09,III,Aranyhegy-Ürömhegy-Péterhegy,"Bécsi út, Aranyvölgy utca, Pusztakúti út, Aranyhegyi út",2,350.6,22.6,13480,4294,1,43,5,5,0,0,12500,40000,,"Taliga utca, Óvár utca, Tarhos utca, Pirkadat utca","Óvár utca, Tarhos utca, Szőlővész utca",0
+III-10,III,Csillaghegy,"Rákóczi utca, Szentendrei út, Mátyás király út",3,17.3,1.9,1225,774,0,16,5,5,0,0,12500,40000,,"Attila utca, Kurszán utca, Karácsony Sándor utca, Fésűs utca","Attila utca, Lehel utca, Karácsony Sándor utca, Kurszán utca",1
+III-11,III,Csillaghegy,"Rákóczi utca, Czetz János köz, Szentendrei út",,0.7,0.0,19,0,0,0,0,0,0,0,0,0,,,,0
+III-12,III,Csillaghegy,"Rákóczi utca, Czetz János utca, Mátyás király út, Czetz János köz",2,29.0,3.7,2022,1187,0,33,4,4,0,0,10000,32000,,"Aradi utca, Attila utca, Bajáki Elemér utca, Petőfi utca","Tegez utca, Aradi utca, Bem utca, Petőfi utca",3
+III-13,III,Csúcshegy,,,272.8,10.1,2806,0,0,0,0,0,0,0,0,0,,,,0
+III-14,III,"Kaszásdűlő, Solymárvölgy","Bécsi út, Aranyvölgy utca, Pomázi út, Aranyhegyi út",,59.4,0.2,560,0,0,0,0,0,0,0,0,0,,,,0
+III-15,III,"Rómaifürdő, Mocsárosdűlő","Szentendrei út, Rákóczi utca",,1.9,0.1,19,0,0,0,0,0,0,0,0,0,,,,0
+III-16,III,"Rómaifürdő, Csillaghegy","Szentendrei út, Nánási út, Királyok útja, Pók utca",3,198.3,29.7,11259,6460,10,269,13,11,2,0,107500,168000,,"Kalászi utca, Pozsonyi utca, Zrínyi utca, Zaránd utca","Ady Endre utca, Kinizsi utca, Pozsonyi utca, Berzsenyi Dániel utca",0
+III-17,III,Kaszásdűlő,"Csillaghegyi út, Bécsi út, Pomázi út, Törökkő utca",,44.8,1.6,2155,0,0,0,0,0,0,0,0,0,,,,0
+III-18,III,Kaszásdűlő,"Kunigunda útja, Keled út, Csillaghegyi út, Aranyhegyi út",2,43.3,0.9,2126,807,0,2,1,1,0,0,2500,8000,,"Törökkő utca, Áldomás utca",,2
+III-19,III,"Kaszásdűlő, Mocsárosdűlő","Szentendrei út, Aranyhegyi út, Huszti út, Pusztakúti út",2,320.6,21.0,10053,3024,3,39,4,4,0,0,10000,32000,III-26,"Búza utca, Ungvár utca, Bogdáni út, Szentendrei út","Valéria utca, Kázmér utca, Határ út, Csermák Antal utca",3
+III-20,III,"Aquincum, Rómaifürdő","Nánási út, Szentendrei út, Ángel Sanz Briz út, Pók utca",2,146.4,5.7,3916,1021,0,5,2,2,0,0,5000,16000,,"Gázgyár utca, Pók utca, Sujtás utca, Gázgyári lakótelep I. csoport","Keled út, Sujtás utca",0
+III-21,"III, II","Óbuda hegyvidéke, Pálvölgy","Bécsi út, Szépvölgyi út, Jablonka út, Testvérhegyi út",2,917.0,54.2,28811,10062,0,196,20,19,0,1,87500,192000,,"Csatárka út, Pálvölgyi út, Cseppkő utca, Kocsis Sándor út","Domoszló útja, Toronya utca, Táborhegyi út, Körtvélyes utca",5
+III-22,III,Óbuda hegyvidéke,"Bécsi út, Jablonka út, Testvérhegyi út, Farkastorki út",2,152.7,8.6,5710,1865,1,29,4,4,0,0,10000,32000,,"Laborc utca, Toldás köz, Testvérhegyi lejtő, Kubik utca","Testvérhegyi lejtő, Kubik utca",1
+III-23,III,Aquincum,"Szentendrei út, Ángel Sanz Briz út, Záhony utca, Mozaik utca",4,28.4,1.1,1324,290,1,8,4,3,1,0,47500,64000,,"Leányfalu utca, Benedek Elek utca, Vajda János utca, Reményi Ede utca",,2
+III-24,III,Aquincum,Záhony utca,,0.4,0.0,5,0,0,0,0,0,0,0,0,0,,,,0
+III-25,III,"Kaszásdűlő, Óbuda","Vörösvári út, Bojtár utca, Bécsi út, Szentendrei út",2,175.6,17.5,9788,5872,12,154,12,12,0,0,30000,96000,,"Kunigunda útja, Szőlőkert utca, Vihar utca, Raktár utca","Csillaghegyi út, Orbán Balázs út, Bründl árok, Bécsi út",2
+III-26,III,"Óbuda, Aquincum","Szentendrei út, Flórián téri felüljáró, gróf Esterházy János rakpart, Tavasz utca",2,49.1,4.7,2435,1101,6,48,5,5,0,0,12500,40000,,"Bogdáni út, Miklós utca, Ungvár utca, Folyamőr utca",,2
+III-27,III,Óbuda,Bécsi út,,2.8,0.1,76,0,0,0,0,0,0,0,0,0,,,,0
+III-28,III,Óbuda,"Vörösvári út, Pacsirtamező utca",,2.7,0.1,57,0,0,0,0,0,0,0,0,0,,,,0
+III-29,III,Óbuda,"Bécsi út, Vörösvári út, Pacsirtamező utca, Nagyszombat utca",4,81.3,10.4,4476,3342,10,134,15,14,1,0,75000,152000,,"Szőlő utca, Kiscelli utca, Gyenes utca, San Marco utca",Szőlő utca,3
+III-30,III,Óbuda,Pacsirtamező utca,,0.4,0.0,0,0,0,0,0,0,0,0,0,0,,,,0
+III-31,III,Óbuda,"Szentendrei út, Flórián téri felüljáró",,1.7,0.0,14,0,0,0,0,0,0,0,0,0,,,,0
+III-32,III,Újlak,"Bécsi út, Nagyszombat utca, Lajos utca, Szépvölgyi út",,6.0,0.4,451,0,0,0,0,0,0,0,0,0,,,,0
+III-33,III,Újlak,"Nagyszombat utca, Bécsi út",,0.2,0.0,5,0,0,0,0,0,0,0,0,0,,,,0
+III-34,III,"Újlak, Óbuda","Lajos utca, Pacsirtamező utca, Nagyszombat utca",,0.2,0.0,5,0,0,0,0,0,0,0,0,0,,,,0
+III-35,III,Óbuda,"Pacsirtamező utca, Árpád fejedelem útja, Lajos utca, Serfőző utca",2,41.2,4.0,2259,1187,6,36,5,5,0,0,12500,40000,,"Lajos utca, Tímár utca, Perc utca, Nagyszombat utca","Lajos utca, Nagyszombat utca",5
+IV-01,IV,Káposztásmegyer,"Váci út, Megyeri út, Külső Szilágyi út, Óceánárok utca",4,315.5,14.4,10730,1296,2,7,3,2,1,0,45000,56000,,"Homoktövis utca, Sárpatak utca, Tófalva utca, Székes utca","Sárpatak utca, Hargita utca, Székpatak utca, Tófalva utca",0
+IV-02,IV,Megyer,"Váci út, Megyeri út, Fóti út, Óceánárok utca",2,142.7,12.5,9053,4926,0,68,4,3,1,0,47500,64000,,"Julianus barát utca, Szabolcska Mihály utca, Fiumei út, Béke tér",,1
+IV-03,IV,Káposztásmegyer,"Megyeri út, Farkaserdő utca, Óceánárok utca, Külső Szilágyi út",4,88.3,1.3,619,295,0,8,3,3,0,0,7500,24000,,Homoktövis utca,,0
+IV-04,IV,Megyer,"Váci út, Fóti út, Megyeri út",2,27.2,2.2,2759,1390,0,30,6,6,0,0,15000,48000,,"Pintér József utca, Aschner Lipót tér, Czuczor utca, Garay utca","Tomori utca, Garay utca, Czuczor utca, Tompa utca",2
+IV-05,IV,Megyer,Fóti út,,0.5,0.0,50,0,0,0,0,0,0,0,0,0,,,,0
+IV-06,IV,Megyer,Fóti út,,0.4,0.0,29,0,0,0,0,0,0,0,0,0,,,,0
+IV-07,IV,Megyer,"Fóti út, Megyeri út, Óceánárok utca, Sporttelep utca",2,146.7,9.4,7570,4545,2,54,5,4,1,0,50000,72000,,"Vadgesztenye utca, Reviczky utca, Janda Vilmos utca, Erdősor út","Baross utca, Reviczky utca, Vadgesztenye utca, Újkisház utca",0
+IV-08,IV,Káposztásmegyer,"Külső Szilágyi út, Farkaserdő utca, Óceánárok utca, Homoktövis utca",2,72.9,7.2,5337,2240,10,9,3,3,0,0,7500,24000,,"Járműtelep utca, Nádasdy Kálmán utca, Tóth Aladár utca, Cserző utca","Ványoló utca, Bőröndös utca, Galopp utca, Nádasdy Kálmán utca",1
+IV-09,IV,Megyer,"Baross utca, Váci út, Megyeri út, Fóti út",3,66.1,6.7,6770,4962,2,48,13,11,1,1,107500,168000,,"Labdarúgó utca, Gárdi Jenő utca, Irányi Dániel utca, Vasvári Pál utca",Irányi Dániel utca,1
+IV-10,IV,Megyer,"Baross utca, Nádor utca, Károlyi István utca, Fóti út",2,81.3,7.3,8110,5827,4,87,11,10,1,0,65000,120000,,"Attila utca, Mátyás tér, Batthyány utca, Türr István utca","Attila utca, Hárfa utca, Klapka György utca, Türr István utca",0
+IV-11,IV,Megyer,"Nádor utca, Leiningen Károly utca, Fóti út, Kiss Ernő utca",4,45.2,5.8,4538,3666,1,221,11,9,2,0,102500,152000,,"Nagysándor József utca, Szent László tér, Lotz Károly utca, Gyulai tér","Csokonai utca, Klauzál utca, Erkel Gyula utca",1
+IV-12,IV,Megyer,"Külső Szilágyi út, Sporttelep utca, Fóti út, Óceánárok utca",2,62.7,5.4,3414,1296,0,19,1,1,0,0,2500,8000,,"Tábor utca, Erdősor út, Pálya utca, Tungsram utca","Tábor utca, Brassói utca, Pajtás utca, Tungsram utca",0
+IV-13,IV,,Károlyi István utca,,0.1,0.0,7,0,0,0,0,0,0,0,0,0,,,,0
+IV-14,IV,,"István út, Árpád út, Károlyi István utca, Váci út",4,35.1,3.5,3428,1952,3,28,8,7,1,0,57500,96000,,"József Attila utca, Berzeviczy Gergely utca, Attila utca, Wolfner utca",,1
+IV-15,IV,,István út,,0.7,0.0,14,0,0,0,0,0,0,0,0,0,,,,0
+IV-16,IV,,"István út, Árpád út, Görgey Artúr út, Rózsa utca",4,37.3,4.0,2831,2298,1,67,7,5,2,0,92500,120000,,"Lebstück Mária utca, Petőfi utca, Deák Ferenc utca, Lőrincz utca","Deák Ferenc utca, Lőrincz utca, Corvin utca, Lebstück Mária utca",0
+IV-17,IV,,"Görgey Artúr út, Kiss Ernő utca, Szent Imre utca",3,7.2,0.2,648,194,0,2,1,1,0,0,2500,8000,,Corvin utca,,0
+IV-18,IV,,"Árpád út, Görgey Artúr út, Rózsa utca, Szilágyi utca",4,32.8,4.2,2751,835,3,5,1,0,1,0,40000,40000,,"Kiss János utca, Laborfalvi Róza utca, Kossuth Lajos utca, Dobó utca","Laborfalvi Róza utca, Kiss János utca, Bárdos Artúr utca, Dobó utca",2
+IV-19,IV,Megyer,"Görgey Artúr út, Fóti út, Szilágyi utca, Leiningen Károly utca",2,70.0,6.7,6641,4473,2,63,6,6,0,0,15000,48000,,"Vécsey Károly utca, Blaha Lujza utca, Jósika utca, Bajza József utca","Jósika utca, Vécsey Károly utca, Dessewffy utca, Hárfa utca",0
+IV-20,IV,Istvántelek,Árpád út,,0.6,0.0,43,0,0,0,0,0,0,0,0,0,,,,1
+IV-21,IV,,,,0.0,0.0,0,0,0,0,0,0,0,0,0,0,,,,0
+IV-22,IV,,"István út, Pozsonyi utca",,1.0,0.0,14,0,0,0,0,0,0,0,0,0,,,,0
+IV-23,IV,,Tél utca,,0.3,0.0,29,0,0,0,0,0,0,0,0,0,,,,0
+IV-24,IV,,"Tél utca, Rózsa utca, István út, Árpád út",2,43.6,2.9,3774,684,13,7,2,2,0,0,5000,16000,,"Munkásotthon utca, Erzsébet utca, Lebstück Mária utca, Virág utca","Munkásotthon utca, Kassai utca",1
+IV-25,IV,,Rózsa utca,,0.5,0.0,14,0,0,0,0,0,0,0,0,0,,,,0
+IV-26,"IV, XIII",Angyalföld,"Pozsonyi utca, Béke utca, Kámfor utca, Berda József utca",2,22.6,1.5,1369,830,0,6,2,2,0,0,5000,16000,,"Pozsonyi utca, Dugonics utca",,0
+IV-27,"IV, XIII",Angyalföld,"Tél utca, Berlini utca, Pozsonyi utca, Béke utca",2,60.7,4.1,5344,2471,0,37,5,5,0,0,12500,40000,,"Anonymus utca, Madridi utca, Erzsébet utca, Széchenyi tér","Katona József utca, Anonymus utca",1
+V-01,V,Lipótváros,"Bajcsy-Zsilinszky út, Id. Antall József rakpart, Szent István körút, Széchenyi István tér",3,104.6,15.2,14070,8580,20,89,13,10,3,0,145000,200000,,"Széchenyi rakpart, Jászai Mari tér, Arany János utca, Bank utca","Báthory utca, Vadász utca, Podmaniczky Frigyes tér",0
+V-02,"V, XIII","Lipótváros, Újlipótváros","Szent István körút, Bajcsy-Zsilinszky út, Margit híd, Carl Lutz rakpart",4,1.1,0.1,104,0,0,2,1,0,0,1,40000,40000,,Jászai Mari tér,,0
+V-03,V,"Belváros, Lipótváros","Jane Haining rakpart, Károly körút, Erzsébet tér, Kossuth Lajos utca",4,43.2,4.3,6002,1892,8,6,2,1,1,0,42500,48000,,"Petőfi tér, Piarista utca, Váci utca, Március 15. tér",,0
+V-04,V,Belváros,"Múzeum körút, Kálvin tér, Vámház körút, Kossuth Lajos utca",4,38.8,6.0,5593,1753,14,11,5,3,2,0,87500,104000,,"Belgrád rakpart, Irányi utca, Havas utca, Molnár utca","Kecskeméti utca, Magyar utca, Ferenczy István utca",0
+V-05,"V, VIII","Belváros, Palotanegyed","Múzeum körút, Kálvin tér",,0.7,0.0,75,0,0,0,0,0,0,0,0,0,,,,0
+VI-01,VI,Városliget,"Podmaniczky utca, Bajza utca, Andrássy út, Dózsa György út",4,25.0,2.2,4646,3011,6,12,3,1,2,0,82500,88000,,"Szondi utca, Munkácsy Mihály utca, Rippl-Rónai utca, Kmety György utca",,1
+VI-02,VI,Lipótváros,Podmaniczky utca,,0.1,0.0,10,0,0,0,0,0,0,0,0,0,,,,0
+VI-03,VI,Lipótváros,"Bajcsy-Zsilinszky út, Teréz körút, Podmaniczky utca",,4.5,0.2,932,0,0,0,0,0,0,0,0,0,,,,1
+VI-04,VI,,Teréz körút,,0.7,0.0,135,0,0,0,0,0,0,0,0,0,,,,0
+VI-05,VI,,"Teréz körút, Izabella utca, Podmaniczky utca, Andrássy út",3,22.4,2.6,4379,3123,3,20,6,5,1,0,52500,80000,,"Szondi utca, Eötvös utca, Vörösmarty utca, Aradi utca","Aradi utca, Vörösmarty utca, Eötvös utca",1
+VI-06,VI,,"Izabella utca, Szinyei Merse utca, Podmaniczky utca, Andrássy út",2,16.9,2.3,3542,2615,1,18,7,7,0,0,17500,56000,,"Szondi utca, Szív utca, Rózsa utca, Aradi utca",,0
+VI-07,VI,,"Teréz körút, Király utca, Andrássy út, Izabella utca",1,11.4,1.3,1958,1196,6,11,5,5,0,0,12500,40000,,"Szófia utca, Hunyadi tér, Eötvös utca, Vörösmarty utca","Szófia utca, Eötvös utca",1
+VI-08,VI,,"Szinyei Merse utca, Bajza utca, Andrássy út, Podmaniczky utca",4,12.3,1.1,2585,1599,2,8,3,2,0,1,45000,56000,,"Székely Bertalan utca, Aradi utca, Kmety György utca, Szondi utca",,1
+VI-09,VI,,"Felsőerdősor utca, Andrássy út, Izabella utca, Király utca",3,8.9,1.0,1509,882,3,5,4,4,0,0,10000,32000,,"Rózsa utca, Németh László utca, Szív utca, Szófia utca",,1
+VI-10,VI,,"Bajza utca, Felsőerdősor utca, Andrássy út, Városligeti fasor",2,7.9,0.5,1599,553,1,1,1,1,0,0,2500,8000,,Benczúr utca,,0
+VI-11,VI,Városliget,"Dózsa György út, Andrássy út, Városligeti fasor, Bajza utca",2,20.1,1.9,3705,1733,5,5,3,3,0,0,7500,24000,,"Délibáb utca, Munkácsy Mihály utca, Benczúr utca, Rippl-Rónai utca","Benczúr utca, Rippl-Rónai utca",1
+VI-12,"VI, XIV",Városliget,"Dózsa György út, Hősök tere",,0.6,0.0,22,0,0,0,0,0,0,0,0,0,,,,0
+VI-13,VI,Lipótváros,"Teréz körút, Andrássy út, Bajcsy-Zsilinszky út, Podmaniczky utca",3,34.6,5.2,6172,4035,5,20,9,8,1,0,60000,104000,,"Nagymező utca, Dessewffy utca, Jókai utca, Jókai tér","Jókai utca, Aradi utca, Szondi utca, Dessewffy utca",0
+VI-14,VI,,"Teréz körút, Király utca, Andrássy út, Nagymező utca",2,7.1,0.5,1450,493,2,1,1,1,0,0,2500,8000,,"Hegedű utca, Liszt Ferenc tér, Paulay Ede utca","Hegedű utca, Paulay Ede utca",0
+VII-01,VII,,"Rottenbiller utca, Izabella utca, Király utca, Wesselényi utca",2,8.7,0.8,2151,1521,2,7,4,4,0,0,10000,32000,,"Rózsa utca, Jósika utca, Dob utca",,0
+VII-02,VII,,"Bajza utca, Damjanich utca, Városligeti fasor, Rottenbiller utca",2,6.1,0.3,1547,510,2,1,1,1,0,0,2500,8000,,"Lövölde tér, Városligeti fasor",,0
+VII-03,VII,Istvánmező,"Dózsa György út, Rottenbiller utca, Baross tér, Thököly út",3,75.4,9.4,21893,17322,17,69,10,5,5,0,212500,240000,,"Damjanich utca, Nefelejcs utca, Garay tér, Hernád utca","Alpár utca, Szinva utca, Cserhát utca",0
+VII-04,"VII, XIV",Városliget,Dózsa György út,,0.6,0.0,15,0,0,0,0,0,0,0,0,0,,,,0
+VII-05,"VII, VI",Palotanegyed,"Erzsébet körút, Rákóczi út, Andrássy út, Károly körút",2,72.0,8.9,17885,13499,16,46,9,7,2,0,97500,136000,,"Dob utca, Wesselényi utca, Király utca, Dohány utca",,1
+VII-06,VII,,Erzsébet körút,,1.2,0.1,249,0,0,0,0,0,0,0,0,0,,,,0
+VII-07,VII,Népszínháznegyed,"Erzsébet körút, Rákóczi út, Rottenbiller utca, Izabella utca",1,46.1,6.4,12678,9703,13,83,14,12,2,0,110000,176000,,"Dohány utca, Barcsay utca, Osvát utca, Almássy tér","Vörösmarty utca, Alsó erdősor, Munkás utca, Wesselényi utca",0
+VII-08,VII,,"Izabella utca, Wesselényi utca, Rottenbiller utca, Dohány utca",2,4.0,0.4,1256,681,0,3,2,2,0,0,5000,16000,,"Rózsa utca, Hutyra Ferenc utca","Hutyra Ferenc utca, Rózsa utca",0
+VIII-01,"VIII, VII",Kerepesdűlő,"Baross tér, Thököly út",,0.4,0.0,64,0,0,0,0,0,0,0,0,0,,,,0
+VIII-02,"VIII, VII",Kerepesdűlő,"Kerepesi út, Dózsa György út, Baross tér, Thököly út",3,36.1,1.3,5395,2775,0,8,2,1,1,0,42500,48000,,"Verseny utca, Baross tér, Murányi utca, Százház utca","Murányi utca, Verseny utca, Baross tér",1
+VIII-03,VIII,Kerepesdűlő,"Kerepesi út, Baross tér, Dózsa György út",,1.9,0.1,11,0,0,0,0,0,0,0,0,0,,,,0
+VIII-04,"VIII, XIV",Kerepesdűlő,"Dózsa György út, Kerepesi út",,0.1,0.0,0,0,0,0,0,0,0,0,0,0,,,,0
+VIII-05,VIII,Századosnegyed,"Kerepesi út, Hungária körút, Dózsa György út",,0.6,0.0,51,0,0,0,0,0,0,0,0,0,,,,0
+VIII-06,VIII,Palotanegyed,"József körút, Rákóczi út, Múzeum körút, Baross utca",2,53.4,5.5,9333,6039,13,21,7,7,0,0,17500,56000,,"Bródy Sándor utca, Gutenberg tér, Békési utca, Szentkirályi utca","Krúdy Gyula utca, Rökk Szilárd utca, Kis Salétrom utca",0
+VIII-07,VIII,"Palotanegyed, Csarnoknegyed","József körút, Rákóczi út",,1.4,0.0,86,0,0,0,0,0,0,0,0,0,,,,0
+VIII-08,VIII,Népszínháznegyed,"Népszínház utca, Kiss József utca, Rákóczi út, József körút",2,6.3,0.4,1332,258,0,1,1,1,0,0,2500,8000,,Csokonai utca,"Bezerédj utca, Csokonai utca",0
+VIII-09,VIII,Népszínháznegyed,"Fiumei út, Népszínház utca, Rákóczi út, Baross téri felüljáró",3,35.4,4.0,5034,3670,5,49,7,6,1,0,55000,88000,,"II. János Pál pápa tér, Fiumei út, Dologház utca, Légszesz utca",,0
+VIII-10,VIII,"Csarnoknegyed, Magdolnanegyed","József körút, Baross utca, Népszínház utca, Fiumei út",2,76.3,10.0,11931,8362,12,68,11,10,1,0,65000,120000,,"József utca, Mátyás tér, Magdolna utca, Tavaszmező utca","Dobozi utca, Nagy Fuvaros utca, Teleki László tér, Mátyás tér",0
+VIII-11,VIII,"Századosnegyed, Kerepesdűlő","Kerepesi út, Hungária körút, Fiumei út, Kőbányai út",2,214.9,8.0,16839,6603,6,34,8,7,1,0,57500,96000,,"Százados út, Sport utca, Stróbl Alajos utca, Asztalos Sándor út","Mosonyi utca, Salgótarjáni utca, Festetics György utca",3
+VIII-12,VIII,Századosnegyed,Hungária körút,,0.0,0.0,0,0,0,0,0,0,0,0,0,0,,,,0
+VIII-13,"VIII, X","Századosnegyed, Laposdűlő",,,0.0,0.0,0,0,0,0,0,0,0,0,0,0,,,,0
+VIII-14,VIII,Palotanegyed,"József körút, Baross utca, Üllői út",4,11.2,0.8,1861,974,0,4,3,1,2,0,82500,88000,,"Mária utca, Csepreghy utca, Szentkirályi utca, Pál utca",,0
+VIII-15,VIII,"Palotanegyed, Corvinnegyed","József körút, Üllői út",,0.6,0.0,43,0,0,0,0,0,0,0,0,0,,,,0
+VIII-16,VIII,"Orczynegyed, Corvinnegyed","Orczy út, Üllői út, Baross utca, József körút",1,136.6,13.3,17740,11802,14,155,12,10,2,0,105000,160000,,"Illés utca, Práter utca, Diószegi Sámuel utca, Szigony utca","Horváth Mihály tér, Kisfaludy utca, Nap utca, Práter utca",0
+VIII-17,VIII,"Ganznegyed, Orczynegyed",Orczy út,,0.4,0.0,22,0,0,0,0,0,0,0,0,0,,,,0
+VIII-18,VIII,"Orczynegyed, Tisztviselőtelep","Orczy út, Üllői út",,0.9,0.0,54,0,0,0,0,0,0,0,0,0,,,,0
+VIII-19,VIII,"Ganznegyed, Tisztviselőtelep",Vajda Péter utca,,0.7,0.0,108,0,0,0,0,0,0,0,0,0,,,,0
+VIII-20,VIII,Tisztviselőtelep,"Vajda Péter utca, Orczy út, Könyves Kálmán körút, Elnök utca",,35.4,3.6,5387,0,1,0,0,0,0,0,0,0,,,,0
+VIII-21,VIII,Ganznegyed,"Vajda Péter utca, Kőbányai út, Könyves Kálmán körút, Orczy út",4,50.7,1.0,7832,32,0,4,1,1,0,0,2500,8000,,Orczy tér,Orczy tér,3
+VIII-22,VIII,Tisztviselőtelep,"Üllői út, Orczy út, Könyves Kálmán körút, Elnök utca",2,22.0,1.6,3029,1071,1,6,3,3,0,0,7500,24000,,"Szenes Iván tér, Delej utca, Magyarok Nagyasszonya tér, Batsányi utca",,1
+IX-01,"IX, V","Belső-Ferencváros, Belváros","Kálvin tér, Vámház körút, Fővám tér",,0.7,0.0,80,0,0,0,0,0,0,0,0,0,,,,0
+IX-02,IX,Belső-Ferencváros,"Közraktár utca, Salkaházi Sára rakpart",,0.1,0.0,7,0,0,0,0,0,0,0,0,0,,,,0
+IX-03,IX,Belső-Ferencváros,"Ferenc körút, Közraktár utca, Üllői út, Salkaházi Sára rakpart",4,49.9,6.3,4985,3553,12,40,8,6,1,1,95000,128000,,"Lónyay utca, Mátyás utca, Ráday utca, Közraktár utca",,0
+IX-04,IX,"Középső-Ferencváros, Belső-Ferencváros","Ferenc körút, József körút, Üllői út",,0.8,0.0,40,0,0,0,0,0,0,0,0,0,,,,0
+IX-05,IX,Középső-Ferencváros,"Haller utca, Üllői út, Mester utca, Ferenc körút",2,77.4,10.6,7923,6045,14,102,15,15,0,0,37500,120000,,"Tűzoltó utca, Balázs Béla utca, Ferenc tér, Páva utca","Tűzoltó utca, Páva utca",0
+IX-06,"IX, XI","Középső-Ferencváros, Lágymányos","Soroksári út, Henryk Sławik rakpart, Rákóczi híd, Irinyi József utca",4,66.9,1.5,1397,1140,1,27,5,4,1,0,50000,72000,XI-60,"Lechner Ödön fasor, Komor Marcell utca, Hajóállomás utca, Laczkovich utca",,0
+IX-07,IX,Középső-Ferencváros,"Közraktár utca, Soroksári út",,0.2,0.0,0,0,0,0,0,0,0,0,0,0,,,,1
+IX-08,IX,Középső-Ferencváros,"Mester utca, Haller utca, Soroksári út, Boráros tér",4,24.9,2.6,2326,1399,0,22,6,4,1,1,90000,112000,,"Vaskapu utca, Tinódi utca, Liliom utca, Ipar utca","Soroksári út, Liliom utca, Vaskapu utca, Tinódi utca",0
+IX-09,IX,Középső-Ferencváros,"Mester utca, Haller utca",,0.7,0.1,73,0,0,0,0,0,0,0,0,0,,,,0
+IX-10,IX,Középső-Ferencváros,"Haller utca, Mester utca",,0.6,0.0,40,0,0,0,0,0,0,0,0,0,,,,0
+IX-11,IX,Középső-Ferencváros,"Haller utca, Vágóhíd utca, Soroksári út, Mester utca",2,24.7,1.9,2346,1439,0,22,5,5,0,0,12500,40000,,"Tóth Kálmán utca, Vaskapu utca, Pápay István utca, Nádasdy utca","Tóth Kálmán utca, Nádasdy utca",0
+IX-12,IX,Középső-Ferencváros,"Haller utca, Üllői út",,1.2,0.0,53,0,0,0,0,0,0,0,0,0,,,,0
+IX-13,IX,Középső-Ferencváros,"Könyves Kálmán körút, Haller utca, Mester utca, Albert Flórián út",4,81.2,2.9,4469,1853,7,19,3,2,1,0,45000,56000,,"Vágóhíd utca, Pékerdő utca, Forinyák Géza utca, Fehér Holló utca","Pékerdő utca, Forinyák Géza utca, Mester utca",0
+IX-14,IX,"Középső-Ferencváros, Külső-Ferencváros",Üllői út,,0.5,0.0,0,0,0,0,0,0,0,0,0,0,,,,0
+IX-15,IX,Középső-Ferencváros,"Mester utca, Vágóhíd utca, Könyves Kálmán körút, Soroksári út",2,21.3,1.0,1366,726,0,5,2,2,0,0,5000,16000,,"Máriássy utca, Nádasdy utca, Soroksári út","Máriássy utca, Nádasdy utca",0
+IX-16,IX,"Külső-Ferencváros, Középső-Ferencváros",Kvassay Jenő út,,0.1,0.0,0,0,0,0,0,0,0,0,0,0,,,,0
+IX-17,IX,Külső-Ferencváros,"Koppány utca, Kvassay Jenő út, Soroksári út, Gubacsi út",4,12.4,0.6,407,67,0,3,2,0,2,0,80000,80000,,"Gubacsi út, Kvassay Jenő út",,1
+IX-18,IX,Középső-Ferencváros,"Könyves Kálmán körút, Mester utca, Albert Flórián út",,2.1,0.0,87,0,0,0,0,0,0,0,0,0,,,,0
+IX-19,IX,"Külső-Ferencváros, Középső-Ferencváros","Albert Flórián út, Üllői út, Ecseri út, Népligeti felüljáró",,41.5,0.7,717,7,0,0,0,0,0,0,0,0,IX-22,,,1
+IX-20,"IX, XXI",Külső-Ferencváros,Kvassay Jenő út,,1.1,0.0,20,0,0,0,0,0,0,0,0,0,,,,0
+IX-21,IX,Külső-Ferencváros,"Soroksári út, Koppány utca, Illatos út",,1.3,0.1,27,0,0,0,0,0,0,0,0,0,,,,0
+IX-22,IX,"Külső-Ferencváros, Középső-Ferencváros","Soroksári út, Könyves Kálmán körút, Illatos út, Albert Flórián út",2,319.2,14.8,17100,8237,1,61,11,10,1,0,65000,120000,,"Gubacsi út, Külső Mester utca, Hentes utca, Koppány utca",,2
+IX-23,IX,"József Attila-lakótelep, Külső-Ferencváros","Üllői út, Gyáli út, Határ út, Ecseri út",4,153.8,12.2,8180,3923,15,40,8,4,4,0,170000,192000,,"Epreserdő utca, Távíró utca, Dési Huber utca, Napfény utca","Epreserdő utca, Napfény utca",4
+IX-24,IX,Külső-Ferencváros,"Soroksári út, Illatos út",,1.6,0.0,27,0,0,0,0,0,0,0,0,0,,,,1
+IX-25,IX,Külső-Ferencváros,"Soroksári út, Illatos út, Határ út, Gyáli út",3,149.4,2.9,8737,3119,1,17,3,2,1,0,45000,56000,,"Gubacsi út, Szabadkai út, Timót utca, Illatos út","Gubacsi út, Illatos út",3
+X-01,X,Felsőrákos,Kerepesi út,,1.8,0.0,22,0,0,0,0,0,0,0,0,0,,,,0
+X-02,X,Felsőrákos,"Kerepesi út, Gyakorló utca, Keresztúri út, Fehér út",3,28.9,1.7,1445,545,1,15,3,3,0,0,7500,24000,,"Gépmadár utca, Hatház utca, Gyakorló köz, Erdősi utca",,2
+X-03,X,Felsőrákos,"Gyógyszergyári utca, Gyakorló utca, Fehér út, Keresztúri út",3,50.1,0.6,1530,145,0,1,1,1,0,0,2500,8000,,,,0
+X-04,"X, XVI, XVII","Felsőrákos, Sashalom","Keresztúri út, Bökényföldi út, Újszász utca, Vidor utca",3,997.0,37.3,16489,4463,4,103,8,7,1,0,57500,96000,,"Sárgarózsa utca, Pesti határút, Pilisi utca, Hortobágyi utca","Gordonka utca, Gordonka köz, Vulkán utca, Malomárok utca",5
+X-05,X,Laposdűlő,Hungária körút,,0.0,0.0,0,0,0,0,0,0,0,0,0,0,,,,0
+X-06,"X, VIII","Laposdűlő, Századosnegyed",Hungária körút,,2.3,0.0,0,0,0,0,0,0,0,0,0,0,,,,0
+X-07,X,Laposdűlő,Salgótarjáni utca,,0.0,0.0,0,0,0,0,0,0,0,0,0,0,,,,0
+X-08,X,Laposdűlő,"Hungária körút, Pongrácz út, Salgótarjáni utca, Kerepesi út",2,68.0,1.9,3888,1953,1,9,4,4,0,0,10000,32000,,"Hős utca, Zách utca, Salgótarjáni utca, Hungária körút",,1
+X-09,X,Ligettelek,"Kőrösi Csoma Sándor út, Albertirsai út, Pongrácz út, Dreher Antal út",4,96.2,7.7,3969,1143,6,28,5,3,2,0,87500,104000,,"Halom utca, Állomás utca, Korponai utca, Liget utca","Korponai utca, Liget tér",3
+X-10,"X, XVII",Felsőrákos,"Keresztúri út, Jászberényi út, Gyógyszergyári utca, Pesti út",4,226.4,2.3,3409,22,0,28,3,2,0,1,45000,56000,XVII-08,"Jászberényi út, Hárslevelű utca, Bársonyvirág utca, Legényrózsa utca",,0
+X-11,"X, VIII","Laposdűlő, Ganznegyed",Hungária körút,,1.1,0.0,54,0,0,0,0,0,0,0,0,0,,,,0
+X-12,X,Laposdűlő,"Kőbányai út, Pongrácz út, Salgótarjáni utca, Hungária körút",3,81.7,6.7,3733,382,4,3,2,2,0,0,5000,16000,,"Horog utca, MÁV telep, Zách utca",,2
+X-13,X,"Gyárdűlő, Népliget","Kőbányai út, Bihari utca, Könyves Kálmán körút, Vajda Péter utca",2,96.7,2.7,2360,1147,2,9,2,2,0,0,5000,16000,,"Szállás utca, Monori utca, Jegenye utca, Horog utca",,4
+X-14,X,Óhegy,"Kőrösi Csoma Sándor út, Kápolna utca",,1.6,0.1,40,0,0,0,0,0,0,0,0,0,,,,0
+X-15,X,Óhegy,"Kápolna utca, Kápolna tér, Martinovics tér",,0.7,0.0,26,0,0,0,0,0,0,0,0,0,,,,0
+X-16,X,Óhegy,"Kőrösi Csoma Sándor út, Harmat utca, Óhegy utca, Kápolna utca",4,98.1,9.1,3459,1494,4,41,10,7,2,1,137500,176000,,"Dér utca, Szlávy utca, Kőér utca, Alkér utca","Alkér utca, Száraz utca, Tarló utca",4
+X-17,X,Óhegy,"Harmat utca, Gitár utca, Dreher Antal út, Kőrösi Csoma Sándor út",2,62.1,3.3,2211,1099,2,6,2,2,0,0,5000,16000,,"Mádi utca, Maláta utca, Maláta köz, Harmat köz","Mádi utca, Csősztorony utca, Ihász köz, Nyitra utca",2
+X-18,X,Óhegy,"Harmat utca, Mádi utca, Gitár utca, Kada utca",4,16.6,1.9,892,532,0,57,8,8,0,0,20000,64000,,"Szőlőhegy utca, Vörösdinka utca, Kéknyelű utca, Téglavető köz","Vörösdinka utca, Szőlőhegy utca, Kéknyelű utca, Kada utca",0
+X-19,X,Óhegy,"Maglódi út, Mádi utca, Gitár utca, Kada utca",3,34.2,2.0,1222,716,1,35,5,5,0,0,12500,40000,,"Sörgyár utca, Téglavető utca, Kocka utca, Sörös utca",,0
+X-20,X,Téglagyárdűlő,"Jászberényi út, Maglódi út, Kozma utca, Sírkert út",4,236.6,4.4,6997,1824,4,16,4,3,1,0,47500,64000,,"Tárna utca, Algyógyi utca, Porcelán utca, Olaj utca",,1
+X-21,X,Felsőrákos,Keresztúri út,,0.1,0.0,0,0,0,0,0,0,0,0,0,0,,,,0
+X-22,X,"Kőbánya-Kertváros, Felsőrákos",Jászberényi út,,0.1,0.0,0,0,0,0,0,0,0,0,0,0,,,,0
+X-23,X,"Gyárdűlő, Népliget","Könyves Kálmán körút, Üllői út, Vajda Péter utca, Népligeti felüljáró",2,99.5,1.0,1435,519,0,2,1,1,0,0,2500,8000,,Balkán utca,,1
+X-24,X,"Kúttó, Gyárdűlő","Vaspálya utca, Bihari utca, Kőér utca, Basa utca",2,81.7,5.6,3626,2171,1,33,3,3,0,0,7500,24000,,"Száva utca, Szállás utca, Kőér utca, Ceglédi út","Kőér utca, Szállás utca",0
+X-25,X,Óhegy,Vaspálya utca,,0.2,0.0,4,0,0,0,0,0,0,0,0,0,,,,0
+X-26,X,Óhegy,Vaspálya utca,,0.1,0.0,9,0,0,0,0,0,0,0,0,0,,,,0
+X-27,X,Óhegy,"Vaspálya utca, Gyömrői út",,0.2,0.0,0,0,0,0,0,0,0,0,0,0,,,,0
+X-28,X,Óhegy,"Vaspálya utca, Óhegy utca, Kada utca, Kápolna utca",3,88.8,10.8,5265,3877,4,192,14,13,1,0,72500,144000,,"Gergely utca, Cserkesz utca, Kőér utca, Ihász utca","Alkér utca, Gergely utca, Martinovics tér, Cserkesz utca",1
+X-29,X,Óhegy,"Kada utca, Gyömrői út, Sibrik Miklós út, Harmat utca",4,94.7,4.9,3085,1973,0,33,4,2,2,0,85000,96000,,"Noszlopy utca, Gergely utca, Csombor utca, Sorház utca","Diósgyőri utca, Cserkesz utca, Petrőczy utca, Gergely utca",0
+X-30,X,Óhegy,"Harmat utca, Mádi utca, Kada utca, Sibrik Miklós út",3,19.5,1.0,954,492,0,5,4,4,0,0,10000,32000,,"Lavotta utca, Bodza utca, Dóczy József utca, Kada köz",,3
+X-31,X,Óhegy,"Mádi utca, Maglódi út, Kada utca, Sibrik Miklós út",2,34.6,2.6,1736,1020,0,10,4,4,0,0,10000,32000,,"Lavotta utca, Sörgyár utca, Újház utca, Kiskert utca","Sörgyár utca, Szentimrey utca, Kiskert utca, Bodza utca",0
+X-32,X,"Újhegy, Keresztúridűlő","Újhegyi út, Harmat utca, Sírkert út, Sibrik Miklós út",4,59.4,7.2,2857,1402,2,51,6,5,1,0,52500,80000,,"Korall utca, Mádi utca, Zsombék utca, Fagyal utca","Tavas utca, Andezit utca, Maglódi út, Mádi utca",2
+X-33,X,"Gyárdűlő, Kúttó","Üllői út, Bihari utca, Basa utca, Kőér utca",2,67.9,6.4,3059,1925,5,49,6,6,0,0,15000,48000,,"Somfa köz, Száva utca, Zágrábi utca, Fogadó utca","Száva utca, Fogadó utca, Somfa köz, Zágrábi utca",1
+X-34,X,"Kúttó, Óhegy","Ferihegyi repülőtérre vezető út, Gyömrői út, Kőér utca, Sibrik Miklós út",4,131.2,3.0,4527,66,0,4,2,1,0,1,42500,48000,XIX-05,Vak Bottyán utca,"Robert Bosch utca, Noszlopy utca, Vasgyár utca, Sárosi utca",0
+X-35,X,Újhegy,"Sibrik Miklós út, Harmat utca, Újhegyi út, Gyömrői út",4,55.2,4.6,2101,839,8,13,3,2,1,0,45000,56000,,"Tavas utca, Gergely utca, Bányató utca, Gőzmozdony utca",,2
+X-36,"X, XVIII","Újhegy, Erzsébettelep","Gyömrői út, Újhegyi út, Felsőcsatári út, Kozma utca",4,107.1,6.6,3177,1805,0,85,8,7,1,0,57500,96000,,"Harmat utca, Hangár utca, Ajtony utca, Korall utca","Ajtony utca, Zsolt utca, Koppány utca",0
+X-37,"X, XIX",Újhegy,"Ferihegyi repülőtérre vezető út, Gyömrői út, Sibrik Miklós út",2,34.9,1.1,1411,765,0,1,1,1,0,0,2500,8000,,"Robert Bosch utca, Újhegyi út",Robert Bosch utca,0
+XI-01,XI,Gellérthegy,"Villányi út, Karolina út, Budaörsi út",,0.6,0.0,17,0,0,0,0,0,0,0,0,0,,,,0
+XI-02,XI,Gellérthegy,"Hegyalja út, Budaörsi út, Villányi út, Alsóhegy utca",3,21.9,1.9,1531,417,0,6,3,3,0,0,7500,24000,,"Otthon utca, Társ utca, Szittya utca",,0
+XI-03,XI,Szentimreváros,"Villányi út, Karolina út",,1.1,0.0,56,0,0,0,0,0,0,0,0,0,,,,0
+XI-04,"XI, I",Gellérthegy,"Villányi út, Bartók Béla út, Szent Gellért rakpart, Friedrich Born rakpart",,113.9,5.9,5539,0,2,0,0,0,0,0,0,0,,,,1
+XI-05,XI,Lágymányos,"Bartók Béla út, Szent Gellért tér",,0.8,0.0,39,0,0,0,0,0,0,0,0,0,,,,0
+XI-06,"XI, XII","Madárhegy, Hosszúrét","Gazdagréti út, Budaörsi út, Törökbálinti út, Budapesti út",2,319.8,31.2,13970,1707,0,8,2,2,0,0,5000,16000,,"Törökbálinti út, Felsőhatár utca, Lidérc utca, Magasúti lejtő",,0
+XI-07,XI,"Sasad, Sashegy","Budaörsi út, Sasadi út, Hegyalja út, BAH-csomóponti felüljáró",2,247.8,26.9,14796,2354,9,37,6,6,0,0,15000,48000,,"Pannonhalmi út, Ugron Gábor utca, Bozókvár utca, Rahó utca",,1
+XI-08,XI,Kelenföld,Nagyszőlős utca,,0.8,0.0,62,0,0,0,0,0,0,0,0,0,,,,0
+XI-09,XI,Kelenföld,"Budaörsi út, Karolina út, Nagyszőlős utca, Villányi út",3,37.9,4.9,2568,1515,2,44,7,7,0,0,17500,56000,,"Alsóhegy utca, Jászóvár utca, Bocskai út, Aga utca","Bocskai út, Daróczi út",1
+XI-10,XI,Kelenföld,"Nagyszőlős utca, Karolina út, Hamzsabégi út, Ajnácskő utca",3,13.7,1.1,991,450,0,5,4,4,0,0,10000,32000,,"Daróczi út, Kökörcsin utca, Györök utca, Tornavár utca",,0
+XI-11,XI,Kelenföld,Karolina út,,0.8,0.1,62,0,0,0,0,0,0,0,0,0,,,,0
+XI-12,XI,Kelenföld,Karolina út,,0.4,0.0,0,0,0,0,0,0,0,0,0,0,,,,0
+XI-13,XI,Kelenföld,"Bocskai út, Karolina út",,0.4,0.0,11,0,0,0,0,0,0,0,0,0,,,,0
+XI-14,XI,Szentimreváros,"Villányi út, Karolina út, Bocskai út, Bartók Béla út",3,36.6,3.6,2489,1836,4,33,10,10,0,0,25000,80000,,"Diószegi út, Elek utca, Tas vezér utca, Zsombolyai utca","Elek utca, Karolina út, Diószegi út, Ábel Jenő utca",0
+XI-15,XI,Kelenföld,"Bocskai út, Bartók Béla út, Karolina út, Nagyszőlős utca",4,10.6,1.4,873,603,1,14,5,4,0,1,50000,72000,,"Ulászló utca, Vincellér utca, Kökörcsin utca, Tas vezér utca",,0
+XI-16,XI,Kelenföld,"Bocskai út, Bartók Béla út",,0.8,0.0,28,0,0,0,0,0,0,0,0,0,,,,0
+XI-17,XI,Kelenföld,"Bartók Béla út, Bocskai út",,0.6,0.0,39,0,0,0,0,0,0,0,0,0,,,,0
+XI-18,XI,Szentimreváros,Villányi út,,1.1,0.0,45,0,0,0,0,0,0,0,0,0,,,,0
+XI-19,XI,Kelenföld,"Bocskai út, Bartók Béla út",,0.9,0.1,51,0,0,0,0,0,0,0,0,0,,,,0
+XI-20,XI,Szentimreváros,"Bartók Béla út, Bocskai út, Villányi út",,0.9,0.1,45,0,0,0,0,0,0,0,0,0,,,,0
+XI-21,XI,Lágymányos,Fehérvári út,,0.4,0.0,17,0,0,0,0,0,0,0,0,0,,,,0
+XI-22,XI,"Szentimreváros, Lágymányos","Bartók Béla út, Október huszonharmadika utca, Bocskai út, Karinthy Frigyes út",4,25.3,2.6,2061,969,4,13,7,4,2,1,130000,152000,,"Fehérvári út, Bercsényi utca, Fadrusz utca, Eszék utca",,0
+XI-23,XI,Lágymányos,Október huszonharmadika utca,,1.0,0.0,68,0,0,0,0,0,0,0,0,0,,,,0
+XI-24,XI,Lágymányos,Bartók Béla út,,0.4,0.0,28,0,0,0,0,0,0,0,0,0,,,,0
+XI-25,XI,Lágymányos,"Bartók Béla út, Budafoki út, Karinthy Frigyes út, Szent Gellért tér",4,14.8,1.5,1295,597,2,9,5,4,0,1,50000,72000,,"Lágymányosi utca, Bercsényi utca, Bicskei utca, Bertalan Lajos utca","Kende utca, Lágymányosi utca, Bertalan Lajos utca, Bicskei utca",0
+XI-26,XI,Lágymányos,"Irinyi József utca, Karinthy Frigyes út, Budafoki út",4,3.0,0.1,214,45,0,1,1,1,0,0,2500,8000,,Egry József utca,,1
+XI-27,XI,Lágymányos,"Bogdánfy utca, Irinyi József utca, Budafoki út",,8.0,0.4,394,0,2,0,0,0,0,0,0,0,,,,1
+XI-28,XI,Lágymányos,"Karinthy Frigyes út, Irinyi József utca",,0.3,0.0,17,0,0,0,0,0,0,0,0,0,,,,0
+XI-29,XI,Lágymányos,"Műegyetem rakpart, Budafoki út, Irinyi József utca, Karinthy Frigyes út",2,26.1,1.6,1763,940,8,7,3,3,0,0,7500,24000,,"Stoczek utca, Egry József utca, Bertalan Lajos utca, Kruspér utca",,2
+XI-30,XI,Lágymányos,"Bogdánfy utca, Pázmány Péter sétány, Henryk Sławik rakpart, Irinyi József utca",4,47.5,3.2,2117,974,2,8,4,3,1,0,47500,64000,,"Magyar tudósok körútja, Neumann János utca, Warga László út, Hevesy György út",,0
+XI-31,XI,Gazdagrét,"Rétköz utca, Gazdagréti út",4,42.1,4.7,2033,191,7,7,2,2,0,0,5000,16000,,"Rétköz utca, Gazdagréti tér, Tűzkő utca","Rétköz utca, Tűzkő utca",1
+XI-32,XI,"Sasad, Gazdagrét","Sasadi út, Rétköz utca, Törökbálinti út, Gazdagréti út",2,160.7,20.5,11748,1385,3,24,5,5,0,0,12500,40000,,"Menedékes utca, Nagyszeben út, Povl Bang-Jensen utca, Maléter Pál utca","Beregszász út, Haraszt utca",2
+XI-33,XI,Kelenföld,"Bartók Béla út, Somogyi út, Tétényi út",,1.1,0.1,28,0,0,0,0,0,0,0,0,0,,,,0
+XI-34,XI,Kelenföld,"Tétényi út, Bartók Béla út, Etele út, Somogyi út",2,52.4,5.4,3204,2100,2,53,7,7,0,0,17500,56000,,"Fraknó utca, Halmi utca, Bártfai utca, Somogyi út","Somogyi út, Ozorai utca, Fraknó utca, Ballagi Mór utca",7
+XI-35,XI,Kelenföld,"Tétényi út, Bartók Béla út",,0.9,0.0,17,0,0,0,0,0,0,0,0,0,,,,0
+XI-36,XI,Kelenföld,"Fehérvári út, Tétényi út, Etele út, Bartók Béla út",2,99.5,10.6,7067,1453,9,11,4,4,0,0,10000,32000,,"Bártfai utca, Petzvál József utca, Kocsis utca, Mérnök utca","Mérnök utca, Petzvál József utca",1
+XI-37,XI,Kelenföld,Fehérvári út,,1.2,0.0,34,0,0,0,0,0,0,0,0,0,,,,0
+XI-38,XI,"Kelenföld, Lágymányos","Fehérvári út, Szerémi út, Október huszonharmadika utca, Hengermalom út",3,58.9,6.8,4178,3041,4,92,15,15,0,0,37500,120000,,"Nádorliget utca, Sopron út, Hauszmann Alajos utca, Prielle Kornélia utca","Bánát utca, Dombóvári út, Hauszmann Alajos utca, Nádorliget utca",2
+XI-39,XI,Kelenföld,"Szerémi út, Budafoki út, Hengermalom út",,2.0,0.0,34,0,0,0,0,0,0,0,0,0,,,,0
+XI-40,XI,Kelenföld,"Budafoki út, Szerémi út, Hengermalom út",3,24.5,0.8,1841,552,0,8,3,3,0,0,7500,24000,,"Prielle Kornélia utca, Dombóvári út, Kaposvár utca, Hauszmann Alajos utca",,1
+XI-41,XI,Kelenföld,Budafoki út,,0.7,0.0,0,0,0,0,0,0,0,0,0,0,,,,0
+XI-42,XI,Kelenföld,Dombóvári út,,0.3,0.0,6,0,0,0,0,0,0,0,0,0,,,,0
+XI-43,XI,Örsöd,"Egér út, Budaörsi út, Budapesti út",,25.8,1.2,1361,0,1,0,0,0,0,0,0,0,,,,0
+XI-44,XI,"Őrmező, Örsöd","Egér út, Balatoni út, Kőérberki út, Lapu utca",4,101.0,2.6,1464,56,0,1,1,0,1,0,40000,40000,,"Lapu utca, Neszmélyi út",,0
+XI-45,XI,Őrmező,"Budaörsi út, Gazdagréti út",,5.0,0.1,315,0,0,0,0,0,0,0,0,0,,,,1
+XI-46,XI,"Őrmező, Péterhegy","Balatoni út, Egér út, Neszmélyi út, Péterhegyi út",2,72.7,4.4,2151,738,0,5,2,2,0,0,5000,16000,,"Létra utca, Mikes Kelemen utca, Igmándi utca, Igmándi köz",,1
+XI-47,XI,Őrmező,"Menyecske utca, Neszmélyi út",,6.7,0.4,360,0,1,0,0,0,0,0,0,0,,,,0
+XI-48,XI,Őrmező,"Koszorúslány utca, Menyecske utca, Neszmélyi út",2,19.8,1.1,884,265,1,2,1,1,0,0,2500,8000,,"Boldizsár utca, Kérő utca, Cirmos utca",,2
+XI-49,XI,"Kelenföld, Őrmező","Budaörsi út, Bartók Béla út, Egér út, Koszorúslány utca",4,101.3,4.1,3863,175,1,1,1,0,1,0,40000,40000,,"Etele tér, Kelenföldi út, Bartók Béla út","Kelenföldi út, Bartók Béla út, Etele tér",6
+XI-50,XI,"Kelenföld, Kelenvölgy","Borszéki utca, Than Károly utca, Egér út",4,9.0,1.2,614,242,0,8,5,5,0,0,12500,40000,,"Andor utca, Borszék köz, Than Károly utca, Major köz",,1
+XI-51,XI,Kelenföld,"Tétényi út, Etele út, Than Károly utca, Andor utca",2,42.7,4.6,2759,2038,2,42,4,4,0,0,10000,32000,,"Hadak útja, Major utca, Pajkos utca, Rozsnyó tér","Hadak útja, Borszéki utca, Major utca, Puskás Tivadar utca",1
+XI-52,XI,Kelenföld,Etele út,,0.8,0.0,68,0,0,0,0,0,0,0,0,0,,,,0
+XI-53,XI,Kelenföld,Tétényi út,,0.7,0.0,17,0,0,0,0,0,0,0,0,0,,,,0
+XI-54,XI,Kelenföld,"Tétényi út, Fehérvári út, Etele út, Andor utca",2,42.2,5.0,2917,2027,8,43,6,6,0,0,15000,48000,,"Bikszádi utca, Bornemissza tér, Rátz László utca, Major utca","Rátz László utca, Ormay Norbert utca, Major utca, Albert utca",1
+XI-55,XI,Kelenföld,"Etele út, Fehérvári út",,0.8,0.0,28,0,0,0,0,0,0,0,0,0,,,,0
+XI-56,XI,Kelenföld,"Fehérvári út, Etele út",,1.0,0.0,17,0,0,0,0,0,0,0,0,0,,,,0
+XI-57,XI,Kelenföld,"Fehérvári út, Szerémi út, Hengermalom út, Galvani utca",2,33.5,2.0,2602,1475,1,20,5,5,0,0,12500,40000,,"Nándorfejérvári út, Barázda utca, Sztregova utca, Kalotaszeg utca",,1
+XI-58,XI,Kelenföld,"Hengermalom út, Fehérvári út, Szerémi út",,0.6,0.0,45,0,0,0,0,0,0,0,0,0,,,,0
+XI-59,XI,Kelenföld,"Szerémi út, Hengermalom út",,0.9,0.0,0,0,0,0,0,0,0,0,0,0,,,,0
+XI-60,"XI, IX","Kelenföld, Külső-Ferencváros","Budafoki út, Dombóvári út, Kvassay Jenő út, Rákóczi híd",4,192.9,2.9,5930,653,0,14,2,2,0,0,5000,16000,,"Lechner Ödön fasor, Hajóállomás utca, Komor Marcell utca, Laczkovich utca",,1
+XI-61,XI,Örsöd,"Repülőtéri út, Kőérberki út, Egér út",,130.3,2.1,2605,0,0,0,0,0,0,0,0,0,,,,1
+XI-62,XI,"Kelenföld, Albertfalva",Kondorosi út,,0.3,0.0,6,0,0,0,0,0,0,0,0,0,,,,0
+XI-63,XI,Kelenföld,"Fehérvári út, Kondorosi út, Andor utca, Tétényi út",2,24.3,2.5,1689,1137,2,32,4,4,0,0,10000,32000,,"Csurgói út, Zsombor utca, Rátz László utca, Albert utca","Csurgói út, Rátz László utca, Albert utca, Zsombor utca",1
+XI-64,XI,Kelenföld,Fehérvári út,,0.3,0.0,0,0,0,0,0,0,0,0,0,0,,,,0
+XI-65,XI,"Kelenföld, Albertfalva","Szerémi út, Hunyadi János út, Budafoki út, Hengermalom út",4,72.7,3.2,3677,1667,0,21,10,9,0,1,62500,112000,,"Barázda utca, Építész utca, Galvani utca, Alíz utca",,3
+XI-66,XI,"Kelenföld, Albertfalva","Hunyadi János út, Budafoki út",,0.9,0.0,34,0,0,0,0,0,0,0,0,0,,,,0
+XI-67,XI,Kelenföld,Budafoki út,,0.2,0.0,6,0,0,0,0,0,0,0,0,0,,,,0
+XI-68,XI,Péterhegy,Balatoni út,,0.2,0.0,0,0,0,0,0,0,0,0,0,0,,,,0
+XI-69,"XI, XXII","Kelenvölgy, Albertfalva","Ady Endre út, Egér út, Fehérvári út, Kondorosi út",4,285.1,39.6,17668,1817,10,33,9,5,4,0,172500,200000,,"Sáfrány utca, Bazsalikom utca, Feltáró út, Alabástrom utca",Kondorosi út,0
+XI-70,XI,"Albertfalva, Kelenföld","Szerémi út, Fehérvári út, Galvani utca, Kitérő út",2,89.2,6.9,5862,2511,2,30,4,4,0,0,10000,32000,,"Vegyész utca, Építész utca, Mezőkövesd út, Kisköre tér",,3
+XI-71,XI,"Albertfalva, Kelenföld","Szerémi út, Kitérő út",,2.7,0.1,6,0,0,0,0,0,0,0,0,0,,,,0
+XI-72,XI,Albertfalva,Hunyadi János út,,0.0,0.0,0,0,0,0,0,0,0,0,0,0,,,,0
+XI-73,XI,Albertfalva,Hunyadi János út,,0.6,0.0,0,0,0,0,0,0,0,0,0,0,,,,0
+XI-74,XI,Albertfalva,Hunyadi János út,,0.0,0.0,0,0,0,0,0,0,0,0,0,0,,,,0
+XI-75,XI,Albertfalva,Hunyadi János út,,0.2,0.0,11,0,0,0,0,0,0,0,0,0,,,,0
+XI-76,"XI, XXII",Kőérberek,"Balatoni út, Kamaraerdei út, Repülőtéri út, Dózsa György út",4,545.2,22.6,10743,1188,5,5,2,1,1,0,42500,48000,,"Kánai út, Tóváros út, Muskétás utca, Repülőtéri út",,2
+XI-77,XI,Albertfalva,Hunyadi János út,,0.1,0.0,0,0,0,0,0,0,0,0,0,0,,,,0
+XI-78,XI,Albertfalva,Hunyadi János út,,0.1,0.0,0,0,0,0,0,0,0,0,0,0,,,,0
+XI-79,XI,Albertfalva,Hunyadi János út,,0.1,0.0,0,0,0,0,0,0,0,0,0,0,,,,0
+XII-01,XII,"Zugliget, Jánoshegy","Budakeszi út, Zugligeti út, Béla király út, Fácános tér",4,277.1,8.9,2732,673,0,4,2,1,1,0,42500,48000,,"Árnyas út, Kuruclesi út",,0
+XII-02,XII,Virányos,"Kútvölgyi út, Zugligeti út, Szilágyi Erzsébet fasor, Kiss Áron utca",2,142.8,9.1,4469,1976,5,19,5,5,0,0,12500,40000,,"Szarvas Gábor út, Dániel út, Zalai út, Virányos út","Virányos út, Sota Rusztaveli tér",5
+XII-03,XII,Virányos,"Kútvölgyi út, Kiss Áron utca, György Aladár utca, Szarvas Gábor út",4,6.7,0.4,343,129,0,4,2,2,0,0,5000,16000,,"Zirzen Janka utca, Kútvölgyi út",,0
+XII-04,XII,"Kútvölgy, Kissvábhegy","Istenhegyi út, Kútvölgyi út, Béla király út, Városmajor utca",3,279.6,26.7,11982,5788,8,88,11,10,1,0,65000,120000,,"Galgóczy utca, Alsó Svábhegyi út, Hadik András utca, György Aladár utca","Kék Golyó utca, Ráth György utca, Pethényi út, Zsolna utca",0
+XII-05,XII,Krisztinaváros,"Városmajor utca, Krisztina körút, Szilágyi Erzsébet fasor, Széll Kálmán tér",4,39.5,2.6,1505,569,1,10,3,0,2,1,120000,120000,,"Csaba utca, Maros utca, Szamos utca, Hajnóczy József utca","Csaba utca, Hajnóczy József utca",0
+XII-06,"XII, II","Krisztinaváros, Országút","Margit körút, Vérmező út, Krisztina körút, Széll Kálmán tér",4,4.6,0.3,142,50,0,2,1,0,1,0,40000,40000,,Várfok utca,,0
+XII-07,XII,Orbánhegy,"Istenhegyi út, Orbánhegyi út, Németvölgyi út",4,12.7,0.5,702,218,3,3,3,3,0,0,7500,24000,,"Tóth Lőrinc utca, Galántai utca, Nárcisz utca",,0
+XII-08,XII,"Orbánhegy, Mártonhegy","Istenhegyi út, Fodor utca, Németvölgyi út, Béla király út",2,670.1,48.9,19384,7558,0,251,7,7,0,0,17500,56000,,"Mártonhegyi út, Denevér út, Ágnes út, Költő utca","Diana utca, Óra út, Lóránt út, Óra köz",1
+XII-09,XII,"Orbánhegy, Mártonhegy","Fodor utca, Stromfeld Aurél út, Bürök utca, Tornalja utca",2,53.1,5.9,2842,1711,2,44,6,6,0,0,15000,48000,,"Nárcisz utca, Pagony utca, Vöröskő utca, Mártonhegyi út","Kempelen Farkas utca, Nárcisz utca, Ormódi utca, Levendula utca",1
+XII-10,XII,Orbánhegy,"Orbánhegyi út, Stromfeld Aurél út, Németvölgyi út",3,14.1,1.2,733,401,0,8,3,3,0,0,7500,24000,,"Agárdi út, Szolyva utca, Tóth Lőrinc utca, Nárcisz utca",,0
+XII-11,XII,Németvölgy,"Böszörményi út, Németvölgyi út, Apor Vilmos tér, Stromfeld Aurél út",3,16.2,1.2,861,187,3,1,1,1,0,0,2500,8000,,Hollósy Simon utca,,1
+XII-12,XII,Németvölgy,"Alkotás utca, Jagelló út, Böszörményi út, Márvány utca",4,38.4,3.2,1855,951,3,10,6,4,1,1,90000,112000,,"Csörsz utca, Kiss János altábornagy utca, Nagy Jenő utca, Ugocsa utca","Kiss János altábornagy utca, Ugocsa utca",0
+XII-13,XII,Németvölgy,Alkotás utca,,1.6,0.1,8,0,0,0,0,0,0,0,0,0,,,,0
+XII-14,XII,Csillebérc,,,285.2,9.5,4299,0,0,0,0,0,0,0,0,0,,,,0
+XII-15,XII,Németvölgy,"Hegyalja út, Németvölgyi út, Jagelló út, Szendi árok",2,68.1,8.3,3224,2011,4,77,6,6,0,0,15000,48000,,"Lejtő út, Sashegyi út, Fürj utca, Vas Gereben utca","Kálló esperes utca, Lejtő út, Fürj utca, Somorjai utca",1
+XIII-01,XIII,Angyalföld,Váci út,,0.3,0.0,21,0,0,0,0,0,0,0,0,0,,,,0
+XIII-02,XIII,"Angyalföld, Vizafogó","Váci út, Népfürdő utca, Árpád híd, Vizafogó utca",3,151.2,3.9,6620,187,0,1,1,1,0,0,2500,8000,,"Hajócsavar köz, Duna fasor, Evező köz",,0
+XIII-03,"XIII, IV",Angyalföld,"Váci út, Göncöl utca, Röppentyű utca, Árpád út",3,207.6,21.9,23791,15986,17,454,25,19,6,0,287500,392000,,"Madarász Viktor utca, Lomb utca, Gyöngyösi utca, Tomori utca","Gyöngyösi utca, Tomori utca, Frangepán utca, Teve utca",3
+XIII-04,XIII,Angyalföld,Göncöl utca,,1.7,0.1,62,0,0,0,0,0,0,0,0,0,,,,0
+XIII-05,XIII,Angyalföld,Göncöl utca,,0.3,0.0,10,0,0,0,0,0,0,0,0,0,,,,0
+XIII-06,XIII,Vizafogó,"Róbert Károly körút, Váci út, Népfürdő utca, Vizafogó utca",2,46.7,3.6,4472,1494,4,51,1,1,0,0,2500,8000,XIII-12,"Dagály utca, Esztergomi út, Révész utca, Karikás Frigyes utca","Esztergomi út, Cserhalom utca",2
+XIII-07,XIII,Angyalföld,"Béke utca, Göncöl utca, Röppentyű utca, Kámfor utca",3,141.0,15.2,17006,8218,8,76,11,9,2,0,102500,152000,,"Gyöngyösi utca, Násznagy utca, Fiastyúk utca, Vőlegény utca","Rákospalotai út, Hajdú utca, Petneházy utca, Béke utca",2
+XIII-08,XIII,Angyalföld,"Béke utca, Béke tér",,3.6,0.2,125,0,0,0,0,0,0,0,0,0,,,,0
+XIII-09,XIII,Angyalföld,"Reitter Ferenc utca, Béke utca, Kámfor utca, Szegedi út",1,77.7,7.9,11227,7958,7,130,15,14,1,0,75000,152000,,"Jász utca, Gyöngyösi utca, Tahi utca, Zsinór utca","Jász utca, Gyöngyösi utca, Dolmány utca, Keszkenő utca",1
+XIII-10,XIII,Angyalföld,Reitter Ferenc utca,,1.3,0.1,156,0,0,0,0,0,0,0,0,0,,,,0
+XIII-11,XIII,Vizafogó,Népfürdő utca,,1.9,0.2,208,0,0,0,0,0,0,0,0,0,,,,0
+XIII-12,XIII,"Vizafogó, Göncz Árpád városközpont","Róbert Károly körút, Népfürdő utca, Váci út, Dráva utca",2,61.0,9.0,7419,4358,7,121,8,8,0,0,20000,64000,XIII-06,"Esztergomi út, Révész utca, Dagály utca, Visegrádi utca",,1
+XIII-13,XIII,"Vizafogó, Göncz Árpád városközpont",Váci út,,0.4,0.1,0,0,0,0,0,0,0,0,0,0,,,,0
+XIII-14,XIII,Angyalföld,"Váci út, Róbert Károly körút",,0.8,0.1,83,0,0,0,0,0,0,0,0,0,,,,0
+XIII-15,XIII,Angyalföld,Reitter Ferenc utca,,0.6,0.0,93,0,0,0,0,0,0,0,0,0,,,,0
+XIII-16,"XIII, III",Margitsziget,"Slachta Margit rakpart, Árpád híd, Carl Lutz rakpart, Margit híd",,248.9,3.3,3819,0,0,0,0,0,0,0,0,0,,,,1
+XIII-17,XIII,Angyalföld,"Róbert Károly körút, Lehel utca, Váci út, Dózsa György út",2,70.4,11.1,8705,5427,6,70,9,9,0,0,22500,72000,,"Kassák Lajos utca, Tüzér utca, Klapka utca, Angyalföldi út","Angyalföldi út, Janicsár utca, Mohács utca, Klapka utca",1
+XIII-18,XIII,Angyalföld,Lehel utca,,1.1,0.1,52,0,0,0,0,0,0,0,0,0,,,,0
+XIII-19,XIII,Angyalföld,Róbert Károly körút,,1.8,0.0,73,0,0,0,0,0,0,0,0,0,,,,0
+XIII-20,XIII,Angyalföld,"Lehel utca, Vágány utca, Róbert Károly körút, Dózsa György út",2,32.6,1.5,3538,2003,0,10,3,3,0,0,7500,24000,,"Mohács utca, Szabolcs utca, Aba utca, Hun utca",,1
+XIII-21,XIII,Angyalföld,"Róbert Károly körút, Lehel utca, Szegedi út, Pap Károly utca",2,26.8,2.1,3559,2054,2,21,5,5,0,0,12500,40000,,"Hajdú utca, Kartács utca, Gömb utca, Üteg utca","Hajdú utca, Gömb utca",1
+XIII-22,XIII,Angyalföld,Lehel utca,,0.8,0.0,52,0,0,0,0,0,0,0,0,0,,,,0
+XIII-23,XIII,Angyalföld,Vágány utca,,0.1,0.0,0,0,0,0,0,0,0,0,0,0,,,,0
+XIII-24,XIII,Angyalföld,"Reitter Ferenc utca, Lehel utca, Róbert Károly körút, Szegedi út",2,15.5,1.0,2169,363,0,1,1,1,0,0,2500,8000,,"Jász utca, Mór utca","Jász utca, Kerekes utca, Mór utca",0
+XIII-25,XIII,Angyalföld,Reitter Ferenc utca,,0.3,0.0,31,0,0,0,0,0,0,0,0,0,,,,0
+XIII-26,XIII,Újlipótváros,"Váci út, Carl Lutz rakpart, Szent István körút, Dráva utca",3,120.7,20.5,16487,11818,20,190,19,14,4,1,235000,312000,,"Visegrádi utca, Újpesti rakpart, Kárpát utca, Hegedűs Gyula utca","Pannónia utca, Gogol utca, Kárpát utca, Ipoly utca",5
+XIII-27,XIII,Angyalföld,"Lehel utca, Váci út, Dózsa György út, Lehel tér",2,26.0,2.9,3123,2117,4,45,7,7,0,0,17500,56000,,"Kassák Lajos utca, Taksony utca, Bulcsú utca, Lőportár utca",,0
+XIII-28,XIII,Angyalföld,Lehel utca,,0.7,0.0,83,0,0,0,0,0,0,0,0,0,,,,0
+XIII-29,"XIII, VI",Angyalföld,"Lehel utca, Podmaniczky utca, Ferdinánd híd, Dózsa György út",2,43.6,1.4,3436,1291,1,5,1,1,0,0,2500,8000,,"Szabolcs utca, Lőportár utca, Dévai utca, Bulcsú utca","Szabolcs utca, Dévai utca, Lőportár utca",0
+XIV-01,XIV,Alsórákos,Erzsébet királyné útja,,0.1,0.0,7,0,0,0,0,0,0,0,0,0,,,,1
+XIV-02,"XIV, XV","Alsórákos, Rákospalota","Kacsóh Pongrác út, Erzsébet királyné útja, Kolozsvár utca, Széchenyi út",3,92.4,13.1,7537,5755,7,272,20,16,4,0,200000,288000,XV-20,"Dorozsmai utca, Rekettye utca, Miskolci utca, Karatna tér","Opál utca, Tóth István utca, Vasvári Pál utca, Meixner Ildikó tér",1
+XIV-03,XIV,Alsórákos,Erzsébet királyné útja,,0.1,0.0,15,0,0,0,0,0,0,0,0,0,,,,0
+XIV-04,XIV,Alsórákos,"Öv utca, Miskolci utca, Erzsébet királyné útja, Telepes utca",3,24.7,2.8,2531,1628,1,15,8,8,0,0,20000,64000,,"Kerékgyártó utca, Gervay utca, Szered utca, Istvánffy utca",,0
+XIV-05,XIV,"Alsórákos, Herminamező","Szőnyi út, Ógyalla köz, Kacsóh Pongrác út, Nagy Lajos király útja",,3.0,0.0,147,0,0,0,0,0,0,0,0,0,,,,1
+XIV-06,XIV,Herminamező,"Róna utca, Nagy Lajos király útja, Dorozsmai utca",,0.8,0.0,22,0,0,0,0,0,0,0,0,0,,,,0
+XIV-07,XIV,Alsórákos,"Kacsóh Pongrác út, Ungvár utca, Rákospatak utca, Nagy Lajos király útja",,14.7,1.1,1159,0,1,0,0,0,0,0,0,0,,,,0
+XIV-08,XIV,Alsórákos,"Erzsébet királyné útja, Ungvár utca, Nagy Lajos király útja, Rákospatak utca",2,26.6,4.4,2927,2127,2,149,8,8,0,0,20000,64000,,"Dorozsmai utca, Kassai utca, Lőcsei út, Balázs utca","Dorozsmai utca, Pándorfalu utca, Királyhida utca, Szikszó utca",0
+XIV-09,XIV,Alsórákos,Erzsébet királyné útja,,0.2,0.0,15,0,0,0,0,0,0,0,0,0,,,,0
+XIV-10,XIV,Alsórákos,"Erzsébet királyné útja, Nagy Lajos király útja, Rákospatak utca, Telepes utca",2,52.6,7.2,5480,3653,3,74,8,8,0,0,20000,64000,,"Lőcsei út, Szatmár utca, Kerékgyártó utca, Czobor utca",,2
+XIV-11,XIV,Alsórákos,"Miskolci utca, Rákospatak utca, Erzsébet királyné útja, Telepes utca",2,33.6,4.4,2964,2384,0,59,5,5,0,0,12500,40000,,"Szentes utca, Czobor utca, Istvánffy utca, Rákospatak utca",,0
+XIV-12,XIV,Alsórákos,"Csömöri út, Telepes utca, Nagy Lajos király útja, Bosnyák tér",3,13.3,1.2,1328,748,0,15,4,4,0,0,10000,32000,,"Jávorka Ádám utca, Lőcsei út, Fűrész utca, Must utca","Lőcsei út, Fűrész utca, Jávorka Ádám utca",0
+XIV-13,XIV,Alsórákos,Csömöri út,,0.7,0.0,37,0,0,0,0,0,0,0,0,0,,,,0
+XIV-14,XIV,Alsórákos,"Csömöri út, Telepes utca, Miskolci utca, Rákospatak utca",3,9.6,1.0,888,403,0,6,2,2,0,0,5000,16000,,"Szentes utca, Deés utca, Birtok utca",,0
+XIV-15,XIV,Alsórákos,"Csömöri út, Szugló utca, Rákospatak utca, Miskolci utca",,14.4,0.7,770,0,0,0,0,0,0,0,0,0,,,,0
+XIV-16,XIV,Alsórákos,"Miskolci utca, Cinkotai út, Csömöri út, Szugló utca",3,9.3,0.8,477,279,0,9,2,2,0,0,5000,16000,,"Holics utca, Németpróna utca, Szegvári utca, Vágújhely utca","Holics utca, Szegvári utca, Németpróna utca, Vágújhely utca",0
+XIV-17,XIV,Alsórákos,"Miskolci utca, Vezér utca, Egressy út, Szugló utca",,20.9,0.6,1540,0,0,0,0,0,0,0,0,0,,,,0
+XIV-18,XIV,Alsórákos,"Miskolci utca, Cinkotai út, Egressy út, Szugló utca",2,14.7,1.5,1584,1056,1,22,4,4,0,0,10000,32000,,"Zsigárd utca, Zoborhegy utca, Szomolány utca, Szomolány köz","Zoborhegy utca, Rákosmezei tér, Kála utca",0
+XIV-19,XIV,Alsórákos,"Mogyoródi út, Egressy út, Öv utca, Miskolci utca",2,28.4,2.5,2927,2142,2,16,4,4,0,0,10000,32000,,"Cinkotai út, Szilágysomlyó utca, Paskál utca, Vízakna utca","Cinkotai út, Paskál utca, Vízakna utca, Szilágysomlyó utca",0
+XIV-20,"XIV, XVI","Alsórákos, Rákosszentmihály","Mogyoródi út, Csömöri út, Pálya utca, Gvadányi utca",2,74.5,9.4,5708,4432,1,34,4,4,0,0,10000,32000,XIV-38,"Körvasút sor, Öv utca, Cinkotai út, Baross utca","Baross utca, Zrínyi Ilona utca, Kinizsi Pál utca",0
+XIV-21,XIV,Városliget,"Vágány utca, Hungária körút, Kós Károly sétány, Dózsa György út",4,46.9,1.5,2564,213,0,2,2,0,2,0,80000,80000,,Állatkerti körút,,2
+XIV-22,XIV,Herminamező,Hungária körút,,1.6,0.0,29,0,0,0,0,0,0,0,0,0,,,,0
+XIV-23,XIV,Herminamező,"Hungária körút, Mexikói út, Thököly út, Erzsébet királyné útja",3,15.5,1.0,792,154,0,2,1,1,0,0,2500,8000,,"Ajtósi Dürer sor, Francia út, Báthory István park","Francia út, Báthory István park",0
+XIV-24,XIV,Herminamező,"Erzsébet királyné útja, Kacsóh Pongrác út, Nagy Lajos király útja, Mexikói út",4,29.2,3.8,2245,1548,3,60,8,6,2,0,95000,128000,,"Horvát Boldizsár utca, Dorozsmai utca, Amerikai út, Laky Adolf utca","Horvát Boldizsár utca, Columbus utca, Dorozsmai utca, Amerikai út",0
+XIV-25,XIV,Herminamező,Erzsébet királyné útja,,0.1,0.0,0,0,0,0,0,0,0,0,0,0,,,,0
+XIV-26,XIV,Herminamező,"Róna utca, Erzsébet királyné útja, Thököly út, Mexikói út",2,55.1,6.1,4959,3866,3,43,8,8,0,0,20000,64000,,"Korong utca, Amerikai út, Laky Adolf utca, Columbus utca","Gyarmat utca, Amerikai út, Korong utca, Uzsoki utca",0
+XIV-27,XIV,Herminamező,Róna utca,,1.7,0.2,125,0,0,0,0,0,0,0,0,0,,,,0
+XIV-28,XIV,Herminamező,"Róna utca, Nagy Lajos király útja, Thököly út, Erzsébet királyné útja",2,20.1,2.3,2120,778,1,4,3,3,0,0,7500,24000,,"Gyarmat utca, Bácskai utca, Varsó utca, Cinka Panna utca",,0
+XIV-29,XIV,Törökőr,Róna utca,,1.6,0.2,110,0,0,0,0,0,0,0,0,0,,,,0
+XIV-30,XIV,Kiszugló,"Róna utca, Nagy Lajos király útja, Szugló utca, Thököly út",2,17.2,1.1,1717,1012,1,7,3,3,0,0,7500,24000,,"Bosnyák utca, Kövér Lajos utca, Angol utca",,0
+XIV-31,XIV,Kiszugló,"Róna utca, Egressy út, Szugló utca, Nagy Lajos király útja",2,19.7,1.2,1797,998,1,4,2,2,0,0,5000,16000,,"Kövér Lajos utca, Angol utca, Kövér Lajos tér, Kövér Lajos köz",,0
+XIV-32,XIV,Alsórákos,"Csömöri út, Szugló utca, Nagy Lajos király útja, Rákospatak utca",2,23.5,2.5,1320,932,0,26,4,4,0,0,10000,32000,,"Bosnyák utca, Mosztár utca, Lőcsei út, Szabács utca","Bosnyák utca, Lőcsei út, Szabács utca, Fűrész utca",0
+XIV-33,XIV,Alsórákos,"Egressy út, Szugló utca, Vezér utca, Nagy Lajos király útja",2,32.7,3.7,3279,2487,2,41,6,6,0,0,15000,48000,,"Pósa Lajos utca, Fűrész utca, Lőcsei út, Komócsy utca","Komócsy utca, Lőcsei út, Fűrész utca",0
+XIV-34,XIV,Alsórákos,"Egressy út, Mogyoródi út, Nagy Lajos király útja, Vezér utca",2,27.5,4.3,2201,1511,2,37,6,6,0,0,15000,48000,,"Adria sétány, Jerney utca, Csernyus utca, Lengyel utca","Adria sétány, Lengyel utca, Csernyus utca",0
+XIV-35,XIV,Alsórákos,"Mogyoródi út, Fogarasi út, Vezér utca, Nagy Lajos király útja",2,40.5,6.0,3565,2773,2,133,10,10,0,0,25000,80000,,"Bonyhádi út, Örs vezér útja, Jeszenák János utca, Jerney utca","Gödöllői utca, Jeszenák János utca, Pitvar utca, Jerney utca",2
+XIV-36,XIV,Alsórákos,"Mogyoródi út, Egressy út, Miskolci utca, Vezér utca",3,19.2,1.0,1100,425,0,4,2,2,0,0,5000,16000,,"Fischer István utca, Almádi utca",,0
+XIV-37,XIV,Alsórákos,"Vezér utca, Gvadányi utca, Fogarasi út, Mogyoródi út",2,35.0,5.0,3257,2318,2,73,6,6,0,0,15000,48000,,"Gvadányi utca, Bonyhádi út, Fischer István utca, Cserebogár utca","Gvadányi utca, Cserebogár utca, Fogaras köz, Fischer István utca",0
+XIV-38,"XIV, XVI","Alsórákos, Rákosszentmihály","Vezér utca, Füredi utca, Csömöri út, Rózsa utca",2,85.0,6.0,4987,1823,5,37,7,6,1,0,55000,88000,XIV-20,"Körvasút sor, Szent Korona utca, Gvadányi utca, Öv utca","Csertő utca, Füredi utca",2
+XIV-39,XIV,"Városliget, Herminamező","Dózsa György út, Hungária körút, Ajtósi Dürer sor, Kós Károly sétány",4,95.3,3.8,2435,756,1,17,7,3,4,0,167500,184000,,"Hermina út, Erzsébet királyné útja, Pálma utca, Bethesda utca",Hermina út,3
+XIV-40,XIV,Istvánmező,"Thököly út, Ajtósi Dürer sor, Dózsa György út, Stefánia út",2,25.0,1.7,1834,1232,2,10,3,3,0,0,7500,24000,,"Abonyi utca, Szabó József utca, Zichy Géza utca, Cházár András utca","Abonyi utca, Cházár András utca",0
+XIV-41,XIV,"Istvánmező, Herminamező","Hungária körút, Ajtósi Dürer sor, Thököly út, Stefánia út",4,17.6,1.4,1511,990,3,8,4,3,1,0,47500,64000,,"Hermina út, Ida utca, Ilka utca, Jávor utca",,0
+XIV-42,XIV,Istvánmező,"Hungária körút, Stefánia út, Egressy út, Thököly út",2,28.1,2.2,2714,1783,2,6,3,3,0,0,7500,24000,,"Semsey Andor utca, Gizella út, Ilka utca, Cserei utca","Gizella út, Cserei utca, Ilka utca, Semsey Andor utca",1
+XIV-43,XIV,Törökőr,"Róna utca, Hungária körút, Thököly út, Egressy út",2,67.7,9.6,5854,4328,3,66,9,9,0,0,22500,72000,,"Újvidék tér, Mexikói út, Újvidék sétány, Újvidék utca","Columbus utca, Tallér utca, Szugló utca, Szitakötő utca",1
+XIV-44,XIV,Törökőr,"Mogyoródi út, Hungária körút, Egressy út, Róna utca",2,42.4,1.7,2861,1174,0,7,4,4,0,0,10000,32000,,"Zászlós utca, Jurisich Miklós utca, Besnyői utca, Mexikói út",,0
+XIV-45,XIV,Törökőr,Mogyoródi út,,1.1,0.0,15,0,0,0,0,0,0,0,0,0,,,,0
+XIV-46,XIV,"Törökőr, Nagyzugló",Róna utca,,0.8,0.0,29,0,0,0,0,0,0,0,0,0,,,,0
+XIV-47,XIV,Nagyzugló,"Mogyoródi út, Róna utca, Egressy út, Nagy Lajos király útja",3,19.8,1.4,1526,954,1,13,5,5,0,0,12500,40000,,"Kupa vezér útja, Kövér Lajos utca, Róna köz, Fráter György utca",,0
+XIV-48,XIV,"Törökőr, Nagyzugló",Róna utca,,1.1,0.0,29,0,0,0,0,0,0,0,0,0,,,,0
+XIV-49,XIV,Nagyzugló,Mogyoródi út,,0.9,0.1,37,0,0,0,0,0,0,0,0,0,,,,0
+XIV-50,XIV,Nagyzugló,"Mogyoródi út, Róna utca, Fogarasi út, Nagy Lajos király útja",4,28.1,3.6,2054,939,2,11,5,4,0,1,50000,72000,,"Fráter György tér, Kopja utca, Bagolyvár utca, Fráter György utca","Fráter György köz, Kelevéz utca, Kopja utca, Fráter György tér",0
+XIV-51,XIV,Nagyzugló,"Bánki Donát utca, Fogarasi út, Nagy Lajos király útja, Róna utca",2,25.5,2.7,2443,1555,2,24,5,5,0,0,12500,40000,,"Kaffka Margit utca, Kaffka Margit köz, Felsőbüki Nagy Pál utca, Bátorkeszi utca","Bátorkeszi utca, Felsőbüki Nagy Pál utca, Boros Mátyás utca",0
+XIV-52,XIV,Alsórákos,"Vezér utca, Füredi utca, Fogarasi út, Nagy Lajos király útja",2,51.2,7.6,5069,2795,5,68,6,6,0,0,15000,48000,,"Álmos vezér útja, Örs vezér útja, Tihamér utca, Csernyus utca","Mályva utca, Vezérek tere, Álmos vezér köz, Örs vezér útja",2
+XIV-53,XIV,Rákosfalva,Ond vezér útja,,0.2,0.0,0,0,0,0,0,0,0,0,0,0,,,,0
+XIV-54,XIV,Alsórákos,Vezér utca,,1.6,0.2,66,0,0,0,0,0,0,0,0,0,,,,0
+XIV-55,XIV,"Rákosfalva, Alsórákos",Füredi utca,,1.2,0.0,37,0,0,0,0,0,0,0,0,0,,,,1
+XIV-56,XIV,Rákosfalva,"Kerepesi út, Ond vezér útja, Örs vezér tere, Nagy Lajos király útja",2,29.3,1.5,2267,447,5,1,1,1,0,0,2500,8000,,"Kerepesi út, Zalán utca, Vezér utca","Kerepesi út, Szentmihályi út, Vezér utca, Zalán utca",0
+XIV-57,XIV,Istvánmező,"Dózsa György út, Stefánia út, Thököly út, Kerepesi út",4,63.1,1.7,4761,1386,1,7,2,1,1,0,42500,48000,,"Ifjúság útja, Istvánmezei út, Szabó József utca, Dózsa György út","Ifjúság útja, Dózsa György út, Cházár András utca, Istvánmezei út",0
+XIV-58,XIV,Istvánmező,"Hungária körút, Stefánia út, Egressy út",4,11.5,1.2,1122,323,0,4,2,1,0,1,42500,48000,,"Szobránc utca, Besnyői utca, Jurisich Miklós utca",,1
+XIV-59,XIV,Törökőr,"Mogyoródi út, Róna utca, Fogarasi út, Kerepesi út",2,50.2,3.4,4233,2171,6,25,5,5,0,0,12500,40000,,"Tábornok utca, Mexikói út, Pillangó utca, Várna utca",,4
+XIV-60,XIV,Törökőr,"Kerepesi út, Fogarasi út, Róna utca",,20.1,1.1,1254,0,2,0,0,0,0,0,0,0,,,,0
+XIV-61,XIV,Nagyzugló,"Kerepesi út, Bánki Donát utca, Nagy Lajos király útja, Róna utca",2,23.2,3.0,1702,1203,1,9,1,1,0,0,2500,8000,,"Bolgárkertész utca, Örs vezér tere, Kaffka Margit utca, Xantus utca","Bolgárkertész utca, Kerepesi út, Padlizsán utca, Örs vezér tere",0
+XV-01,"XV, IV",Rákospalota,"Külső Szilágyi út, Dunakeszi út, Károlyi Sándor út, Töltés utca",2,165.0,10.0,6559,1059,0,3,2,2,0,0,5000,16000,,"Székely Elek út, Veresegyházi utca, Árokhát út, Alagi tér","Árokhát út, Veresegyházi utca, Székely Elek út, Ajándék utca",2
+XV-02,XV,Rákospalota,"Dunakeszi út, Felsőkert utca, Külső Fóti út, Károlyi Sándor út",,279.3,0.1,836,0,0,0,0,0,0,0,0,0,,,,1
+XV-03,"XV, IV",Rákospalota,"Külső Szilágyi út, Károlyi Sándor út, Töltés utca, Fóti út",,29.7,2.4,1214,0,0,0,0,0,0,0,0,0,,,,0
+XV-04,XV,Rákospalota,"Károlyi Sándor út, Felsőkert utca, Külső Fóti út, Közvágóhíd utca",3,190.1,12.8,8065,5655,2,117,11,10,1,0,65000,120000,,"Bogáncs utca, Szántóföld utca, Mogyoród útja, Pentelényi János utca","Vácduka tér, Vácrátót tér, Bogáncs utca, Régi Fóti út",2
+XV-05,"XV, IV",Rákospalota,"Szilágyi utca, Sződliget utca, Árpád út, Fóti út",,22.8,1.7,1171,0,0,0,0,0,0,0,0,0,,,,0
+XV-06,XV,Rákospalota,"Fő út, Sződliget utca, Pozsony utca",3,21.4,2.1,1505,1044,0,41,5,5,0,0,12500,40000,,"Batthyány utca, Bem utca, Bartók Béla utca, Rákóczi utca",,0
+XV-07,XV,Rákospalota,"Illyés Gyula utca, Epres sor, Bácska utca, Régi Fóti út",4,11.3,0.6,486,184,0,5,3,3,0,0,7500,24000,,"Széchenyi tér, Beller Imre utca, Jókai utca, Bocskai utca",,1
+XV-08,XV,Rákospalota,"Közvágóhíd utca, Károlyi Sándor út, Pozsony utca, Fő út",4,36.3,2.5,2257,911,2,14,4,3,1,0,47500,64000,,"Énekes utca, Anyácska utca, Pisztráng utca, Szövőgyár utca","Gubó utca, Kert köz, Kajár utca",0
+XV-09,XV,Rákospalota,"Kazinczy utca, Epres sor, Régi Fóti út, Fő út",4,11.2,1.0,747,481,0,14,3,2,0,1,45000,56000,,"Kisfaludy utca, Öregfalusi utca, Petőfi utca, Magyar utca",,0
+XV-10,XV,Rákospalota,"Kossuth utca, Fő út, Kazinczy utca, Régi Fóti út",3,13.1,1.6,998,599,0,23,3,3,0,0,7500,24000,,"Juhos utca, Attila utca, Hunyadi utca, Juhos köz","Juhos utca, Attila utca, Kismező utca, Juhos köz",0
+XV-11,XV,Rákospalota,"Régi Fóti út, Szentmihályi út, Külső Fóti út",2,160.7,8.7,5783,2543,0,19,10,10,0,0,25000,80000,,"Rákosmező utca, Zrínyi utca, Aporháza utca, Rákosmező köz","Cserba Elemér út, Kiss Ernő utca, Nagysándor József utca, Vécsey Károly utca",5
+XV-12,"XV, IV",Rákospalota,"Árpád út, Rózsa utca, Illyés Gyula utca, Rákos út",3,135.9,16.3,10943,7371,6,226,14,11,3,0,147500,208000,,"Rädda Barnen utca, Báthory utca, Dobó utca, Arany János utca","Kinizsi utca, Arany János utca, Csokonai utca, Báthory utca",0
+XV-13,XV,Rákospalota,"Illyés Gyula utca, Bácska utca",,0.5,0.0,10,0,0,0,0,0,0,0,0,0,,,,0
+XV-14,XV,Rákospalota,"Rákos út, Szentmihályi út, Szerencs utca",3,50.3,6.3,3792,3265,1,129,8,7,1,0,57500,96000,,"Tompa Mihály utca, Népfelkelő utca, Arany János utca, Klapka György utca","Tompa Mihály utca, Népfelkelő utca, Arany János utca, Mackó utca",0
+XV-15,XV,Rákospalota,"Szentmihályi út, Külső Fóti út",2,856.2,5.7,3825,563,0,1,1,1,0,0,2500,8000,XV-11,Nyírpalota út,Nyírpalota út,2
+XV-16,XV,Rákospalota,"Rákos út, Széchenyi út, Szerencs utca",3,23.9,3.4,1469,788,2,10,3,2,1,0,45000,56000,XV-20,"Wesselényi utca, Bezerédj Pál utca, Damjanich János utca, Klapka György utca",Mozdonyvezető utca,1
+XV-17,XV,Rákospalota,"Bánkút utca, Szentmihályi út, Szerencs utca",3,39.3,5.2,2897,2518,2,65,7,6,0,1,55000,88000,,"Tompa Mihály utca, Bercsényi Miklós utca, Pöltenberg Ernő utca, Aulich Lajos utca","Arany János utca, Bercsényi Miklós utca, Pöltenberg Ernő utca, Aulich Lajos utca",0
+XV-18,XV,Újpalota,"Páskomliget utca, Bánkút utca",,1.2,0.0,26,0,0,0,0,0,0,0,0,0,,,,0
+XV-19,XV,Újpalota,"Páskomliget utca, Szentmihályi út, Bánkút utca, Nyírpalota út",3,27.8,0.6,983,200,1,1,1,1,0,0,2500,8000,,Sárfű utca,,5
+XV-20,"XV, XIV, XIII, IV","Rákospalota, Alsórákos","Reitter Ferenc utca, Kacsóh Pongrác út, Berlini utca, Hungária körút",3,429.4,31.3,30278,18444,2,243,20,13,5,2,312500,384000,XIV-02,"Karatna tér, Rákos út, Rekettye utca, Dugonics utca","Tatai utca, Országbíró utca, Keszkenő utca, Tahi utca",4
+XV-21,XV,Rákospalota,Kolozsvár utca,,0.1,0.0,0,0,0,0,0,0,0,0,0,0,,,,0
+XV-22,XV,Rákospalota,"Bánkút utca, Széchenyi út, Szerencs utca, Vasutastelep utca",4,39.3,4.9,2062,15,0,1,1,0,1,0,40000,40000,,,,0
+XV-23,XV,"Pestújhely, Újpalota","Páskomliget utca, Bánkút utca, Apolló utca, Nyírpalota út",3,99.5,11.5,6586,3004,7,30,8,7,1,0,57500,96000,,"Szerencs utca, Pestújhelyi út, Gazdálkodó utca, Madách utca","Wesselényi utca, Mézeskalács tér, Csorvás utca, Őrjárat utca",2
+XV-24,"XV, XIV","Pestújhely, Alsórákos","Kolozsvár utca, Csömöri út, Apolló utca, Öv utca",2,138.0,16.9,10441,7722,5,113,11,9,2,0,102500,152000,XV-25,"Árvavár utca, Neptun utca, Őrjárat utca, Adria utca","Őrjárat utca, Csillagfürt utca, Árvavár utca, Neptun utca",2
+XV-25,"XV, XIV","Újpalota, Alsórákos","Késmárk utca, Cinkotai út, Csömöri út, Drégelyvár utca",2,152.0,8.4,8182,2475,2,32,4,4,0,0,10000,32000,,"Szuglói körvasút sor, Szomolány utca, Öv utca, Rákospalotai körvasút sor","Szuglói körvasút sor, Öv utca, Lipótvár utca, Szomolány utca",2
+XV-26,XV,Újpalota,"Késmárk utca, Zsókavár utca, Rákospalotai határút, Szentmihályi út",,151.5,1.1,3142,0,0,0,0,0,0,0,0,0,,,,5
+XVI-01,XVI,"Árpádföld, Rákosszentmihály","Szlovák út, Timur utca",2,161.9,17.8,4832,2206,0,34,3,3,0,0,7500,24000,,"Istráng utca, Rozsos utca, Rendelő utca, Mazsola utca",,0
+XVI-02,XVI,Rákosszentmihály,"János utca, József utca, Rákospalotai határút, Csömöri út",4,37.9,4.4,1298,1001,1,97,10,10,0,0,25000,80000,,"Baross utca, Nyitra utca, Hársfavirág utca, Iglói utca",,1
+XVI-03,XVI,Rákosszentmihály,"György utca, János utca, Rákospalotai határút, Csömöri út",3,42.5,4.5,1722,1352,1,90,8,8,0,0,20000,64000,,"Knézits utca, Baross utca, Segesvár utca, Vörösmarty utca",,1
+XVI-04,XVI,Rákosszentmihály,"Szlovák út, György utca, Csömöri út, Rákospalotai határút",2,78.1,6.1,2456,1308,3,38,3,3,0,0,7500,24000,,"Kenéz utca, Gusztáv utca, Ferenc utca, Damjanich utca","Kenéz utca, Gusztáv utca, Pál utca, Aulich utca",1
+XVI-05,XVI,Rákosszentmihály,"Rákosi út, Szlovák út, Mátyás király utca, Csömöri út",4,43.8,4.8,1405,542,0,33,5,5,0,0,12500,40000,,"Szent Korona utca, Szénás utca, Sarkad utca, Szent Imre utca","Szent Korona utca, Zólyom utca, Szent Imre utca, Szénás utca",0
+XVI-06,XVI,Árpádföld,"Timur utca, Állás utca, Bekecs utca, Szlovák út",2,56.5,6.4,2209,1758,0,121,7,7,0,0,17500,56000,,"Muzsika utca, Ágota utca, Pemete tér, Ákos utca","Ákos utca, Délceg utca, Menyhért utca, Muzsika utca",0
+XVI-07,XVI,"Cinkota, Árpádföld","Ostoros út, Magtár utca, Szabadföld út, Állás utca",3,271.1,28.5,6890,3558,3,192,12,11,1,0,67500,128000,,"Budapesti út, Biztató út, Lucernás utca, Bóbitás út","Monoki utca, Bugac tér, Kajszi utca, Zöldséges utca",3
+XVI-08,XVI,Cinkota,"Szabadföld út, Magtár utca",,87.5,2.5,447,0,0,0,0,0,0,0,0,0,,,,0
+XVI-09,XVI,Rákosszentmihály,"Rákóczi út, Pálya utca, Rákospalotai határút, Csömöri út",2,31.3,3.4,1397,1006,0,47,4,4,0,0,10000,32000,,"Thököly utca, Baross utca, Rigó utca, Kossuth Lajos utca","Rigó utca, Baross utca, Sas utca, Bercsényi utca",0
+XVI-10,XVI,Rákosszentmihály,"József utca, Rákóczi út, Rákospalotai határút, Csömöri út",3,33.7,3.6,1455,1052,0,81,6,6,0,0,15000,48000,,"Szilágyi Dezső utca, Baross utca, Petőfi utca, Bács utca","Hunyadi utca, Baross utca, Madách utca, Bercsényi utca",0
+XVI-11,XVI,Rákosszentmihály,"Batthyány utca, József utca, Rákosi út, Csömöri út",3,39.3,4.9,1552,1095,4,66,7,7,0,0,17500,56000,,"Szent Korona utca, Rákóczi út, Szent Imre utca, Iharfa utca","Béla utca, Krenedits Sándor utca, Rákóczi út, Regele János utca",0
+XVI-12,XVI,Rákosszentmihály,"János utca, József utca, Csömöri út, Rákosi út",4,29.3,4.0,1177,940,1,102,10,10,0,0,25000,80000,,"Béla utca, Ilona utca, Szent Korona utca, Szent Imre utca",,0
+XVI-13,XVI,Rákosszentmihály,"Rákosi út, Csömöri út, Mátyás király utca, János utca",3,54.9,7.2,2277,1910,1,153,11,11,0,0,27500,88000,,"Béla utca, Szent Imre utca, Akácfa utca, Szent Korona utca","Szent Korona utca, Szent Imre utca, Hársfa utca, Akácfa utca",0
+XVI-14,XVI,"Rákosszentmihály, Cinkota","Ostoros út, Veres Péter út, Szabadföld út, Rákosi út",2,291.6,15.6,5336,1580,3,18,4,4,0,0,10000,32000,,"Sarjú út, Sarkad utca, Budapesti út, Emma utca","Géza utca, Kalitka utca, Arany János utca, Veres Péter út",0
+XVI-15,XVI,Cinkota,"Szabadföld út, Vidámvásár utca, Batthyány Ilona utca, Gazdaság út",4,42.7,3.4,1459,801,2,17,4,2,2,0,85000,96000,,"Georgina utca, Rózsalevél utca, Rádió utca, Cinkotakert utca",,0
+XVI-16,XVI,Cinkota,"Nagytarcsai út, Szabadföld út, Batthyány Ilona utca, Vidámvásár utca",2,281.3,6.7,2112,1662,0,21,4,4,0,0,10000,32000,,"Vidámverseny utca, Simongát utca, Cukornád utca, Beniczky Tamás utca","Beniczky Tamás utca, Rózsalevél utca, Műszerész utca, Décsi József utca",1
+XVI-17,XVI,Rákosszentmihály,"Batthyány utca, Rózsa utca, Csömöri út, Rákosi út",3,30.2,2.8,1143,790,2,48,6,6,0,0,15000,48000,,"Pálya utca, Szent Korona utca, Kossuth Lajos utca, Templom utca",,0
+XVI-18,XVI,"Sashalom, Rákosszentmihály","Batsányi János út, Thököly út, Rákosi út, Veres Péter út",3,83.0,11.3,3028,2023,1,229,11,11,0,0,27500,88000,,"Havashalom utca, Budapesti út, Sasvár utca, Milán utca","Margit utca, Havashalom utca, Kézbesítő utca, Veres Péter út",1
+XVI-19,XVI,"Rákosszentmihály, Sashalom","Rákosi út, Veres Péter út, Batsányi János út, Futórózsa utca",2,183.4,25.7,7446,5248,6,655,19,19,0,0,47500,152000,,"János utca, Budapesti út, Ida utca, Sasvár utca","Hermina út, Mátészalka utca, Ida utca, Mária utca",0
+XVI-20,XVI,Mátyásföld,"Arany János utca, Futórózsa utca, Budapesti út, Margit utca",2,41.1,3.2,1507,666,1,7,2,2,0,0,5000,16000,,"Sasvár utca, Olga utca, Baross Gábor utca, Géza utca","Géza utca, Zrínyi utca, Baross Gábor utca, Olga utca",0
+XVI-21,XVI,"Mátyásföld, Cinkota","Újszász utca, Szabadföld út, Bökényföldi út, Somkút utca",2,99.9,8.8,2751,1964,2,66,6,6,0,0,15000,48000,,"Csinszka utca, Hunyadvár utca, Nógrádverőce út, Huszár utca","Hunyadvár utca, Nógrádverőce út, Huszár utca, Táncsics utca",0
+XVI-22,"XVI, XIV","Rákosszentmihály, Sashalom","Kerepesi út, Thököly út, Szentmihályi út, Rákosi út",2,157.3,17.9,6986,3042,3,98,6,6,0,0,15000,48000,,"Budapesti út, Pirosrózsa utca, Rózsa utca, Egyenes utca",,2
+XVI-23,XVI,"Mátyásföld, Sashalom","Újszász utca, Veres Péter út, Bökényföldi út, Hősök fasora",4,142.1,16.4,4870,3961,3,384,15,13,2,0,112500,184000,,"Kolozs utca, Mészáros József utca, Jókai Mór utca, Döbrőce utca","Hunyadvár utca, Mészáros József utca, Mátyás király tér, Jókai Mór utca",0
+XVI-24,XVI,"Cinkota, Mátyásföld","Bökényföldi út, Cinkotai út, Újszász utca, Vidámvásár utca",,357.5,16.3,5070,0,1,0,0,0,0,0,0,0,,,,2
+XVII-01,"XVII, XVI","Rákoscsaba-Újtelep, Rákosliget","Naplás út, Cinkotai út, Gyöngytyúk utca, Ananász utca",2,319.7,18.3,3467,2325,0,207,10,10,0,0,25000,80000,,"Gózon Gyula utca, Érdem utca, Magyarhida utca, XIX. utca","Érdem utca, Bártfai utca, Részes utca, Gózon Gyula utca",1
+XVII-02,"XVII, XVI","Rákoscsaba-Újtelep, Cinkota","Naplás út, Nagytarcsai út, Péceli út, Ferihegyi út",2,720.7,37.3,11246,6920,4,336,14,13,1,0,72500,144000,,"Robogó utca, Szabadság sugárút, Várvíz utca, Tarcsai út","Robogó utca, Ősagárd utca, Besenyszög utca, XVI. utca",0
+XVII-03,XVII,"Rákoscsaba, Rákoscsaba-Újtelep","Péceli út, Czeglédi Mihály utca, Pesti út",2,523.3,5.1,1942,340,0,4,1,1,0,0,2500,8000,,"Lajosház utca, Battonya utca, Dédes köz, Lajosház köz",Battonya utca,1
+XVII-04,XVII,"Rákoscsaba-Újtelep, Rákosliget","Diadal utca, Ananász utca, Naplás út, Ferihegyi út",4,54.3,8.1,2198,1624,0,161,11,10,1,0,65000,120000,,"Ároktő utca, Bártfai utca, Jászladány utca, Jásztelek utca","Tura utca, Dormánd utca, Igazság utca, Jásztelek utca",0
+XVII-05,XVII,Rákoscsaba-Újtelep,"Szent Imre herceg út, Naplás út, Bártfai utca, Diadal utca",3,45.4,6.2,1934,1404,0,99,8,8,0,0,20000,64000,,"Tura utca, Harsona utca, Dallamos utca, Abaliget utca","Tura utca, Besenyszög utca, Aranykút utca, Rácsos utca",0
+XVII-06,XVII,"Rákoskeresztúr, Rákosliget","Vidor utca, Cinkotai út, Pesti út, Keresztúri út",4,120.7,3.0,1389,204,0,5,1,1,0,0,2500,8000,XVII-07,"Pesti út, Csékút utca","Csékút utca, Pesti út",0
+XVII-07,XVII,"Rákosliget, Régiakadémiatelep","Ferihegyi út, Pesti út, Cinkotai út, Gyöngytyúk utca",4,148.3,17.4,4180,2658,3,80,11,10,1,0,65000,120000,,"Liget sor, Gózon Gyula utca, Heltai Gáspár utca, Pásztó utca","VII. utca, Liszt Ferenc utca, Kristály utca, Tarack utca",0
+XVII-08,"XVII, X","Rákoskeresztúr, Kőbánya-Kertváros","Helikopter út, Pesti út, Jászberényi út, Tündérfürt utca",4,339.2,45.1,11323,2735,8,62,5,4,1,0,50000,72000,X-10,"Újlak utca, Borsó utca, 513. utca, 516. utca","501. utca, 525. tér, 502. sor, 513. utca",1
+XVII-09,XVII,"Rákoshegy, Rákoskeresztúr","Ferihegyi út, Szabadság utca, Pesti út, Táncsics Mihály út",2,125.0,14.3,3942,2830,7,237,11,11,0,0,27500,88000,,"Petőfi utca, Széchenyi utca, Gyökér utca, Gyökér köz","Gyökér utca, Akácvirág utca, Ferihegyi út",0
+XVII-10,XVII,"Rákoscsaba, Rákoskeresztúr","Pesti út, Zrínyi utca, Péceli út, Csabai út",3,270.5,36.4,10465,7001,3,587,20,19,1,0,87500,192000,,"Szabadság sugárút, Pajta utca, Lemberg utca, Tápióbicske utca","Nyitány utca, Csordás utca, Lemberg utca, Szárny utca",0
+XVII-11,XVII,Rákoscsaba,"Zrínyi utca, Pesti út, Péceli út",2,734.9,35.0,10074,4300,3,103,6,6,0,0,15000,48000,,"Göcsej utca, Nemesbük utca, Ecsedháza utca, Izbég utca","Alsódabas utca, Göcsej utca, Szánthó Géza utca, Csabamező utca",0
+XVII-12,XVII,Rákoshegy,"Helikopter út, Lőrinci út, Bélatelepi út",2,485.3,15.0,4444,902,0,3,1,1,0,0,2500,8000,,"Magvető utca, Rákosmezei Repülők útja, Újmajori utca, Kertművelő utca","Svachulay Sándor utca, Csík utca, Kvasz András utca, Ősrepülő utca",0
+XVII-13,XVII,"Rákoskeresztúr, Rákoshegy","Pesti út, Ferihegyi út, Zrínyi utca, Csabai út",2,513.7,40.2,10721,4457,0,117,7,7,0,0,17500,56000,,"Napkelet utca, Cséplő út, Hűvös utca, Balassagyarmat utca","Ferihegyi út, Gyökér utca, Hűvös utca, Bujákhida utca",1
+XVII-14,XVII,Rákoshegy,"Baross utca, Lőrinci út, Szabadság utca",4,118.3,11.7,3570,3028,5,385,17,16,1,0,80000,168000,,"Kiss János utca, Melczer utca, Kép utca, Rákóczi Ferenc utca","Kép utca, Melczer utca, Kiss János utca, Kisfaludy utca",0
+XVII-15,XVII,Rákoshegy,"Baross utca, Felsőbabád utca, Ferihegyi út, Szabadság utca",3,149.8,12.1,3855,3109,1,167,10,9,1,0,62500,112000,,"Batthyány utca, Vörösmarty utca, Rákóczikert utca, Agyagdombi dűlő","Szilárd utca, Podmaniczky Zsuzsanna utca",0
+XVII-16,XVII,Rákoskert,"Pesti út, Zrínyi utca, Rákoskert sugárút, Sáránd utca",2,87.1,12.3,3846,3143,1,143,10,10,0,0,25000,80000,,"Nyomdász utca, Toldi Miklós utca, Erzsébet körút, Rózsaszál utca","Toldi Miklós utca, Gyöngyfüzér utca, Tiszaörs utca, Perec utca",0
+XVII-17,XVII,Rákoskert,"Rákoskert sugárút, Pesti út, Sáránd utca, Zrínyi utca",2,122.7,10.4,3182,1858,2,41,5,5,0,0,12500,40000,,"Pásztortűz utca, Dalnok utca, Pásztorfalva utca, Postakocsi utca",,0
+XVIII-01,"XVIII, X","Erzsébettelep, Keresztúridűlő","Ferihegyi repülőtérre vezető út, Gyömrői út, Kozma utca, Tündérfürt utca",2,643.0,25.0,10713,5518,0,112,14,14,0,0,35000,112000,,"Nimród utca, Attila utca, Örs utca, Álmos utca","Álmos utca, Ond utca, Bogáncsvirág utca, Töhötöm utca",0
+XVIII-02,"XVIII, XIX","Lónyaytelep, Rendessytelep","Gyömrői út, Üllői út, Ferihegyi repülőtérre vezető út, Ráday Gedeon utca",4,433.8,48.3,19189,8590,13,279,23,19,4,0,207500,312000,,"Nefelejcs utca, Derkovits Gyula utca, Móricz Zsigmond utca, Tinódi utca","Aranyeső utca, Babits Mihály utca, Nefelejcs utca, Mikszáth Kálmán utca",3
+XVIII-03,XVIII,"Havanna-lakótelep, Liptáktelep","Margó Tivadar utca, Darányi Ignác utca, Barta Lajos utca, Kinizsi Pál utca",4,50.8,5.1,1953,1396,6,52,10,9,1,0,62500,112000,,"Bartók Lajos utca, Reviczky Gyula utca, Vörösmarty Mihály utca, Madách Imre utca","Vörösmarty Mihály utca, Parázs utca, Nyerges köz, Bartók Lajos utca",2
+XVIII-04,XVIII,Miklóstelep,"Ráday Gedeon utca, Haladás utca, Üllői út",4,10.7,1.1,540,54,0,3,2,0,2,0,80000,80000,,"Bessenyei György utca, Czuczor Gergely utca",,7
+XVIII-05,XVIII,"Szemeretelep, Miklóstelep","Ferihegyi repülőtérre vezető út, Gyömrői út, Ráday Gedeon utca, Honvéd utca",2,209.2,16.5,5615,1099,2,15,3,3,0,0,7500,24000,,"Gerely utca, Kassa utca, Kosztolányi Dezső utca, Székely György utca","Korpona utca, Pöstyén tér, Gerely utca, Pozsony utca",0
+XVIII-06,"XVIII, XIX","Havanna-lakótelep, Szent Lőrinc-lakótelep","Pozsony utca, Barta Lajos utca, Kele utca, Darányi Ignác utca",3,88.6,12.1,4802,3985,7,310,11,10,1,0,65000,120000,,"Kolozsvár utca, Baross utca, Csontváry Kosztka Tivadar utca, Havanna utca","Kolozsvár utca, Zimony utca, Iker tér, Vándor Sándor utca",0
+XVIII-07,XVIII,Bókaytelep,"Üllői út, Margó Tivadar utca, Petőfi utca, Cziffra György utca",3,105.6,12.5,4534,3937,3,311,16,15,1,0,77500,160000,,"Baross utca, Kossuth Lajos utca, Szélmalom utca, Városház utca","Kossuth Lajos utca, Szélmalom utca, Baross utca, Kemény Zsigmond utca",0
+XVIII-08,XVIII,"Bókaytelep, Gloriett-telep","Üllői út, Cziffra György utca, Petőfi utca, Gilice tér",2,69.2,7.6,3579,2809,0,139,10,10,0,0,25000,80000,,"Garay utca, Madarász utca, Wlassics Gyula utca, Bókay Árpád utca",,0
+XVIII-09,XVIII,"Szemeretelep, Ganztelep","Ferihegyi repülőtérre vezető út, Üllői út, Honvéd utca, Gyömrői út",2,263.6,40.6,12875,5697,6,409,9,8,1,0,60000,104000,,"Rozsnyó utca, Nyíregyháza utca, Nagybánya utca, Vecsési utca",Május 1. tér,0
+XVIII-10,XVIII,Ferihegy,"Ferihegyi repülőtérre vezető út, Gyömrői út",,2.5,0.0,21,0,0,0,0,0,0,0,0,0,,,,4
+XVIII-11,XVIII,Ferihegy,"Ferihegyi repülőtérre vezető út, Gyömrői út, Bélatelepi út, Baross utca",4,840.2,6.4,5327,687,0,15,5,4,1,0,50000,72000,,"Forgó utca, Szemere István tér, Zemplén utca, Igló utca",,2
+XVIII-12,XVIII,"Halmierdő, Újpéteritelep","Nagykőrösi út, Kettős-Körös utca, Méta utca, Lőrinci út",2,370.8,22.6,8187,5451,6,105,7,7,0,0,17500,56000,,"Kisfaludy utca, Szálfa utca, Arany János utca, Kettős-Körös utca","Vezér utca, Közdűlő út, Ipacsfa utca, Besence utca",2
+XVIII-13,XVIII,"Szent Imre-kertváros, Halmierdő","Kettős-Körös utca, Királyhágó út, Nemes utca, Cziffra György utca",3,447.7,42.0,12000,5017,3,274,11,10,1,0,65000,120000,,"Halomi út, Száva utca, Dráva utca, Nemeske utca","Bánffyhunyad utca, Marosvásárhely utca, Székelyudvarhely utca, Csíkszereda utca",0
+XVIII-14,XVIII,"Ferihegy, Ganztelep",Ferihegyi repülőtérre vezető út,,1.1,0.1,4,0,0,0,0,0,0,0,0,0,,,,0
+XVIII-15,XVIII,"Krepuska Géza-telep, Ganzkertváros","Kisfaludy utca, Királyhágó út, Nemes utca, Üllői út",2,458.0,36.9,11258,6324,5,75,6,6,0,0,15000,48000,,"Alacskai út, Határ utca, Iharos Sándor utca, Határ út","Juhász József utca, Deák Ferenc utca, Szigeti Kálmán utca, Határ utca",3
+XVIII-16,XVIII,Újpéteritelep,"Vasút utca, Ady Endre utca, Nemes utca, Törvény utca",3,22.7,2.0,1077,726,1,23,4,4,0,0,10000,32000,,"Vezér utca, Címer utca, Kölcsey utca, Bányai Júlia utca",,0
+XVIII-17,XVIII,"Újpéteritelep, Belsőmajor","Nagykőrösi út, Kisfaludy utca, Nemes utca",2,132.4,15.2,6402,4223,2,26,2,2,0,0,5000,16000,,"Paula utca, Vasút utca, Csokonai utca, Kapocs utca","Ady Endre utca, Kapocs utca, Kölcsey utca, Címer utca",0
+XVIII-18,XVIII,Belsőmajor,"Nagykőrösi út, Dózsa György utca",4,139.8,9.0,3099,111,0,2,1,1,0,0,2500,8000,,"Pamut utca, Bercsényi Miklós utca, Bocskai utca","Pázsit utca, Bercsényi Miklós utca, Pamut utca, Gyöngyperje utca",0
+XIX-01,"XIX, IX, X",József Attila-lakótelep,"Ferihegyi repülőtérre vezető út, Üllői út",,0.4,0.0,4,0,0,0,0,0,0,0,0,0,,,,0
+XIX-02,XIX,Wekerletelep,"Pannónia út, Határ út, Zalaegerszeg utca, Kós Károly tér",2,55.3,8.0,3892,2645,3,132,11,11,0,0,27500,88000,,"Corvin körút, Vajk utca, Mészáros Lőrinc utca, Hungária út","Baross utca, Esze Tamás utca, Mészáros Lőrinc utca, Álmos utca",8
+XIX-03,XIX,Wekerletelep,Ady Endre út,,1.5,0.1,13,0,0,0,0,0,0,0,0,0,,,,0
+XIX-04,XIX,Wekerletelep,"Ady Endre út, Üllői út, Báthory utca, Mátyás király utca",3,44.1,4.2,2625,1130,4,15,7,7,0,0,17500,56000,,"József Attila utca, Hunyadi utca, Arany János utca, Corvin körút",,6
+XIX-05,XIX,József Attila-lakótelep,"Ferihegyi repülőtérre vezető út, Üllői út, Vak Bottyán utca, Lehel utca",4,55.0,3.2,2454,1472,0,24,4,3,1,0,47500,64000,,"Vak Bottyán utca, Nyáry Pál utca, Attila utca, Földváry utca",,0
+XIX-06,XIX,,"Vak Bottyán utca, Szabó Ervin utca, Üllői út, Lehel utca",3,20.4,2.5,1469,424,5,6,2,2,0,0,5000,16000,,"Kossuth tér, Katica utca, Üllői út, Teleki utca","Kossuth tér, Bethlen Gábor utca, Katica utca",1
+XIX-07,XIX,,"Simonyi Zsigmond utca, Szabó Ervin utca, Bartók Béla utca, Kossuth tér",4,7.6,0.7,640,405,0,5,5,5,0,0,12500,40000,,"Áruház köz, Teleki utca, Artúr utca, Sós utca",,0
+XIX-08,XIX,Wekerletelep,"Nagykőrösi út, Zalaegerszeg utca, Hunyadi utca, Nádasdy utca",2,42.6,5.9,3188,1900,0,35,5,5,0,0,12500,40000,,"Zalaegerszeg utca, Rákóczi utca, Zoltán utca, Bercsényi utca","Zalaegerszeg utca, Bercsényi utca, Zoltán utca, Rákóczi utca",1
+XIX-09,XIX,Wekerletelep,"Ady Endre út, Hunyadi utca, Pannónia út, Nádasdy utca",4,83.7,13.3,5773,4179,5,235,19,17,2,0,122500,216000,,"Hungária út, Esze Tamás utca, Hársfavirág tér, Gutenberg körút","Hungária út, Esze Tamás utca, Előd utca, Kábel utca",4
+XIX-10,XIX,,"Kisfaludy utca, Báthory utca, Üllői út, Ady Endre út",4,4.7,0.1,327,33,0,2,1,1,0,0,2500,8000,,József Attila utca,,0
+XIX-11,XIX,,Ady Endre út,,1.1,0.1,78,0,0,0,0,0,0,0,0,0,,,,0
+XIX-12,"XIX, XVIII",Liptáktelep,"Ady Endre út, Üllői út, Darányi Ignác utca, Kisfaludy utca",3,143.2,16.4,8456,6190,9,279,16,14,2,0,115000,192000,,"József Attila utca, Vas Gereben utca, Tóth Árpád utca, Batthyány utca","Vas Gereben utca, József Attila utca, Kossuth Lajos utca, Tóth Árpád utca",5
+XIX-13,XIX,Gubacsipuszta,"Nagykőrösi út, Nádasdy utca, Hunyadi utca, Hofherr Albert utca",2,66.2,8.5,4767,2782,1,60,4,4,0,0,10000,32000,,"Zalaegerszeg utca, Vas Gereben utca, Kisfaludy utca, Fő utca","Zalaegerszeg utca, Fő utca, Vas Gereben utca, Kisfaludy utca",1
+XIX-14,XIX,,"Ady Endre út, Nádasdy utca, Hunyadi utca, Hofherr Albert utca",1,144.8,21.9,12420,10846,10,823,19,17,2,0,122500,216000,,"Áchim András utca, Mészáros Lőrinc utca, Vas Gereben utca, Vásár tér","Endresz György utca, Kiss János altábornagy utca, Tulipán utca, Jázmin utca",1
+XIX-15,XIX,,Ady Endre út,,0.1,0.0,7,0,0,0,0,0,0,0,0,0,,,,0
+XIX-16,XIX,Liptáktelep,"Hofherr Albert utca, Kassa utca, Katona József utca, Darányi Ignác utca",2,58.1,4.1,2878,451,0,5,2,2,0,0,5000,16000,,"Pozsony utca, Ipolyság utca, Rögös utca, Kiss János altábornagy utca","Mészáros Lőrinc utca, Nagy Balogh János utca, Czuczor utca, Győrffy István tér",0
+XIX-17,XIX,Gubacsipuszta,"Nagykőrösi út, Pozsony utca, Méta utca, Katona József utca",2,115.1,7.3,6315,2031,0,15,2,2,0,0,5000,16000,,"Temesvár utca, Zombor utca, Hamu utca, Hárs utca",,0
+XX-01,XX,Erzsébetfalva,"Határ út, Nagykőrösi út",,1.8,0.1,115,0,0,0,0,0,0,0,0,0,,,,0
+XX-02,XX,Erzsébetfalva,"Nagykőrösi út, Mártírok útja, Nagysándor József utca, Határ út",4,66.6,12.0,5270,4729,2,183,8,5,0,3,132500,160000,,"Köteles utca, Nagykőrösi út, Klauzál utca, Tuba utca","Köteles utca, Tuba utca, Klauzál utca, Révay utca",1
+XX-03,XX,Erzsébetfalva,"Határ út, Topánka utca, Kossuth Lajos utca, Mártírok útja",4,130.1,19.7,9424,7353,8,563,24,21,3,0,172500,288000,,"Jókai Mór utca, Nyáry Pál utca, Kende Kanuth utca, Zrínyi utca","Nyáry Pál utca, Hunyor utca, Jókai Mór utca, Zrínyi utca",2
+XX-04,XX,Erzsébetfalva,"Nagysándor József utca, Kossuth Lajos utca, Szent Imre herceg utca, Mártírok útja",4,52.4,8.1,4204,3062,0,190,13,12,1,0,70000,136000,,"Nyáry Pál utca, Mikszáth utca, Dobos utca, Kende Kanuth utca","Kende Kanuth utca, Tátra utca, Igló utca, Jókai Mór utca",2
+XX-05,XX,Erzsébetfalva,"Helsinki út, Baross utca, Topánka utca, Határ út",4,10.3,0.3,685,57,0,2,1,1,0,0,2500,8000,,Topánka utca,,1
+XX-06,XX,Erzsébetfalva,"Baross utca, Helsinki út, Kossuth Lajos utca, Nagysándor József utca",4,11.1,1.0,819,429,1,3,2,1,1,0,42500,48000,,"Attila utca, Helsinki út, Zilah utca","Attila utca, Zilah utca",1
+XX-07,XX,Erzsébetfalva,"Topánka utca, Török Flóris utca",,0.9,0.0,17,0,0,0,0,0,0,0,0,0,,,,0
+XX-08,XX,Erzsébetfalva,"Topánka utca, Nagysándor József utca, Baross utca, Szent Imre herceg utca",4,46.6,5.2,3164,2136,7,59,8,7,1,0,57500,96000,,"Török Flóris utca, Ady Endre utca, Kalmár Ilona sétány, Tótfalusi Kis Miklós sétány","Zilah utca, Kalmár Ilona sétány, Ady Endre utca, Nagy Győry István utca",0
+XX-09,XX,Kossuthfalva,"Knézich utca, Szent Imre herceg utca, Nagysándor József utca",,1.0,0.0,79,0,0,0,0,0,0,0,0,0,,,,0
+XX-10,XX,"Kossuthfalva, Gubacsipuszta","Mártírok útja, Nagysándor József utca, Knézich utca, Virág Benedek utca",3,113.9,17.4,9295,7769,2,594,23,22,1,0,95000,216000,,"Lázár utca, Vécsey utca, Köztársaság tér, Pirók Gyula utca","Pozsony utca, Bácska tér, Lázár utca, Magyar utca",1
+XX-11,XX,Gubacsipuszta,"Szilágyság utca, Temesvár utca, Mártírok útja, Mátyás király tér",3,11.1,1.6,881,486,0,27,4,4,0,0,10000,32000,,"Mátyás király tér, Szatmár utca, Késmárk utca, Kakastó utca","Késmárk utca, Szatmár utca, Kakastó utca, Mátyás király tér",0
+XX-12,XX,"Gubacsipuszta, Szabótelep","Nagykőrösi út, Mártírok útja, Szabadka utca, Nagysándor József utca",4,96.1,17.8,7637,6216,1,349,23,21,0,2,132500,248000,XX-02,"Hunyadi János tér, Udvarhely utca, Nagykőrösi út, Magyar utca","Fás utca, Brassó utca, Szászváros utca, Hunyadi János tér",1
+XX-13,"XX, XXIII","Pacsirtatelep, Erzsébetfalva","Vágóhíd utca, Virág Benedek utca, Nagysándor József utca, Tartsay utca",3,208.5,33.2,15926,13313,10,1628,30,27,3,0,187500,336000,,"Török Flóris utca, Dessewffy utca, Vörösmarty utca, Szent László utca","Vörösmarty utca, Vörösmarty tér, Madách utca, Tinódi utca",0
+XX-14,XX,"Gubacsipuszta, Pacsirtatelep","Eperjes utca, Ábrahám Géza utca, Orsolya utca, Virág Benedek utca",4,13.0,1.0,932,333,0,8,3,3,0,0,7500,24000,,"Ritka utca, Pacsirta utca, Frangepán utca, Királyhágó utca",,0
+XX-15,XX,Gubacsipuszta,"Köves út, Szentlőrinci út, Szilágyság utca, Eperjes utca",4,239.0,12.3,5255,2463,0,120,9,8,1,0,60000,104000,,"Karánsebes utca, Mártírok útja, Vasút sor, Kolozsvár utca","Hátszeg utca, Vaskapu utca, Mártírok útja, Nagykároly utca",1
+XX-16,XX,Gubacsipuszta,Szentlőrinci út,4,0.1,0.0,0,0,0,2,1,0,1,0,40000,40000,,Szentlőrinci út,,0
+XX-17,"XX, XXIII","Pacsirtatelep, Erzsébetfalva","Helsinki út, Grassalkovich út, Vágóhíd utca, Könyves utca",4,123.4,11.7,4344,1975,1,42,5,4,0,1,50000,72000,,"Torontál utca, Lenke utca, Helsinki út, Átlós utca","Vágóhíd utca, Tinódi utca",3
+XX-18,XX,Gubacsipuszta,Szentlőrinci út,,0.1,0.0,0,0,0,0,0,0,0,0,0,0,,,,0
+XXI-01,"XXI, IX","Csepel-Szigetcsúcs, Külső-Ferencváros","Soroksári út, Weiss Manfréd út, Kvassay Jenő út, Helsinki út",,391.3,2.7,4743,0,0,0,0,0,0,0,0,0,,,,0
+XXI-02,XXI,Csepel-Szigetcsúcs,Weiss Manfréd út,,0.4,0.0,0,0,0,0,0,0,0,0,0,0,,,,0
+XXI-03,XXI,"Csepel-Ófalu, Csepel-Gyártelep","Teller Ede út, Károli Gáspár utca",,1.5,0.0,0,0,0,0,0,0,0,0,0,0,,,,0
+XXI-04,XXI,"Csepel-Belváros, Csepel-Gyártelep","Teller Ede út, Kossuth Lajos utca, Szent Imre tér, Károli Gáspár utca",4,28.6,4.5,1305,256,0,8,2,1,1,0,42500,48000,,"Vermes Miklós utca, Budafoki út, Szent Imre tér, Csőgyár utca","Vermes Miklós utca, Csőgyár utca, Budafoki út, II. Rákóczi Ferenc út",0
+XXI-05,XXI,Csepel-Belváros,"Táncsics Mihály utca, Kossuth Lajos utca, Ady Endre út, Vermes Miklós utca",,6.0,0.3,317,0,2,0,0,0,0,0,0,0,,,,0
+XXI-06,XXI,Csepel-Szabótelep,"Ady Endre út, Védgát utca, Kossuth Lajos utca, Corvin út",3,22.7,1.4,981,511,0,22,3,3,0,0,7500,24000,,"Védgát utca, Vasas utca, Jókai utca, Szabó köz","Védgát utca, Vasas utca, Jókai utca, Hermelin köz",1
+XXI-07,XXI,Csepel-Gyártelep,"Teller Ede út, Központi út, Karácsony Sándor utca, Déli utca",,33.0,0.6,1778,0,0,0,0,0,0,0,0,0,,,,0
+XXI-08,XXI,Csepel-Gyártelep,"II. Rákóczi Ferenc út, Teller Ede út, Betű utca, Károli Gáspár utca",4,13.8,1.7,683,374,2,14,5,4,1,0,50000,72000,,"Karácsony Sándor utca, Petőfi utca, Magasházy utca",,0
+XXI-09,XXI,Csepel-Belváros,"II. Rákóczi Ferenc út, Kossuth Lajos utca, Szent István út, Szent Imre tér",4,16.9,0.3,805,61,0,1,1,1,0,0,2500,8000,,Petz Ferenc utca,,3
+XXI-10,XXI,Csepel-Belváros,"Táncsics Mihály utca, Szent Imre tér, Károli Gáspár utca, Vermes Miklós utca",4,3.0,0.2,126,46,0,1,1,1,0,0,2500,8000,,Kiss János altábornagy utca,,0
+XXI-11,XXI,"Csepel-Szabótelep, Csepel-Kertváros","Táncsics Mihály utca, Ady Endre út, Popieluszko utca, Széchenyi István utca",2,80.0,7.1,4178,3060,6,190,9,9,0,0,22500,72000,,"Bajcsy-Zsilinszky út, Vágóhíd utca, Ív utca, Katona József utca","Bajcsy-Zsilinszky út, Sás utca, Szabadkai utca, József Attila utca",0
+XXI-12,XXI,Csepel-Kertváros,"Katona József utca, Rákóczi tér, Kassai utca, Széchenyi István utca",3,18.6,1.5,984,626,1,12,3,3,0,0,7500,24000,,"Rákóczi tér, József Attila utca, Komáromi utca, Temesvári utca","Rákóczi tér, József Attila utca, Temesvári utca, Aradi utca",0
+XXI-13,XXI,Csepel-Gyártelep,"Teller Ede út, Betű utca, II. Rákóczi Ferenc út, Posztógyár utca",4,5.9,0.7,324,168,0,6,2,2,0,0,5000,16000,,"Petőfi utca, Kereszt utca, Telep utca",,0
+XXI-14,XXI,"Csepel-Csillagtelep, Csepel-Erdőalja","Kossuth Lajos utca, II. Rákóczi Ferenc út, Szent István út, Erdősor utca",4,11.2,0.6,423,34,0,1,1,1,0,0,2500,8000,,Béla utca,,1
+XXI-15,XXI,Csepel-Erdőalja,"Szent István út, Völgy utca, Kossuth Lajos utca, Erdőalja utca",3,24.4,2.1,622,347,1,16,2,2,0,0,5000,16000,,"Béke tér, Táncsics Mihály utca, Szent István út","Béke tér, Táncsics Mihály utca",0
+XXI-16,XXI,Csepel-Belváros,"Szent István út, Táncsics Mihály utca, Görgey Artúr tér, Kossuth Lajos utca",,2.5,0.2,114,0,0,0,0,0,0,0,0,0,,,,1
+XXI-17,XXI,Csepel-Királyerdő,"Szent István út, Völgy utca, Erdőalja utca, Martinász utca",4,17.7,2.5,981,717,0,46,7,7,0,0,17500,56000,,"Tiborc utca, Csepeli Mátyás utca, Garay László utca, Sáfár Péter utca","Tiborc utca, Túróci Balázs utca, Csepeli Mátyás utca, Sáfár Péter utca",2
+XXI-18,XXI,Csepel-Kertváros,"Szebeni utca, Késmárki utca, Kassai utca, Széchenyi István utca",3,13.6,0.9,733,282,0,4,2,2,0,0,5000,16000,,"Kikötő utca, Szatmári utca","Kikötő utca, Vereckei utca",0
+XXI-19,XXI,Csepel-Gyártelep,"II. Rákóczi Ferenc út, Teller Ede út, Központi út, Déli utca",,554.2,5.1,12884,4,0,0,0,0,0,0,0,0,,,,1
+XXI-20,XXI,Csepel-Csillagtelep,"Szabadság utca, Mars utca, Vénusz utca, Orion utca",4,4.4,0.1,221,38,0,1,1,1,0,0,2500,8000,,Űrhajós utca,,1
+XXI-21,XXI,Csepel-Csillagtelep,"Erdősor utca, Völgy utca, Kossuth Lajos utca, Kölcsey utca",,30.6,6.5,1332,0,2,0,0,0,0,0,0,0,,,,0
+XXI-22,XXI,Csepel-Csillagtelep,"Festő utca, Völgy utca, Kölcsey utca, Erdősor utca",3,25.6,3.8,1373,1038,1,39,6,6,0,0,15000,48000,,"Szent László tér, Arany János utca, Tárház utca, Szent László utca","Arany János utca, Tompa utca, Szent László utca, Tárház utca",0
+XXI-23,XXI,Csepel-Erdősor,"Szent László utca, Erdősor utca, Festő utca, Csille utca",3,15.0,2.0,839,504,1,15,3,3,0,0,7500,24000,,"Kokilla tér, Vető utca, Fémmű utca, Mázoló utca","Hő utca, Vető utca, Mázoló utca, Szén utca",0
+XXI-24,XXI,"Csepel-Háros, Csepel-Csillagtelep","II. Rákóczi Ferenc út, Szentmiklósi út, Erdősor utca, Szent László utca",2,468.8,36.6,12789,7810,6,765,17,16,0,1,80000,168000,,"Tihanyi utca, Akácfa utca, Szabadság utca, Plútó utca","Akácfa utca, Nagykalapács utca, Vénusz utca, Tárház utca",1
+XXI-25,XXI,Csepel-Királyerdő,"Szent István út, Szentmiklósi út, Királyerdő út, Hollandi út",2,168.8,28.6,9660,7398,3,927,21,21,0,0,52500,168000,,"Mária királyné útja, Uzsoki utca, Medve utca, Vadgalamb utca","Mária királyné útja, Sügér utca, Kriván utca, Aradi vértanúk útja",0
+XXI-26,XXI,"Csepel-Királyerdő, Csepel-Kertváros","Szent István út, Hollandi út, Széchenyi István utca, Szebeni utca",2,255.8,37.2,13651,10744,4,872,18,18,0,0,45000,144000,,"Damjanich János út, Határ utca, Fenyves út, Tölgyes út","Pálma utca, Szebeni utca, Muskátli utca, Pipacs utca",1
+XXII-01,"XXII, XI",Budafok,"Balatoni út, Ady Endre út, Gádor utca, Kossuth Lajos utca",3,501.2,59.4,17956,8035,11,616,23,21,2,0,132500,248000,,"Tegzes utca, Remete utca, Savoyai Jenő tér, Kálváriahegy utca","Árpád utca, Kereszt utca, Felső Sas utca, Árkász utca",1
+XXII-02,XXII,Budafok,"Anna utca, Leányka utca, Ady Endre út",,4.1,0.3,70,0,0,0,0,0,0,0,0,0,,,,0
+XXII-03,XXII,Budafok,"Mária Terézia utca, Kossuth Lajos utca, Leányka utca",4,4.8,0.2,158,19,0,4,3,2,1,0,45000,56000,,"Donszky Árpád utca, Kuruc köz, Mihalik Sándor utca",,0
+XXII-04,XXII,Nagytétény,"Balatoni út, Kamaraerdei út, Dózsa György út",,206.2,2.1,527,0,0,0,0,0,0,0,0,0,,,,0
+XXII-05,XXII,"Baross Gábor-telep, Budatétény","Balatoni út, Dózsa György út, Bartók Béla út, Szabadkai utca",2,207.0,14.3,4049,2214,1,67,7,7,0,0,17500,56000,,"Ispiláng utca, XVI. utca, Aradi utca, XII. utca","XIV. utca, XVI. utca, XII. utca",0
+XXII-06,XXII,Budatétény,"Háros utca, Jókai Mór utca, Szabadkai utca, Balatoni út",3,146.1,15.1,4213,2660,1,316,15,15,0,0,37500,120000,,"Erzsébet királyné út, Móricz Zsigmond út, Katakomba utca, Táncsics utca","Dézsmaház utca, Vörösmarty utca, Hanna utca, Park utca",5
+XXII-07,XXII,Budafok,"Háros utca, Nagytétényi út, Gádor utca, Tóth József utca",3,213.7,30.2,7325,4209,4,365,15,14,1,0,75000,152000,,"Komáromi út, Gyűszű utca, Széchenyi utca, Promontor utca","Komáromi út, Szondi utca, Promontor utca, Széchenyi utca",0
+XXII-08,XXII,Budafok,"Mező utca, Pannónia utca, Tóth József utca, Ferenc utca",,5.8,0.6,216,0,0,0,0,0,0,0,0,0,,,,0
+XXII-09,"XXII, XI","Budafok, Albertfalva","Nagytétényi út, Hunyadi János út, Leányka utca, Mária Terézia utca",4,88.7,4.7,1841,827,3,35,6,6,0,0,15000,48000,"XI-69, XXII-10","Pécsi utca, Duna utca, Játék utca, Káldor Adolf utca","Duna utca, Játék utca, Feltáró út, Kőtár út",0
+XXII-10,"XXII, XI","Budafok, Albertfalva","Hunyadi János út, Növény utca, Szerémi út",4,451.5,6.8,4342,900,0,24,2,2,0,0,5000,16000,XXII-09,"Duna utca, Pécsi utca, Hajó utca, Törökverő út","Fékező utca, Gyár utca, Fonó utca",2
+XXII-11,XXII,Nagytétény,"Balatoni út, Bartók Béla út, Angeli utca, Barackos út",4,344.5,21.5,5898,2051,0,19,4,3,1,0,47500,64000,,"Barackos út, Fennsík utca, Csúcs utca, Deák Ferenc utca",,4
+XXII-12,XXII,Budatétény,"Nagytétényi út, Jókai Mór utca, Rózsakert utca, Terv utca",2,100.9,9.5,2777,1529,5,53,4,4,0,0,10000,32000,,"Művelődés utca, Park utca, Rákóczi út, Kistétény utca","Kistétény utca, Rákóczi út, Művelődés utca, Park utca",0
+XXII-13,XXII,Nagytétény,"Dózsa György út, Bartók Béla út, Török utca",4,82.2,8.5,2546,1490,0,89,8,7,1,0,57500,96000,,"Mintakert utca, Damjanich utca, Lehel utca, Thököly utca",,3
+XXII-14,XXII,Baross Gábor-telep,"Rózsakert utca, Dózsa György út, Minta utca, VII. utca",3,29.6,2.4,833,442,0,11,3,3,0,0,7500,24000,,"Rákóczi út, V. utca, Szőlőműves utca, IV. utca",,0
+XXII-15,XXII,Nagytétény,"Angeli utca, Bányalég utca, Nagytétényi út, Budafoki út",3,273.9,10.3,3411,296,0,7,2,2,0,0,5000,16000,,"Barackos út, Bányalég utca, Dűlő utca, Bentonit utca",,0
+XXII-16,XXII,Nagytétény,"Nagytétényi út, Angeli utca, Minta utca, Barackos út",4,137.8,8.9,2711,791,2,11,5,4,0,1,50000,72000,,"Szentháromság utca, Romhányi József utca, Dózsa György út, Batthyány utca",,0
+XXII-17,XXII,Nagytétény,"Nagytétényi út, Bányalég utca",,48.9,2.2,621,124,0,0,0,0,0,0,0,0,XXII-15,,,0
+XXII-18,XXII,Nagytétény,"Nagytétényi út, Növény utca",4,152.7,6.7,2857,117,1,3,2,2,0,0,5000,16000,,"Campona utca, Kolozsvári utca",,0
+XXIII-01,XXIII,Soroksár-Újtelep,Köves út,,0.2,0.0,0,0,0,0,0,0,0,0,0,0,,,,0
+XXIII-02,XXIII,,"Helsinki út, Grassalkovich út",,1.6,0.0,2,0,0,0,0,0,0,0,0,0,,,,0
+XXIII-03,XXIII,Soroksár-Újtelep,"Köves út, Újtelep út, Szent László utca, Tartsay utca",3,39.2,4.2,1086,788,0,30,5,5,0,0,12500,40000,,"Hrivnák Pál utca, Mesgye utca, Albert Gyula utca, Mezőlak utca","Szilágyi Dezső utca, Maros utca, Mezőlak utca, Mesgye utca",0
+XXIII-04,XXIII,Soroksár-Újtelep,Köves út,,0.2,0.0,6,0,0,0,0,0,0,0,0,0,,,,2
+XXIII-05,XXIII,Soroksár-Újtelep,Újtelep út,,0.6,0.0,4,0,0,0,0,0,0,0,0,0,,,,0
+XXIII-06,XXIII,,"Templom utca, Tárcsás utca, Rézöntő utca, Tisza utca",4,6.7,0.8,219,126,0,6,3,3,0,0,7500,24000,,"Gyékény utca, Aranykalász utca, Szitás utca",,0
+XXIII-07,"XXIII, XX",Soroksár-Újtelep,"Szentlőrinci út, Könyves utca, Újtelep út, Szent László utca",4,172.2,13.5,2239,1205,3,85,7,6,1,0,55000,88000,,"Nyír utca, Szent László utca, Legyezőfű utca, Homokliliom utca","Nyír utca, Mezőlak utca, Vasfű utca, Kertes utca",3
+XXIII-08,"XXIII, XXI, XX",Gubacs,"Helsinki út, Grassalkovich út, Hollandi út, Haraszti út",3,614.4,34.5,10046,1052,6,14,6,6,0,0,15000,48000,,"Táncsics Mihály utca, János apostol utca, Hősök tere, Kis-Duna utca","Láva utca, Rianás utca, Péter apostol utca, Vágó köz",0
+XXIII-09,XXIII,,Grassalkovich út,,0.5,0.0,0,0,0,0,0,0,0,0,0,0,,,,0
+XXIII-10,XXIII,,"Grassalkovich út, Templom utca, Hősök tere, Rézöntő utca",,17.9,0.3,496,0,0,0,0,0,0,0,0,0,,,,1
+XXIII-11,"XXIII, XVIII, XX",Kossuth Ferenc-telep,"Szentlőrinci út, Nagykőrösi út, Túri István út, Majori út",4,978.4,24.1,9686,5623,4,107,17,14,3,0,155000,232000,,"Erzsébet utca, Láng Endre utca, Hősök tere, Eke utca","Hunyadi János utca, Bercsényi Miklós utca, Eke utca, Szitás utca",5
+XXIII-12,XXIII,,"Grassalkovich út, Tájkép utca, Haraszti út, Hunyadi utca",,6.4,0.3,194,0,0,0,0,0,0,0,0,0,,,,0
+XXIII-13,XXIII,,"Grassalkovich út, Templom utca, Hősök tere",,7.5,0.1,202,0,0,0,0,0,0,0,0,0,,,,0
+XXIII-14,XXIII,,"Vecsés út, Hősök tere, Arany János utca, Templom utca",4,12.3,1.1,368,177,0,6,3,3,0,0,7500,24000,,"Szitás utca, Kenyér utca, Szikes utca","Hősök tere, Szikes utca",0
+XXIII-15,XXIII,,"Grassalkovich út, Vecsés út, Templom utca",2,104.7,9.5,1950,735,0,14,3,3,0,0,7500,24000,,"Csendes utca, Batthyány utca, Fodrász utca, Zsellér dűlő","Szitás utca, Zsellér dűlő, Középtemető utca, Tő utca",0
+XXIII-16,XXIII,Millenniumtelep,"Haraszti út, Grassalkovich út, Ócsai út, Tájkép utca",4,714.0,15.7,5048,102,1,2,1,1,0,0,2500,8000,,Hunyadi utca,,0

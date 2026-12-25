@@ -6,7 +6,8 @@
 The plan holds on the map it was made from. This makes the map wrong in the ways it
 can be wrong, one at a time, and searches again with the plan's closures in place:
 
-    newer map      what mappers changed since the plan's map was downloaded
+    newer map      what mappers changed since the plan's map was downloaded; left out if the
+                   plan's streets are the newer ones
     service roads  car parks, yards and alleys that the plan leaves out
     TomTom roads   roads that TomTom knows and OpenStreetMap does not
     gaps           streets that end within 30 m of another one with nothing between
@@ -614,7 +615,8 @@ def main() -> None:
     today, partition = stored["graph"], stored["partition"]
     closures = [item for area in partition.superblocks for item in area.modifications]
     record = json.loads(args.roads.read_text(encoding="utf-8"))
-    raw = json.loads(Path(os.environ["OVERPASS_CACHE"]).read_text(encoding="utf-8"))["elements"]
+    streets = json.loads(Path(os.environ["OVERPASS_CACHE"]).read_text(encoding="utf-8"))
+    raw = streets["elements"]
 
     edits = {
         "newer map": lambda city: with_newer_map(city, record),
@@ -624,6 +626,10 @@ def main() -> None:
         "gates": with_gates_shut,
         "rough streets": with_rough_streets_slow,
     }
+    newest = max(road["updated"] for road in record["roads"])
+    if newest <= streets.get("osm3s", {}).get("timestamp_osm_base", ""):
+        # The plan's own streets are the newer map (update_streets.py).
+        del edits["newer map"]
     places = standing_places(today, closures)
     good, wrong = impossible_bans(today)
     jobs: list[tuple] = [("as planned", None, None), *((name, None, None) for name in edits)]
