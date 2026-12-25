@@ -5,7 +5,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
-from check_map_data import Map, with_newer_map
+from check_map_data import Map, on_streets, with_gates_shut, with_newer_map
 
 
 def way(number, nodes, **tags):
@@ -55,3 +55,16 @@ def test_the_newer_map_changes_streets_and_loses_none():
     assert tags[4, 5]["motor_vehicle"] == "destination" and "motor_vehicle" not in tags[3, 4]
     assert tags[6, 7]["motor_vehicle"] == "no"
     assert len(city.doubts) == 4
+
+
+def test_a_gate_in_doubt_is_kept_with_the_streets_of_the_city():
+    nodes = [{"type": "node", "id": n, "lon": 19.0 + n / 1000, "lat": 47.5} for n in (1, 2, 3)]
+    nodes[1]["tags"] = {"barrier": "swing_gate"}
+    city = Map([*nodes, way(10, [1, 2, 3])])
+    with_gates_shut(city)
+    assert city.nodes[2]["tags"]["motor_vehicle"] == "no"
+
+    (gate,) = city.doubts.values()
+    city.doubts |= {10: gate, 99: gate}
+    kept = on_streets(city.doubts, {10})
+    assert len(kept) == 2 and 10 in kept and 99 not in kept
