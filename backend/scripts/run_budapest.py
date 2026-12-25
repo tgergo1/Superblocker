@@ -11,7 +11,8 @@ Results are written as JSON so the paper's tables can be rebuilt.
 
 ``simulate`` fits the model to the published counts in ``budapest_counts.json``;
 ``--no-counts`` leaves them out, and ``--settings '{"signal_used_share": 0.8}'``
-overrides any setting. More options:
+overrides any setting. ``--fitted impact.json`` repeats an earlier run, for example
+on a new plan, without fitting again. More options:
 ``--scores-out scores.json`` writes per-superblock coverage scores from the run;
 ``--coverage 0.5 --scores scores.json`` keeps only the best-ranked half of the
 superblocks (see app/services/optimization/coverage.py).
@@ -145,12 +146,29 @@ def _count_settings() -> dict:
         "target_peak_travel_time_index": record["travel_time_index"],
         "breakdown_travel_time_index": 2 * record["travel_time_index"],
         "demand_levels": [1.0],
+        "zone_size_m": 400,
+        "max_zones": 4_000,
         # Drivers misjudge a 10-minute route by about 13%.
         "route_perception_variance_s": 10,
         "max_iterations": 50,
         "calibration_rounds": 16,
         "max_map_links": 200_000,
         "min_map_volume_vph": 0,
+    }
+
+
+def _fitted_settings(impact: dict) -> dict:
+    """Settings that repeat an earlier run with the values it was fitted to."""
+    delays = {item["name"]: item["delay_seconds"] for item in impact["traffic_counts"]}
+    return impact["settings"] | {
+        "traffic_counts": [
+            count | {"calibrate": False, "delay_seconds": delays.get(count["name"], 0.0)}
+            for count in impact["settings"]["traffic_counts"]
+        ],
+        "peak_hour_trips": impact["base_peak_hour_trips"],
+        "bpr_alpha": impact["bpr_alpha"],
+        "external_trip_share": impact["external_trip_share"],
+        "external_peak_trips": None,
     }
 
 
@@ -167,7 +185,13 @@ def simulate(args) -> None:
     with open(args.plan, "rb") as handle:
         stored = pickle.load(handle)
     partition, graph = stored["partition"], stored["graph"]
-    overrides = {} if args.no_counts else _count_settings()
+    fitted = json.loads(Path(args.fitted).read_text("utf-8")) if args.fitted else None
+    if fitted:
+        overrides = _fitted_settings(fitted)
+    elif args.no_counts:
+        overrides = {}
+    else:
+        overrides = _count_settings()
     overrides |= json.loads(args.settings or "{}")
     if overrides.get("entry_charge") and isinstance(overrides["entry_charge"].get("cordon"), str):
         ring = json.loads(Path(overrides["entry_charge"]["cordon"]).read_text(encoding="utf-8"))
@@ -198,6 +222,12 @@ def simulate(args) -> None:
         workers=args.workers,
     ).run()
     payload = result.model_dump(mode="json", exclude={"links"})
+    if fitted:
+        # The bridges stay marked as fitted: this run used their delays.
+        payload["demand_calibrated"] = fitted["demand_calibrated"]
+        for item, before in zip(payload["traffic_counts"], fitted["traffic_counts"], strict=True):
+            item["calibrated"] = before["calibrated"]
+            item["modelled_before_fit_vph"] = before["modelled_before_fit_vph"]
     payload["superblocks_simulated"] = len(partition.superblocks)
     payload["wall_seconds"] = round(time.time() - started, 1)
     payload["link_summary"] = _link_summary(result.links)
@@ -274,6 +304,7 @@ def main() -> None:
     s.add_argument("--out", required=True)
     s.add_argument("--settings")
     s.add_argument("--no-counts", action="store_true", help="do not fit to traffic counts")
+    s.add_argument("--fitted", help="an earlier run's --out: use its fitted values as they are")
     s.add_argument("--workers", type=int, default=os.cpu_count() or 1)
     s.add_argument("--coverage", type=float)
     s.add_argument("--scores", help="superblock scores from a full run's --scores-out")

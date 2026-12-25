@@ -221,24 +221,55 @@ def shortcuts(roads: Roads, saving: float) -> tuple[int, list]:
     return tested, sorted(found, reverse=True)
 
 
-def cut_off(graph, changes, permits: bool) -> tuple[int, int]:
-    """Junctions residents reach today, and how many of those the plan cuts off.
+def cut_off(graph, changes, bans, permits: bool) -> tuple[int, list]:
+    """Junctions residents drive to and from today, and those the plan cuts off.
 
+    They obey turn bans and one-way streets, and may turn round on a side street.
     Without ``permits``, only on streets that need none today.
     """
     builder = TurnGraphBuilder(graph)
     free = {CarAccess.OPEN, CarAccess.DESTINATION}
+    banned = defaultdict(list)
+    for ban in bans:
+        if not ban.time_windows and VehicleClass.PERMIT not in ban.except_classes:
+            banned[ban.via_node_id].append(ban)
 
-    def reachable(planned) -> set:
-        roads = nx.DiGraph(
-            (u, v)
-            for u, v, edge in builder.road_graph(VehicleClass.PERMIT, planned).edges(data=True)
-            if permits or car_access(edge) in free
-        )
-        return max(nx.strongly_connected_components(roads), key=len)
+    def served(planned) -> set:
+        streets = {
+            (u, v, key): edge
+            for u, v, key, edge in builder.road_graph(VehicleClass.PERMIT, planned).edges(
+                keys=True, data=True
+            )
+            if u != v
+            and edge_allows_vehicle(edge, VehicleClass.PERMIT)
+            and (permits or car_access(edge) in free)
+        }
+        leaving = defaultdict(list)
+        for street in streets:
+            leaving[street[0]].append(street)
+        roads = nx.DiGraph()
+        roads.add_nodes_from(streets)
+        for street, edge in streets.items():
+            come = _osm_ids(edge.get("osmid"))
+            for after in leaving[street[1]]:
+                go = _osm_ids(streets[after].get("osmid"))
+                if after[1] == street[0]:
+                    legal = not is_main(edge)
+                else:
+                    legal = not any(
+                        ban.from_osm_id in come and (ban.to_osm_id in go) == (ban.kind == "no_turn")
+                        for ban in banned.get(street[1], ())
+                    )
+                if legal:
+                    roads.add_edge(street, after)
+        city = max(nx.strongly_connected_components(roads), key=len)
+        some = next(iter(city))
+        out = {street[0] for street in nx.ancestors(roads, some) | {some}}
+        into = {street[1] for street in nx.descendants(roads, some) | {some}}
+        return out & into
 
-    today = reachable([])
-    return len(today), len(today - reachable(changes))
+    today = served([])
+    return len(today), sorted(today - served(changes))
 
 
 def main() -> None:
@@ -262,8 +293,10 @@ def main() -> None:
     for gain, start, end in found[:20]:
         print(f"  {gain} s from node {start} to node {end}")
     for who, permits in (("residents", True), ("residents without a permit", False)):
-        today, lost = cut_off(graph, changes, permits)
-        print(f"{lost} of {today} junctions can no longer be reached by {who}")
+        today, lost = cut_off(graph, changes, bans, permits)
+        print(f"{len(lost)} of {today} junctions lose every legal way in or out for {who}")
+        if lost:
+            print("  " + ", ".join(map(str, lost[:20])))
 
 
 if __name__ == "__main__":

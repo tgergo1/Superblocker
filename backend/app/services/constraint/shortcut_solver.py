@@ -29,7 +29,13 @@ from app.services.constraint.closure_optimizer import (
     Closures,
     cheapest_closures,
 )
-from app.services.constraint.resident_access import AccessOnEach, ResidentAccess, Streets
+from app.services.constraint.resident_access import (
+    AccessOnEach,
+    LegalTurns,
+    ResidentAccess,
+    Streets,
+    TurnAccess,
+)
 from app.services.importers.timetable_delay import PeakDelays
 from app.services.network.car_access import CarAccess, car_access
 from app.services.network.junction_delay import (
@@ -185,7 +191,7 @@ class ShortcutSolver:
                 main |= {(u, v), (v, u)} - barred
         self._main = main
         self._read_roads(roads, list(turn_restrictions))
-        self._read_access(car, access if access is not None else car)
+        self._read_access(car, access if access is not None else car, list(turn_restrictions))
         self._build_main_routes()
         self.blocks = self._build_blocks()
 
@@ -267,7 +273,12 @@ class ShortcutSolver:
         self._way_in = np.where(np.isfinite(way_in[0]), way_in[0], way_in[1])
         self._way_out = np.where(np.isfinite(way_out[0]), way_out[0], way_out[1])
 
-    def _read_access(self, car: nx.MultiDiGraph, access: nx.MultiDiGraph) -> None:
+    def _read_access(
+        self,
+        car: nx.MultiDiGraph,
+        access: nx.MultiDiGraph,
+        restrictions: list[TurnRestriction],
+    ) -> None:
         self._joined: dict[int, dict[int, set[int]]] = {}
         self._access: set[Street] = {
             (u, v)
@@ -288,6 +299,31 @@ class ShortcutSolver:
         self._anchors: set[int] = max(
             nx.strongly_connected_components(roads), key=len, default=set()
         )
+        turns = TurnGraphBuilder(access, restrictions).build(VehicleClass.PERMIT).graph
+        self._turns = [
+            self._legal_turns(turns, {way for way in turns if way[:2] in ways})
+            for ways in (self._access, self._access_for_all)
+        ]
+
+    def _legal_turns(self, turns: nx.DiGraph, ways: set[State]) -> LegalTurns:
+        """The turns signs allow between some streets; on a side street anyone may turn round."""
+        found = LegalTurns()
+        main = {way for way in ways if way[:2] in self._main and self._anchors.issuperset(way[:2])}
+        back = {way[1::-1]: way for way in sorted(ways, reverse=True)}
+        for way in sorted(ways):
+            u, v = way[:2]
+            found.leaving[u].append(way)
+            found.arriving[v].append(way)
+            found.after[way] = [after for after in turns.successors(way) if after in ways]
+            if way[:2] not in self._main and (u, v) in back:
+                found.after[way].append(back[u, v])
+            for after in found.after[way]:
+                found.before[after].append(way)
+            if main.intersection(found.after[way]):
+                found.to_main.add(way)
+            if way in main:
+                found.from_main.update(found.after[way])
+        return found
 
     def _build_main_routes(self) -> None:
         """The main-road network, with a start and an end point at each junction."""
@@ -438,6 +474,21 @@ class ShortcutSolver:
         found = [item for block in self.blocks for item in self._shortcuts(block)]
         return sorted(found, key=lambda item: (-item.saving_seconds, item.path))
 
+    def review(self, closed: Collection[Street]) -> tuple[list[Shortcut], set[Street]]:
+        """Shortcuts left with these streets closed, and the closures that stop none."""
+        left: list[Shortcut] = []
+        idle: set[Street] = set()
+        for block in self.blocks:
+            shut = {index for index, item in enumerate(block.streets) if item in closed}
+            found = self._shortcuts(block, shut)
+            left += found
+            idle |= {
+                block.streets[item]
+                for item in shut
+                if len(list(self._found(block, shut - {item}))) <= len(found)
+            }
+        return left, idle
+
     # Closing
 
     def solve(self, *, max_rounds: int = MAX_ROUNDS, workers: int = 1) -> ShortcutDesign:
@@ -480,12 +531,18 @@ class ShortcutSolver:
                 for path, _seconds, _saving in self._found(block, closed)
             ]
 
-        networks = [
-            ResidentAccess(block.streets, ways, self._anchors, self._neighbours(ways))
-            for ways in (self._access, self._access_for_all)
-        ]
-        if networks[0].place == networks[1].place and networks[0].steps == networks[1].steps:
-            networks.pop()
+        networks: list[ResidentAccess] = []
+        for ways, turns in zip((self._access, self._access_for_all), self._turns, strict=True):
+            around = self._anchors, self._neighbours(ways)
+            for network in (
+                ResidentAccess(block.streets, ways, *around),
+                TurnAccess(block.streets, turns, *around),
+            ):
+                if all(
+                    (network.place, network.steps) != (other.place, other.steps)
+                    for other in networks
+                ):
+                    networks.append(network)
         return cheapest_closures(
             BlockProblem(
                 filter_cost=cost,

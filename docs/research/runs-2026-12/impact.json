@@ -1,10 +1,10 @@
 {
  "method": "static_user_equilibrium_frank_wolfe",
  "settings": {
-  "zone_size_m": 800.0,
-  "max_zones": 1000,
+  "zone_size_m": 400.0,
+  "max_zones": 4000,
   "connectors_per_zone": 8,
-  "peak_hour_trips": null,
+  "peak_hour_trips": 100347.85926172296,
   "target_peak_travel_time_index": 1.9,
   "traffic_counts": [
    {
@@ -12,154 +12,176 @@
     "lat": 47.53843,
     "lon": 19.05039,
     "vehicles_per_day": 101502.0,
-    "calibrate": true
+    "calibrate": false,
+    "delay_seconds": 0.0
    },
    {
     "name": "Margit h\u00edd",
     "lat": 47.51429,
     "lon": 19.04312,
     "vehicles_per_day": 51416.0,
-    "calibrate": true
+    "calibrate": false,
+    "delay_seconds": 269.32978406319114
    },
    {
     "name": "Erzs\u00e9bet h\u00edd",
     "lat": 47.49114,
     "lon": 19.0499,
     "vehicles_per_day": 70360.0,
-    "calibrate": true
+    "calibrate": false,
+    "delay_seconds": 88.33250217336484
    },
    {
     "name": "Szabads\u00e1g h\u00edd",
     "lat": 47.4857,
     "lon": 19.05497,
     "vehicles_per_day": 8740.0,
-    "calibrate": true
+    "calibrate": false,
+    "delay_seconds": 585.8017017395374
    },
    {
     "name": "Pet\u0151fi h\u00edd",
     "lat": 47.47895,
     "lon": 19.06349,
     "vehicles_per_day": 62174.0,
-    "calibrate": true
+    "calibrate": false,
+    "delay_seconds": 235.68602255021517
    },
    {
     "name": "R\u00e1k\u00f3czi h\u00edd",
     "lat": 47.46873,
     "lon": 19.06694,
     "vehicles_per_day": 84795.0,
-    "calibrate": true
+    "calibrate": false,
+    "delay_seconds": 124.45811363612992
    },
    {
     "name": "Visegr\u00e1di utca",
     "lat": 47.51172,
     "lon": 19.05353,
     "vehicles_per_day": 683.0,
-    "calibrate": false
+    "calibrate": false,
+    "delay_seconds": 0.0
    },
    {
     "name": "Heged\u0171s Gyula utca",
     "lat": 47.51219,
     "lon": 19.05232,
     "vehicles_per_day": 4457.0,
-    "calibrate": false
+    "calibrate": false,
+    "delay_seconds": 0.0
    },
    {
     "name": "Pann\u00f3nia utca",
     "lat": 47.51263,
     "lon": 19.05106,
     "vehicles_per_day": 6662.0,
-    "calibrate": false
+    "calibrate": false,
+    "delay_seconds": 0.0
    },
    {
     "name": "T\u00e1tra utca",
     "lat": 47.51334,
     "lon": 19.0504,
     "vehicles_per_day": 779.0,
-    "calibrate": false
+    "calibrate": false,
+    "delay_seconds": 0.0
    },
    {
     "name": "Katona J\u00f3zsef utca",
     "lat": 47.5149,
     "lon": 19.04843,
     "vehicles_per_day": 1646.0,
-    "calibrate": false
+    "calibrate": false,
+    "delay_seconds": 0.0
    },
    {
     "name": "Radn\u00f3ti Mikl\u00f3s utca",
     "lat": 47.51634,
     "lon": 19.04938,
     "vehicles_per_day": 3026.0,
-    "calibrate": false
+    "calibrate": false,
+    "delay_seconds": 0.0
    },
    {
     "name": "Ipoly utca",
     "lat": 47.52076,
     "lon": 19.05228,
     "vehicles_per_day": 1594.0,
-    "calibrate": false
+    "calibrate": false,
+    "delay_seconds": 0.0
    },
    {
     "name": "Gogol utca",
     "lat": 47.52156,
     "lon": 19.05276,
     "vehicles_per_day": 7254.0,
-    "calibrate": false
+    "calibrate": false,
+    "delay_seconds": 0.0
    },
    {
     "name": "K\u00e1rp\u00e1t utca",
     "lat": 47.52522,
     "lon": 19.05658,
     "vehicles_per_day": 11766.0,
-    "calibrate": false
+    "calibrate": false,
+    "delay_seconds": 0.0
    },
    {
     "name": "Pann\u00f3nia utca",
     "lat": 47.52518,
     "lon": 19.05874,
     "vehicles_per_day": 4934.0,
-    "calibrate": false
+    "calibrate": false,
+    "delay_seconds": 0.0
    },
    {
     "name": "Heged\u0171s Gyula utca",
     "lat": 47.52492,
     "lon": 19.05985,
     "vehicles_per_day": 3717.0,
-    "calibrate": false
+    "calibrate": false,
+    "delay_seconds": 0.0
    },
    {
     "name": "Visegr\u00e1di utca",
     "lat": 47.52463,
     "lon": 19.06108,
     "vehicles_per_day": 1301.0,
-    "calibrate": false
+    "calibrate": false,
+    "delay_seconds": 0.0
    },
    {
     "name": "Gogol utca",
     "lat": 47.51985,
     "lon": 19.06,
     "vehicles_per_day": 4932.0,
-    "calibrate": false
+    "calibrate": false,
+    "delay_seconds": 0.0
    },
    {
     "name": "Victor Hugo utca",
     "lat": 47.51733,
     "lon": 19.05955,
     "vehicles_per_day": 4747.0,
-    "calibrate": false
+    "calibrate": false,
+    "delay_seconds": 0.0
    },
    {
     "name": "Csan\u00e1dy utca",
     "lat": 47.51596,
     "lon": 19.05883,
     "vehicles_per_day": 7146.0,
-    "calibrate": false
+    "calibrate": false,
+    "delay_seconds": 0.0
    },
    {
     "name": "Radn\u00f3ti Mikl\u00f3s utca",
     "lat": 47.51379,
     "lon": 19.05728,
     "vehicles_per_day": 887.0,
-    "calibrate": false
+    "calibrate": false,
+    "delay_seconds": 0.0
    }
   ],
   "peak_hour_share_of_day": 0.07,
@@ -172,7 +194,8 @@
   "max_iterations": 50,
   "convergence_gap": 0.005,
   "route_perception_variance_s": 10.0,
-  "bpr_alpha": 1.0,
+  "route_perception_seed": 2026,
+  "bpr_alpha": 5.3259995099616,
   "bpr_beta": 2.0,
   "signal_saturation_flow_vph": 1900.0,
   "signal_used_share": 0.9,
@@ -190,146 +213,146 @@
   "priority_left_delay_s": 3.0,
   "dead_end_u_turn_s": 20.0,
   "gate_penalty_s": 600.0,
-  "external_trip_share": 0.15,
-  "external_peak_trips": 40653.846153846156,
+  "external_trip_share": 0.4051224698948592,
+  "external_peak_trips": null,
   "gateway_band_m": 300.0,
   "demand_elasticity": -0.5,
   "elastic_iterations": 4,
   "entry_charge": null
  },
- "base_peak_hour_trips": 106061.90547478132,
+ "base_peak_hour_trips": 100347.85926172296,
  "demand_calibrated": true,
- "zone_count": 777,
- "connector_count": 5281,
- "node_count": 24596,
- "link_count": 63430,
- "links_closed_by_plan": 3912,
+ "zone_count": 2484,
+ "connector_count": 14647,
+ "node_count": 24812,
+ "link_count": 63571,
+ "links_closed_by_plan": 3896,
  "junctions_cut_off_by_plan": 0,
  "baseline": {
   "name": "without_superblocks",
   "levels": [
    {
     "demand_multiplier": 1.0,
-    "trips": 106061.90547478132,
-    "served_trips": 106061.9054747813,
+    "trips": 100347.85926172297,
+    "served_trips": 100347.85926172297,
     "blocked_trips": 0.0,
-    "vehicle_km": 1005493.3739424758,
-    "vehicle_hours": 49001.90175560556,
-    "mean_trip_minutes": 27.720736226405197,
-    "mean_speed_kph": 20.519476549243368,
-    "travel_time_index": 1.9044050604808584,
-    "congested_km": 15.12681853396723,
-    "over_capacity_km": 8.36325650431007,
-    "relative_gap": 0.0046294883428944405,
-    "iterations": 22
+    "vehicle_km": 1000541.8545594681,
+    "vehicle_hours": 49213.02335733253,
+    "mean_trip_minutes": 29.425454844419097,
+    "mean_speed_kph": 20.33083493559417,
+    "travel_time_index": 1.9047109497807626,
+    "congested_km": 14.404041664869872,
+    "over_capacity_km": 8.088677260356318,
+    "relative_gap": 0.004353238480347184,
+    "iterations": 23
    }
   ],
   "capacity_multiplier": null,
   "capacity_trips": null,
   "capacity_reached": false,
-  "drivable_km": 7926.315471439241
+  "drivable_km": 7923.956701016316
  },
  "planned": {
   "name": "with_superblocks",
   "levels": [
    {
     "demand_multiplier": 1.0,
-    "trips": 106061.90547478132,
-    "served_trips": 106061.9054747813,
+    "trips": 100347.85926172297,
+    "served_trips": 100347.85926172297,
     "blocked_trips": 0.0,
-    "vehicle_km": 1019745.7179862226,
-    "vehicle_hours": 55921.056401328475,
-    "mean_trip_minutes": 31.634952899064224,
-    "mean_speed_kph": 18.23545160999493,
-    "travel_time_index": 2.173310401895633,
-    "congested_km": 27.665202587183447,
-    "over_capacity_km": 13.304312624212622,
-    "relative_gap": 0.004557623954535368,
-    "iterations": 20
+    "vehicle_km": 1015832.2067658677,
+    "vehicle_hours": 56566.30811690868,
+    "mean_trip_minutes": 33.82213145337253,
+    "mean_speed_kph": 17.958255374672706,
+    "travel_time_index": 2.1893080146008788,
+    "congested_km": 25.310932171454493,
+    "over_capacity_km": 12.646755539564346,
+    "relative_gap": 0.0042576689358932085,
+    "iterations": 19
    }
   ],
   "capacity_multiplier": null,
   "capacity_trips": null,
   "capacity_reached": false,
-  "drivable_km": 7329.784044237425
+  "drivable_km": 7335.002548789702
  },
  "capacity_change_percent": null,
- "mean_trip_minutes_change_percent": 14.12017574385549,
- "vehicle_km_change_percent": 1.4174478333819573,
- "vehicle_hours_change_percent": 14.12017574385549,
+ "mean_trip_minutes_change_percent": 14.941745615148294,
+ "vehicle_km_change_percent": 1.528207154625405,
+ "vehicle_hours_change_percent": 14.941745615148317,
  "planned_elastic": {
   "demand_multiplier": 1.0,
-  "trips": 101854.86429586448,
-  "served_trips": 101854.86429586449,
+  "trips": 95952.84166204196,
+  "served_trips": 95952.84166204196,
   "blocked_trips": 0.0,
-  "vehicle_km": 975815.9983029764,
-  "vehicle_hours": 51641.862470580665,
-  "mean_trip_minutes": 30.420851960829182,
-  "mean_speed_kph": 18.895832791833936,
-  "travel_time_index": 2.0899020843161398,
-  "congested_km": 20.276747916118023,
-  "over_capacity_km": 9.94647316596139,
-  "relative_gap": 0.004647842569588619,
-  "iterations": 19
+  "vehicle_km": 971013.3740823437,
+  "vehicle_hours": 52030.68574609213,
+  "mean_trip_minutes": 32.5351609258332,
+  "mean_speed_kph": 18.662321285190316,
+  "travel_time_index": 2.10600235734562,
+  "congested_km": 19.897148703230346,
+  "over_capacity_km": 9.54827746537146,
+  "relative_gap": 0.004980803572649335,
+  "iterations": 17
  },
- "trips_not_made_share": 0.0396659022868221,
- "elastic_mean_trip_minutes_change_percent": 9.740418552996477,
- "elastic_vehicle_km_change_percent": -2.951523740344131,
+ "trips_not_made_share": 0.04379782121926601,
+ "elastic_mean_trip_minutes_change_percent": 10.568081607764523,
+ "elastic_vehicle_km_change_percent": -2.951248900039838,
  "demand_source": "residents (Meta High Resolution Settlement Layer (CC BY 4.0)) and jobs (jobs estimated from Overture Maps places and buildings (CDLA, ODbL))",
- "external_trip_share": 0.3842229095222014,
+ "external_trip_share": 0.4051224698948592,
  "gateway_count": 19,
  "turn_model": true,
- "movements": 128251,
- "turn_restrictions_applied": 2942,
- "signalised_junctions": 2133,
- "destination_gates": 51,
+ "movements": 128250,
+ "turn_restrictions_applied": 2938,
+ "signalised_junctions": 2136,
+ "destination_gates": 70,
  "environment": {
-  "background_no2": 15.299301682341712,
-  "near_coefficient": 2.0461706946962512,
-  "urban_coefficient": 0.2141954451253188,
-  "r_squared": 0.5507633713422689,
-  "rmse": 3.5854992750710353,
-  "leave_one_out_rmse": 5.327284449248275,
+  "background_no2": 17.20902868703817,
+  "near_coefficient": 3.877225936234699,
+  "urban_coefficient": 0.11298572406640311,
+  "r_squared": 0.6238986044118888,
+  "rmse": 3.280684991529417,
+  "leave_one_out_rmse": 4.997832917431692,
   "residents": 2083187.5867224932,
   "scenarios": {
    "today": {
     "name": "today",
-    "vehicle_km": 1005493.6811,
-    "nox_kg_per_hour": 423.56138866579334,
-    "population_weighted_no2": 22.192255618386838,
-    "residents_no2_over_40": 2513.584326028824,
-    "residents_no2_over_20": 1456946.585150838,
+    "vehicle_km": 1000539.15643,
+    "nox_kg_per_hour": 422.66984163818864,
+    "population_weighted_no2": 21.97276139170676,
+    "residents_no2_over_40": 10427.796321630478,
+    "residents_no2_over_20": 1446676.986035347,
     "residents_no2_over_10": 2083187.5867224932,
-    "population_weighted_noise_db": 55.26619169187134,
-    "residents_noise_over_55": 1194853.4010987282,
-    "residents_noise_over_65": 79706.45755517483,
-    "residents_noise_over_70": 7130.518416643143
+    "population_weighted_noise_db": 55.31329243969551,
+    "residents_noise_over_55": 1201389.9093611836,
+    "residents_noise_over_65": 79219.13645005226,
+    "residents_noise_over_70": 6868.091562867165
    },
    "plan": {
     "name": "plan",
-    "vehicle_km": 1019741.3375499999,
-    "nox_kg_per_hour": 472.518194675567,
-    "population_weighted_no2": 23.022927935547624,
-    "residents_no2_over_40": 8318.073875904083,
-    "residents_no2_over_20": 1537148.4072442055,
+    "vehicle_km": 1015828.2469,
+    "nox_kg_per_hour": 473.8830606824817,
+    "population_weighted_no2": 22.571809110545306,
+    "residents_no2_over_40": 28049.840200662613,
+    "residents_no2_over_20": 1511982.1326287985,
     "residents_no2_over_10": 2083187.5867224932,
-    "population_weighted_noise_db": 54.51072386338684,
-    "residents_noise_over_55": 1032383.2855391502,
-    "residents_noise_over_65": 90646.6131477356,
-    "residents_noise_over_70": 8882.289606332779
+    "population_weighted_noise_db": 54.574296925762134,
+    "residents_noise_over_55": 1034936.7108229995,
+    "residents_noise_over_65": 91320.42964172363,
+    "residents_noise_over_70": 8942.719416499138
    },
    "plan_with_response": {
     "name": "plan_with_response",
-    "vehicle_km": 975812.51443,
-    "nox_kg_per_hour": 442.7181001093809,
-    "population_weighted_no2": 22.52540134205193,
-    "residents_no2_over_40": 5561.998760938644,
-    "residents_no2_over_20": 1489524.9119933844,
+    "vehicle_km": 971009.98156,
+    "nox_kg_per_hour": 442.3373929255472,
+    "population_weighted_no2": 22.205581853869884,
+    "residents_no2_over_40": 22510.8089056015,
+    "residents_no2_over_20": 1456797.0056353807,
     "residents_no2_over_10": 2083187.5867224932,
-    "population_weighted_noise_db": 54.39324636040409,
-    "residents_noise_over_55": 1014119.2947170734,
-    "residents_noise_over_65": 87342.28038406372,
-    "residents_noise_over_70": 8461.460006475449
+    "population_weighted_noise_db": 54.453998989705845,
+    "residents_noise_over_55": 1016309.5686193705,
+    "residents_noise_over_65": 87501.75788998604,
+    "residents_noise_over_70": 8462.71796822548
    }
   },
   "stations": [
@@ -338,97 +361,97 @@
     "lon": 19.069867,
     "lat": 47.522693,
     "measured": 20.7,
-    "modelled": 25.45646808918675,
-    "left_out": 28.68937983589734
+    "modelled": 23.36219564829089,
+    "left_out": 28.188831640339725
    },
    {
     "name": "Budapest K\u0151rak\u00e1s park",
     "lon": 19.144177,
     "lat": 47.544291,
     "measured": 18.32,
-    "modelled": 21.35778318661182,
-    "left_out": 22.057934491313883
+    "modelled": 20.44695365857658,
+    "left_out": 21.021654569596887
    },
    {
     "name": "Budapest Szena",
     "lon": 19.02806699981771,
     "lat": 47.508056000192234,
     "measured": 28.32,
-    "modelled": 26.35544329254401,
-    "left_out": 25.933249372028726
+    "modelled": 27.13506764792778,
+    "left_out": 26.85333161847709
    },
    {
     "name": "Budapest Pesthidegkut",
     "lon": 18.9600080000324,
     "lat": 47.5619440001522,
     "measured": 12.56,
-    "modelled": 17.6551956394143,
-    "left_out": 21.30108013176035
+    "modelled": 18.466534778369486,
+    "left_out": 21.571734652213735
    },
    {
     "name": "Budapest Gilice t\u00e9r",
     "lon": 19.18111,
     "lat": 47.43,
     "measured": 24.28,
-    "modelled": 19.70966966794133,
-    "left_out": 18.553704841733285
+    "modelled": 19.56465993403389,
+    "left_out": 18.34409411710691
    },
    {
     "name": "Budapest Gergely utca",
     "lon": 19.157219,
     "lat": 47.466982,
     "measured": 24.73,
-    "modelled": 22.611160318389253,
-    "left_out": 22.327126556669473
+    "modelled": 21.68990545068378,
+    "left_out": 21.157704910768963
    },
    {
     "name": "Budapest Erzs\u00e9bet t\u00e9r",
     "lon": 19.051903,
     "lat": 47.498948,
     "measured": 32.25,
-    "modelled": 27.052468806845777,
-    "left_out": 24.991297186011735
+    "modelled": 28.6564066482607,
+    "left_out": 27.531609184492734
    },
    {
     "name": "Budapest Teleki",
     "lon": 19.087781000058193,
     "lat": 47.49194400023793,
     "measured": 26.47,
-    "modelled": 28.901105641601635,
-    "left_out": 29.86953270410705
+    "modelled": 28.707521334131158,
+    "left_out": 29.435247491280734
    },
    {
     "name": "Budapest Budat\u00e9t\u00e9ny",
     "lon": 19.0099,
     "lat": 47.40605,
     "measured": 21.61,
-    "modelled": 18.938342866665785,
-    "left_out": 18.020552488208732
+    "modelled": 19.14655492987748,
+    "left_out": 18.297111425776034
    },
    {
     "name": "Budapest Kosztol\u00e1nyi D. t\u00e9r",
     "lon": 19.04094,
     "lat": 47.474775,
     "measured": 27.73,
-    "modelled": 28.932362490799328,
-    "left_out": 30.59360115347792
+    "modelled": 29.79419996984823,
+    "left_out": 31.337203659186585
    }
   ],
   "no2_better_residents": {
-   "plan": 2803.0741715431213,
-   "plan_with_response": 12124.202632546425
+   "plan": 55185.82989132404,
+   "plan_with_response": 104554.06974577904
   },
   "no2_worse_residents": {
-   "plan": 578812.6045875549,
-   "plan_with_response": 158298.90642738342
+   "plan": 333878.99068689346,
+   "plan_with_response": 212149.6740860939
   },
   "noise_better_residents": {
-   "plan": 251284.81456542015,
-   "plan_with_response": 268964.4354054928
+   "plan": 245330.61485743523,
+   "plan_with_response": 262827.0592377186
   },
   "noise_worse_residents": {
-   "plan": 25503.593222379684,
-   "plan_with_response": 20672.45870232582
+   "plan": 18551.439607560635,
+   "plan_with_response": 14964.780876457691
   },
   "limitations": [
    "NO2 is fitted to measured annual means at the stations; the emission factors set only how traffic is spread by speed and road type.",
@@ -436,69 +459,69 @@
   ]
  },
  "entry_charge": null,
- "bpr_alpha": 5.11168181080046,
+ "bpr_alpha": 5.3259995099616,
  "traffic_counts": [
   {
    "name": "\u00c1rp\u00e1d h\u00edd",
    "calibrated": true,
    "counted_vph": 7105.14,
-   "modelled_before_fit_vph": 5732.055918992825,
-   "modelled_vph": 6512.773772279043,
-   "planned_vph": 6587.2993219176415,
+   "modelled_before_fit_vph": 5676.580391678203,
+   "modelled_vph": 6484.432442281184,
+   "planned_vph": 6555.4242807669925,
    "delay_seconds": 0.0
   },
   {
    "name": "Margit h\u00edd",
    "calibrated": true,
    "counted_vph": 3599.1200000000003,
-   "modelled_before_fit_vph": 4393.372127454466,
-   "modelled_vph": 3933.9603332498664,
-   "planned_vph": 3617.584058904061,
-   "delay_seconds": 240.63429861624388
+   "modelled_before_fit_vph": 4453.935788266888,
+   "modelled_vph": 3945.6446789626552,
+   "planned_vph": 3628.9405300338617,
+   "delay_seconds": 269.32978406319114
   },
   {
    "name": "Erzs\u00e9bet h\u00edd",
    "calibrated": true,
    "counted_vph": 4925.200000000001,
-   "modelled_before_fit_vph": 4014.8593030934667,
-   "modelled_vph": 5067.694673431109,
-   "planned_vph": 5087.941388778096,
-   "delay_seconds": 66.09138244669595
+   "modelled_before_fit_vph": 4095.38180070576,
+   "modelled_vph": 5137.952654367461,
+   "planned_vph": 5150.109678938121,
+   "delay_seconds": 88.33250217336484
   },
   {
    "name": "Szabads\u00e1g h\u00edd",
    "calibrated": true,
    "counted_vph": 611.8000000000001,
-   "modelled_before_fit_vph": 2376.922083133742,
-   "modelled_vph": 574.4177068466411,
-   "planned_vph": 888.4293812570438,
-   "delay_seconds": 555.1379150883604
+   "modelled_before_fit_vph": 2383.8770806294547,
+   "modelled_vph": 617.4158997101287,
+   "planned_vph": 836.672623665955,
+   "delay_seconds": 585.8017017395374
   },
   {
    "name": "Pet\u0151fi h\u00edd",
    "calibrated": true,
    "counted_vph": 4352.18,
-   "modelled_before_fit_vph": 4616.2901081067375,
-   "modelled_vph": 4677.530847026992,
-   "planned_vph": 4718.755908200082,
-   "delay_seconds": 204.80112766679756
+   "modelled_before_fit_vph": 4635.896978756453,
+   "modelled_vph": 4609.296212838588,
+   "planned_vph": 4650.873805017289,
+   "delay_seconds": 235.68602255021517
   },
   {
    "name": "R\u00e1k\u00f3czi h\u00edd",
    "calibrated": true,
    "counted_vph": 5935.650000000001,
-   "modelled_before_fit_vph": 5395.590459218766,
-   "modelled_vph": 5762.668883584388,
-   "planned_vph": 5772.556389992285,
-   "delay_seconds": 124.0665390534595
+   "modelled_before_fit_vph": 5283.417959963245,
+   "modelled_vph": 5734.3481081859845,
+   "planned_vph": 5707.410613344609,
+   "delay_seconds": 124.45811363612992
   },
   {
    "name": "Visegr\u00e1di utca",
    "calibrated": false,
    "counted_vph": 47.81,
    "modelled_before_fit_vph": null,
-   "modelled_vph": 240.66160236807008,
-   "planned_vph": 203.17764139265878,
+   "modelled_vph": 161.65968077399654,
+   "planned_vph": 17.86646909720473,
    "delay_seconds": 0.0
   },
   {
@@ -506,8 +529,8 @@
    "calibrated": false,
    "counted_vph": 311.99,
    "modelled_before_fit_vph": null,
-   "modelled_vph": 356.5185194088972,
-   "planned_vph": 61.838512425347226,
+   "modelled_vph": 345.7452219302493,
+   "planned_vph": 22.38808283249452,
    "delay_seconds": 0.0
   },
   {
@@ -515,8 +538,8 @@
    "calibrated": false,
    "counted_vph": 466.34000000000003,
    "modelled_before_fit_vph": null,
-   "modelled_vph": 267.3249338929504,
-   "planned_vph": 494.2854629800204,
+   "modelled_vph": 326.63435098762915,
+   "planned_vph": 300.1846843598168,
    "delay_seconds": 0.0
   },
   {
@@ -524,7 +547,7 @@
    "calibrated": false,
    "counted_vph": 54.53000000000001,
    "modelled_before_fit_vph": null,
-   "modelled_vph": 197.63360541417492,
+   "modelled_vph": 174.64660099065998,
    "planned_vph": 0.0,
    "delay_seconds": 0.0
   },
@@ -533,7 +556,7 @@
    "calibrated": false,
    "counted_vph": 115.22000000000001,
    "modelled_before_fit_vph": null,
-   "modelled_vph": 197.54064752405944,
+   "modelled_vph": 216.63061238442,
    "planned_vph": 0.0,
    "delay_seconds": 0.0
   },
@@ -542,8 +565,8 @@
    "calibrated": false,
    "counted_vph": 211.82000000000002,
    "modelled_before_fit_vph": null,
-   "modelled_vph": 112.82964074676718,
-   "planned_vph": 84.72742938423255,
+   "modelled_vph": 201.62755581734862,
+   "planned_vph": 0.0,
    "delay_seconds": 0.0
   },
   {
@@ -551,8 +574,8 @@
    "calibrated": false,
    "counted_vph": 111.58000000000001,
    "modelled_before_fit_vph": null,
-   "modelled_vph": 42.90019069373209,
-   "planned_vph": 37.56282996707174,
+   "modelled_vph": 172.56285522317853,
+   "planned_vph": 116.74548523219033,
    "delay_seconds": 0.0
   },
   {
@@ -560,8 +583,8 @@
    "calibrated": false,
    "counted_vph": 507.78000000000003,
    "modelled_before_fit_vph": null,
-   "modelled_vph": 153.22092297545916,
-   "planned_vph": 133.90205253678542,
+   "modelled_vph": 93.49424710559555,
+   "planned_vph": 16.318519817675078,
    "delay_seconds": 0.0
   },
   {
@@ -569,7 +592,7 @@
    "calibrated": false,
    "counted_vph": 823.6200000000001,
    "modelled_before_fit_vph": null,
-   "modelled_vph": 421.9659647276866,
+   "modelled_vph": 410.61778456707725,
    "planned_vph": 0.0,
    "delay_seconds": 0.0
   },
@@ -578,7 +601,7 @@
    "calibrated": false,
    "counted_vph": 345.38000000000005,
    "modelled_before_fit_vph": null,
-   "modelled_vph": 241.81543081063896,
+   "modelled_vph": 229.73148725652769,
    "planned_vph": 0.0,
    "delay_seconds": 0.0
   },
@@ -587,7 +610,7 @@
    "calibrated": false,
    "counted_vph": 260.19,
    "modelled_before_fit_vph": null,
-   "modelled_vph": 24.38637077793751,
+   "modelled_vph": 53.88328116342471,
    "planned_vph": 0.0,
    "delay_seconds": 0.0
   },
@@ -596,7 +619,7 @@
    "calibrated": false,
    "counted_vph": 91.07000000000001,
    "modelled_before_fit_vph": null,
-   "modelled_vph": 250.78162555324116,
+   "modelled_vph": 338.16174021671617,
    "planned_vph": 0.0,
    "delay_seconds": 0.0
   },
@@ -605,8 +628,8 @@
    "calibrated": false,
    "counted_vph": 345.24,
    "modelled_before_fit_vph": null,
-   "modelled_vph": 292.45368627347943,
-   "planned_vph": 278.48800478466956,
+   "modelled_vph": 349.40481448384423,
+   "planned_vph": 221.06180134258034,
    "delay_seconds": 0.0
   },
   {
@@ -614,8 +637,8 @@
    "calibrated": false,
    "counted_vph": 332.29,
    "modelled_before_fit_vph": null,
-   "modelled_vph": 219.32294230072696,
-   "planned_vph": 259.0330174429187,
+   "modelled_vph": 190.8467015821286,
+   "planned_vph": 388.83043578964754,
    "delay_seconds": 0.0
   },
   {
@@ -623,8 +646,8 @@
    "calibrated": false,
    "counted_vph": 500.22,
    "modelled_before_fit_vph": null,
-   "modelled_vph": 251.19307447284712,
-   "planned_vph": 153.88380279791974,
+   "modelled_vph": 211.67010396947953,
+   "planned_vph": 117.15323254782706,
    "delay_seconds": 0.0
   },
   {
@@ -632,33 +655,32 @@
    "calibrated": false,
    "counted_vph": 62.09,
    "modelled_before_fit_vph": null,
-   "modelled_vph": 16.185412276077187,
-   "planned_vph": 45.85307189000431,
+   "modelled_vph": 63.654630754773734,
+   "planned_vph": 70.2799504320155,
    "delay_seconds": 0.0
   }
  ],
  "limitations": [
   "Static peak-hour equilibrium with BPR link delays and fixed junction delays: queues spilling back between junctions are not modelled (export to SUMO for that).",
-  "7% of residents live too far from a drivable junction to be given a zone and generate no car trips.",
-  "38% of peak trips enter or leave through the area's main-road gateways; that share is an input, not a result.",
+  "9% of residents live too far from a drivable junction to be given a zone and generate no car trips.",
+  "41% of peak trips enter or leave through the area's main-road gateways; that share is an input, not a result.",
   "Trips between zones respond to the plan's change in their travel time with an elasticity of -0.5; trips not made are counted as switching mode, time or destination, which is not modelled further.",
   "Junction delays are typical values by control type (signals or priority), not timed signal plans; turn restrictions come only from the supplied data.",
-  "Trips, congestion and a constant delay on each of 6 counted streets are fitted to their traffic counts and to a travel time index of 1.9. Other streets are not checked, and trips inside one zone are left out, so traffic on a single residential street is not a forecast.",
   "At least one network never reached the breakdown threshold in the tested range; its capacity is higher than the largest demand level."
  ],
- "processing_time_seconds": 1140.0540353929991,
- "superblocks_simulated": 565,
- "wall_seconds": 1140.9,
+ "processing_time_seconds": 2441.9541374109995,
+ "superblocks_simulated": 566,
+ "wall_seconds": 2442.5,
  "link_summary": {
-  "boundary_vkm_today": 692438.6,
-  "boundary_vkm_plan": 842470.3,
-  "boundary_vkm_plan_response": 807924.4,
-  "interior_vkm_today": 313055.1,
-  "interior_vkm_plan": 177271.0,
-  "interior_vkm_plan_response": 167888.1,
-  "gated_links": 43,
-  "gated_vkm_plan": 8.5,
-  "main_km_over_10pct": 655.8,
-  "main_km_over_10pct_response": 593.3
+  "boundary_vkm_today": 688818.4,
+  "boundary_vkm_plan": 841189.2,
+  "boundary_vkm_plan_response": 805577.3,
+  "interior_vkm_today": 311720.8,
+  "interior_vkm_plan": 174639.0,
+  "interior_vkm_plan_response": 165432.7,
+  "gated_links": 54,
+  "gated_vkm_plan": 38.8,
+  "main_km_over_10pct": 675.6,
+  "main_km_over_10pct_response": 618.2
  }
 }

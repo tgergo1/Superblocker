@@ -5,4 +5,4 @@
 All numbers come from the December 2026 run described in `../research/december-2026-runs.md`. When the plan is rerun, update the paper from that one run and never mix runs.
 
 - Rebuild with `latexmk -pdf superblocks-budapest.tex` (needs TeX Live with the latex-extra and science packages).
-- Redraw the maps with `python figures.py --plan <plan.pkl>` (needs matplotlib).
+- Redraw the maps with `python figures.py --plan <plan.pkl> --divisions <plan.geojson>` (needs matplotlib; `propose_divisions.py --apply` writes both files).

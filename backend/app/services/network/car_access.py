@@ -6,6 +6,9 @@ those tags makes a street look open to everybody, so the plan would close it a
 second time and the traffic model would send cars over a bus-only bridge. The
 "lanes" tag counts both directions and the bus lanes too, so it cannot be read
 as the number of lanes a driver has.
+
+A street can also be shut at one point by bollards or a gate. OpenStreetMap maps
+those on a point of the street, not on the street itself.
 """
 
 from __future__ import annotations
@@ -38,6 +41,9 @@ ROAD_HIERARCHY = {
 
 # Most specific first: "vehicle=no, motorcar=destination" lets cars in.
 CAR_ACCESS_TAGS = ("motorcar", "motor_vehicle", "vehicle", "access")
+DIRECTED_ACCESS_TAGS = tuple(
+    f"{tag}{direction}" for tag in CAR_ACCESS_TAGS for direction in (":forward", ":backward")
+)
 CAR_ACCESS_ATTRIBUTE = "car_access"
 CAR_LANES_ATTRIBUTE = "car_lanes"
 # "psv:lanes=yes|designated" lists the lanes one by one; "lanes:psv=1" counts them.
@@ -48,6 +54,12 @@ LANE_TAGS = tuple(
     for tag in ("lanes", *LISTED_LANE_TAGS, *COUNTED_BUS_LANE_TAGS)
     for direction in ("", ":forward", ":backward")
 )
+# What stands on a street and lets no car pass, unless its own tags say otherwise.
+# Gates are taken as open, as route planners do, because many of them are.
+SOLID_BARRIERS = frozenset(
+    {"block", "bollard", "chain", "cycle_barrier", "fence", "jersey_barrier", "planter"}
+)
+GATES = frozenset({"gate", "lift_gate", "sliding_gate", "swing_gate"})
 
 
 class CarAccess(StrEnum):
@@ -74,7 +86,9 @@ def car_access(data: Mapping[str, Any]) -> CarAccess:
     known = data.get(CAR_ACCESS_ATTRIBUTE)
     if known:
         return CarAccess(known)
-    for tag in CAR_ACCESS_TAGS:
+    # A rule for this direction of the street goes before one for both.
+    direction = ":backward" if data.get("reversed") is True else ":forward"
+    for tag in (*(tag + direction for tag in CAR_ACCESS_TAGS), *CAR_ACCESS_TAGS):
         value = data.get(tag)
         if not value:
             continue
@@ -89,6 +103,42 @@ def car_access(data: Mapping[str, Any]) -> CarAccess:
             # A street merged from several ways is as open as its strictest part.
             return max(meanings, key=_STRICTNESS.index)
     return CarAccess.OPEN
+
+
+def barrier_access(node: Mapping[str, Any]) -> CarAccess:
+    """Who may drive past the barrier on this point of a street, if there is one."""
+    kind = node.get("barrier")
+    if kind not in SOLID_BARRIERS | GATES:
+        return CarAccess.OPEN
+    if any(node.get(tag) for tag in CAR_ACCESS_TAGS):
+        return car_access(node)
+    return CarAccess.CLOSED if kind in SOLID_BARRIERS else CarAccess.OPEN
+
+
+def _shut_at_barriers(graph: nx.MultiDiGraph) -> None:
+    """Give the shorter piece of street beside each barrier the barrier's access.
+
+    Both ends of the street stay reachable from their own side. A barrier where
+    several streets meet, or at the end of one, stops nobody.
+    """
+    for node, data in graph.nodes(data=True):
+        access = barrier_access(data)
+        beside = set(graph.predecessors(node)) | set(graph.successors(node))
+        if access == CarAccess.OPEN or len(beside) != 2:
+            continue
+
+        def pieces(other: int, node: int = node) -> list[dict[str, Any]]:
+            return [
+                piece
+                for a, b in ((node, other), (other, node))
+                for piece in (graph.get_edge_data(a, b) or {}).values()
+            ]
+
+        nearest = min(sorted(beside), key=lambda other: pieces(other)[0].get("length", 0.0))
+        for piece in pieces(nearest):
+            piece[CAR_ACCESS_ATTRIBUTE] = max(
+                CarAccess(piece[CAR_ACCESS_ATTRIBUTE]), access, key=_STRICTNESS.index
+            ).value
 
 
 def _number(value: Any) -> float | None:
@@ -128,9 +178,12 @@ def car_lanes(data: Mapping[str, Any]) -> float:
 
 def keep_access_tags() -> None:
     """Make OSMnx keep the tags read here; by default it drops most of them."""
-    wanted = (*CAR_ACCESS_TAGS, *LANE_TAGS)
+    wanted = (*CAR_ACCESS_TAGS, *DIRECTED_ACCESS_TAGS, *LANE_TAGS)
     missing = [tag for tag in wanted if tag not in ox.settings.useful_tags_way]
     ox.settings.useful_tags_way = [*ox.settings.useful_tags_way, *missing]
+    wanted = ("barrier", *CAR_ACCESS_TAGS)
+    missing = [tag for tag in wanted if tag not in ox.settings.useful_tags_node]
+    ox.settings.useful_tags_node = [*ox.settings.useful_tags_node, *missing]
 
 
 def simplify_by_access(graph: nx.MultiDiGraph) -> nx.MultiDiGraph:
@@ -144,9 +197,10 @@ def simplify_by_access(graph: nx.MultiDiGraph) -> nx.MultiDiGraph:
     for _u, _v, data in graph.edges(data=True):
         data[CAR_ACCESS_ATTRIBUTE] = car_access(data).value
         data[CAR_LANES_ATTRIBUTE] = car_lanes(data)
-        for tag in LANE_TAGS:
+        for tag in (*LANE_TAGS, *DIRECTED_ACCESS_TAGS):
             if tag != "lanes":
                 data.pop(tag, None)
+    _shut_at_barriers(graph)
     merged = ox.simplify_graph(
         graph,
         edge_attrs_differ=[CAR_ACCESS_ATTRIBUTE],

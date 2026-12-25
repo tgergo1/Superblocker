@@ -696,6 +696,29 @@ def test_counts_set_trips_congestion_and_street_delays():
     assert result.baseline.levels[0].travel_time_index == pytest.approx(1.3, abs=0.06)
     assert any("fitted to their traffic counts" in note for note in result.limitations)
 
+    # The fitted values give the same traffic again, without another fit.
+    again = settings.model_copy(
+        update={
+            "peak_hour_trips": result.base_peak_hour_trips,
+            "bpr_alpha": result.bpr_alpha,
+            "external_trip_share": result.external_trip_share,
+            "external_peak_trips": None,
+            "traffic_counts": [
+                TrafficCount(
+                    **count,
+                    **{"calibrate": False, "delay_seconds": item.delay_seconds},
+                )
+                for count, item in zip(counts[:2], (first, second), strict=True)
+            ],
+        }
+    )
+    repeated = CapacitySimulator(graph, settings=again).run()
+    assert [item.modelled_vph for item in repeated.traffic_counts] == pytest.approx(
+        [first.modelled_vph, second.modelled_vph], rel=1e-6
+    )
+    indices = [item.baseline.levels[0].travel_time_index for item in (result, repeated)]
+    assert indices[1] == pytest.approx(indices[0], rel=1e-6)
+
 
 def test_counts_can_be_fitted_without_trips_from_outside():
     graph = grid_city()

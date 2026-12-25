@@ -5,6 +5,7 @@ from app.models.schemas import VehicleClass
 from app.services.constraint.shortcut_solver import ShortcutSolver
 from app.services.network.car_access import (
     CarAccess,
+    barrier_access,
     car_access,
     car_lanes,
     simplify_by_access,
@@ -88,3 +89,42 @@ def test_signed_street_is_a_shortcut_only_for_drivers_who_ignore_the_sign():
 )
 def test_car_lanes_leave_out_the_other_direction_and_bus_lanes(tags, expected):
     assert car_lanes(tags) == expected
+
+
+@pytest.mark.parametrize(
+    ("tags", "expected"),
+    [
+        ({}, CarAccess.OPEN),
+        ({"barrier": "bollard"}, CarAccess.CLOSED),
+        ({"barrier": "bollard", "motor_vehicle": "permit"}, CarAccess.PERMIT),
+        ({"barrier": "block", "access": "yes", "motor_vehicle": "no"}, CarAccess.CLOSED),
+        ({"barrier": "gate"}, CarAccess.OPEN),
+        ({"barrier": "lift_gate", "access": "private"}, CarAccess.PERMIT),
+        ({"barrier": "height_restrictor"}, CarAccess.OPEN),
+        ({"barrier": "toll_booth", "access": "no"}, CarAccess.OPEN),
+    ],
+)
+def test_barriers_say_who_may_pass(tags, expected):
+    assert barrier_access(tags) == expected
+
+
+def test_a_bollard_shuts_the_street_but_leaves_both_ends_open():
+    graph = nx.MultiDiGraph(crs="EPSG:4326", simplified=False)
+    for node in range(1, 5):
+        graph.add_node(node, x=node / 1000, y=0.0)
+    graph.nodes[3]["barrier"] = "bollard"
+    for u, v, length in ((1, 2, 80.0), (2, 3, 80.0), (3, 4, 20.0)):
+        for a, b in ((u, v), (v, u)):
+            graph.add_edge(a, b, osmid=7, highway="residential", length=length)
+    result = simplify_by_access(graph)
+    assert set(result.nodes) == {1, 3, 4}
+    for a, b in ((1, 3), (3, 1)):
+        assert car_access(result.edges[a, b, 0]) == CarAccess.OPEN
+    for a, b in ((3, 4), (4, 3)):
+        assert car_access(result.edges[a, b, 0]) == CarAccess.CLOSED
+
+
+def test_a_rule_for_one_direction_holds_for_that_direction_only():
+    tags = {"vehicle:backward": "no", "vehicle": "destination"}
+    assert car_access(tags) == CarAccess.DESTINATION
+    assert car_access({**tags, "reversed": True}) == CarAccess.CLOSED
