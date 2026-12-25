@@ -371,7 +371,7 @@ class Book:
     def pockets(self, number: int) -> list[list[int]]:
         """Side streets that stay joined by car inside the area, without the main roads."""
         closed = {street(c.u, c.v) for c in self.areas[number].modifications}
-        inner = nx.Graph()
+        inner = nx.MultiGraph()  # two streets can join the same junctions
         for index in self.streets_in[number]:
             (u, v), data = self.line_keys[index]
             if (u, v) in closed or car_access(data) == CarAccess.CLOSED:
