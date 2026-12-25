@@ -1,4 +1,5 @@
 import networkx as nx
+from shapely.geometry import LineString
 
 from app.models.schemas import (
     Coordinates,
@@ -71,6 +72,38 @@ def test_modal_filter_permissions_are_vehicle_class_specific():
 
     assert (2, 3, 0) not in car_graph.graph
     assert (2, 3, 0) in emergency_graph.graph
+
+
+def test_a_bus_gate_stays_open_beside_a_bollard_on_the_next_street():
+    # Two streets join junctions 2 and 3: one straight, one around a square, both two-way.
+    graph = junction_graph()
+    around = LineString([(2, 0), (2.5, 1), (3, 0)])
+    graph.add_edge(3, 2, key=0, osmid=20, length=100)
+    graph.add_edge(2, 3, key=1, osmid=21, length=150, geometry=around)
+    graph.add_edge(3, 2, key=1, osmid=21, length=150, geometry=around.reverse())
+
+    def closure(key, *classes):
+        return StreetModification(
+            u=2,
+            v=3,
+            key=key,
+            osm_id=20 + key,
+            modification_type=ModificationType.MODAL_FILTER,
+            filter_location=Coordinates(lat=0, lon=0),
+            allowed_vehicle_classes=[VehicleClass.EMERGENCY, *classes],
+        )
+
+    def left(vehicle, *closures):
+        streets = TurnGraphBuilder(graph).road_graph(vehicle, closures).edges(keys=True)
+        return {(u, v, key) for u, v, key in streets if {u, v} == {2, 3}}
+
+    bus_gate, bollard = closure(0, VehicleClass.BUS), closure(1)
+    for pair in ((bus_gate, bollard), (bollard, bus_gate)):
+        assert left(VehicleClass.BUS, *pair) == {(2, 3, 0), (3, 2, 0)}
+        assert left(VehicleClass.CAR, *pair) == set()
+        assert len(left(VehicleClass.EMERGENCY, *pair)) == 4
+    # A closure on its own shuts everything between its junctions.
+    assert left(VehicleClass.BUS, bollard) == set()
 
 
 def test_sector_validation_uses_legal_turn_paths():

@@ -60,9 +60,9 @@ The streets are those of 25 December 2026: a response of 31 August, plus 116 dai
 | Stage | Neighbourhoods | Closures | With a camera | Trial | Permanent | Residents relieved | Share so far |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | 1. Pilots with counts | 5 | 65 | 7 | €425,000 | €744,000 | 41,505 | 5% |
-| 2. Best value, to half of the residents | 149 | 808 | 15 | €2,582,500 | €6,944,000 | 396,480 | 50% |
-| 3. Best value, to 80% of the residents | 91 | 732 | 72 | €4,530,000 | €8,160,000 | 281,060 | 82% |
-| 4. The rest | 129 | 679 | 139 | €6,910,000 | €9,880,000 | 153,321 | 100% |
+| 2. Best value, to half of the residents | 149 | 808 | 15 | €2,582,500 | €6,944,000 | 396,439 | 50% |
+| 3. Best value, to 80% of the residents | 91 | 732 | 72 | €4,530,000 | €8,160,000 | 281,123 | 82% |
+| 4. The rest | 129 | 679 | 139 | €6,910,000 | €9,880,000 | 153,245 | 100% |
 
 The pilots are VI-07, VII-07, VIII-16, XIII-09 and XIX-14. In 13 neighbourhoods of stage 4 fewer than 50 people live on a shortcut street. In 19 neighbourhoods, a shortcut is stopped only by a closure in another one, which has to come first or at the same time (column `build_after_or_with`).
 

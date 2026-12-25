@@ -13,6 +13,7 @@ from app.models.schemas import (
     VehicleClass,
 )
 from app.services.network.car_access import CarAccess, car_access
+from app.services.network.parallel_streets import street_line
 
 type DirectedEdgeRef = tuple[int, int, int]
 
@@ -312,6 +313,13 @@ class TurnGraphBuilder:
         active_time_window: str | None = None,
     ) -> nx.MultiDiGraph:
         graph = self.source_graph.copy()
+        closures: dict[frozenset, list[StreetModification]] = defaultdict(list)
+        for modification in modifications:
+            if modification.modification_type in {
+                ModificationType.MODAL_FILTER,
+                ModificationType.FULL_CLOSURE,
+            }:
+                closures[frozenset((modification.u, modification.v))].append(modification)
         for modification in modifications:
             if not _in_force(modification, active_time_window):
                 continue
@@ -323,9 +331,9 @@ class TurnGraphBuilder:
             if modification.modification_type == ModificationType.MODAL_FILTER:
                 if vehicle_class in modification.allowed_vehicle_classes:
                     continue
-                self._remove_both_directions(graph, modification)
+                self._close(graph, modification, closures)
             elif modification.modification_type == ModificationType.FULL_CLOSURE:
-                self._remove_both_directions(graph, modification)
+                self._close(graph, modification, closures)
             elif modification.modification_type == ModificationType.ONE_WAY:
                 # Contraflow exemptions, such as a bus lane against the one-way.
                 if vehicle_class in modification.allowed_vehicle_classes:
@@ -343,13 +351,36 @@ class TurnGraphBuilder:
         for key in list(graph[u][v].keys()):
             graph.remove_edge(u, v, key)
 
-    def _remove_both_directions(
+    def _close(
         self,
         graph: nx.MultiDiGraph,
         modification: StreetModification,
+        closures: dict[frozenset, list[StreetModification]],
     ) -> None:
-        self._remove_direction(graph, modification.u, modification.v)
-        self._remove_direction(graph, modification.v, modification.u)
+        """Take a closed street out, and every other street between its two junctions.
+
+        Another street stays if it has a closure of its own, which may let more vehicles
+        through: a bus gate beside a bollard.
+        """
+        here = self._course(modification)
+        others = {
+            self._course(other)
+            for other in closures[frozenset((modification.u, modification.v))]
+            if other is not modification
+        } - {here, None}
+        for u, v in ((modification.u, modification.v), (modification.v, modification.u)):
+            for key, data in list((graph.get_edge_data(u, v) or {}).items()):
+                if not others or self._points(u, v, data) not in others:
+                    graph.remove_edge(u, v, key)
+
+    def _course(self, modification: StreetModification) -> frozenset | None:
+        """The points of the changed street, the same in both directions."""
+        u, v = modification.u, modification.v
+        data = (self.source_graph.get_edge_data(u, v) or {}).get(modification.key)
+        return None if data is None else self._points(u, v, data)
+
+    def _points(self, u: int, v: int, data: dict[str, Any]) -> frozenset:
+        return frozenset(street_line(self.source_graph, u, v, data).coords)
 
     def _add_reverse(
         self,
