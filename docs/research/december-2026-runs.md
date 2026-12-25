@@ -11,7 +11,7 @@ The runs behind `docs/paper/superblocks-budapest.tex`. The plan was built on 25 
 5. `backend/scripts/check_map_data.py runs/plan.pkl --roads data/roads.json --out runs/sites.csv` lists the places where a mistake in the map would change the plan. About 10 minutes.
 6. `backend/scripts/assess_street_use.py runs/plan.pkl --use data/street_use.json --out runs/street_use.json` covers walking, cycling, parking and deliveries. About 5 minutes.
 7. `backend/scripts/magdolna_test.py` runs the Magdolna test. About 12 minutes.
-8. `backend/scripts/run_budapest.py simulate --plan runs/plan.pkl --out runs/impact.json --workers 4` fits the traffic model to `budapest_counts.json` and compares today with the plan. `--fitted runs/impact.json` repeats the comparison with the same fit.
+8. `backend/scripts/run_budapest.py simulate --plan runs/plan.pkl --out runs/impact.json --workers 4` fits the traffic model to `budapest_counts.json` and compares today with the plan. About three hours on four cores with zones of 400 m; `--settings '{"zone_size_m": 800}'` takes a third of that. `--fitted runs/impact.json` repeats the comparison with the same fit, and `--settings '{"route_perception_seed": 1}'` draws other errors for the drivers.
 9. `backend/scripts/check_queues.py runs/plan.pkl runs/impact.json` compares the model's queues with the bus timetable. About 2 minutes.
 10. `docs/paper/figures.py --plan runs/plan.pkl --divisions runs/plan.geojson` draws the maps.
 
@@ -52,20 +52,19 @@ A first version of this plan left 97 inner-city junctions with no way in except 
 
 The small-cell plan from before December had 2,293 cells and 7,434 closures (€121M trial, €165M permanent) and left 435 pairs open.
 
-## What each change does
+## How much the plan depends on the assumed times
 
 Solved with 6 search rounds instead of 40, so the totals are a little above the plan's.
 
-| Closures chosen | Main-road queues | Shortcuts | Filters | Resident gates | Blocks proven |
-| --- | --- | ---: | ---: | ---: | ---: |
-| Busiest street first (the plan of the morning of 24 December) | 1.5, no junction delays, no turn bans on side streets | 26,382 | 2,515 | 63 | none |
-| Exactly | 1.5, no junction delays | 26,318 | 2,030 | 41 | 575 of 590 |
-| Exactly | 1.5 | 29,081 | 2,264 | 45 | 593 of 609 |
-| Exactly | timetable (the plan's rules) | 27,444 | 2,230 | 45 | 591 of 608 |
-| Exactly | none | 17,289 | 1,819 | 40 | 554 of 567 |
-| Exactly | timetable x 0.5 | 22,211 | 2,016 | 42 | 577 of 593 |
-| Exactly | timetable x 1.5 | 31,887 | 2,413 | 48 | 607 of 624 |
-| Exactly | 2 | 38,507 | 2,555 | 48 | 612 of 634 |
+| Main-road queues | Shortcuts | Closures | Of which resident gates | Blocks proven |
+| --- | ---: | ---: | ---: | ---: |
+| timetable (the plan's rules) | 27,286 | 2,294 | 37 | 588 of 608 |
+| timetable x 0.5 | 22,115 | 2,073 | 37 | 577 of 593 |
+| timetable x 1.5 | 31,705 | 2,484 | 40 | 607 of 626 |
+| none | 17,204 | 1,871 | 34 | 554 of 567 |
+| timetable, without junction delays | 24,459 | 2,101 | 34 | 571 of 588 |
+
+On the rules of an earlier version (1.5 times the free-flow time on every main road, no junction delays), closing the busiest street first took 2,578 closures and the exact method 2,071.
 
 ## Where the map may be wrong
 
@@ -128,47 +127,54 @@ Lujza utca is a miss: the count fell and the shortcut search shows no change. On
 
 ## Traffic model
 
-Three full runs were made. The first two showed faults in the model, which the [evidence review](evidence-review-2026-12.md) describes: where outside trips enter, and how much traffic a street with lights can carry. These are the results of the third.
+The city is divided into 2,465 zones of about 400 m. Until 24 December they were 800 m (758 zones). We chose the finer zones before seeing their result on the counts below, because they spread the trips over more streets and give more groups of drivers their own view of the routes. The runs for the ranges at the end use 800 m, which takes a third of the time.
 
-Fitted: 106,062 peak-hour car trips, 38% from or to places outside the city, BPR alpha 5.1 with an exponent of 2, 758 zones, 19 entry points. Average trip 9.5 km, 27.7 minutes, 20.5 km/h (TomTom morning peak: 18.1 km/h).
+Fitted: 100,348 peak-hour car trips, 41% from or to places outside the city, BPR alpha 5.3 with an exponent of 2, 19 entry points. Average trip 10.0 km, 29.4 minutes, 20.3 km/h (TomTom morning peak: 18.1 km/h).
 
 | Bridge, peak hour | Counted | Total fitted only | With a delay per bridge | Delay |
 | --- | ---: | ---: | ---: | ---: |
-| Árpád híd | 7,105 | 5,732 | 6,513 | 0 s |
-| Margit híd | 3,599 | 4,393 | 3,934 | 241 s |
-| Erzsébet híd | 4,925 | 4,015 | 5,068 | 66 s |
-| Szabadság híd | 612 | 2,377 | 574 | 555 s |
-| Petőfi híd | 4,352 | 4,616 | 4,678 | 205 s |
-| Rákóczi híd | 5,936 | 5,396 | 5,763 | 124 s |
+| Árpád híd | 7,105 | 5,677 | 6,484 | 0 s |
+| Margit híd | 3,599 | 4,454 | 3,946 | 269 s |
+| Erzsébet híd | 4,925 | 4,095 | 5,138 | 88 s |
+| Szabadság híd | 612 | 2,384 | 617 | 586 s |
+| Petőfi híd | 4,352 | 4,636 | 4,609 | 236 s |
+| Rákóczi híd | 5,936 | 5,283 | 5,734 | 124 s |
 
-**Test against BKK's timetable** (`backend/scripts/check_queues.py`), 1,249 km of main road, not used for the fit:
+**Test against BKK's timetable** (`backend/scripts/check_queues.py`), 1,249 km of main road, not used for the fit: cars in the model lose 31.9 s/km at the peak, buses are given 36.3. The rank correlation over 1 km around each street is 0.27, the same as with 800 m zones. The 20 worst streets hold 16% of all queueing.
 
-| | First run | Second run | Final run | Timetable |
+**Test against counts.** Streets into Újlipótváros, counted by district XIII on 9 October 2024 and not used for the fit. Drivers misjudge routes by random errors, and another draw of these errors changes the result street by street, so we repeated the test with four draws:
+
+| Zones and draw | Share of counted traffic | Correlation | Mean error, cars an hour | Median GEH |
 | --- | ---: | ---: | ---: | ---: |
-| Seconds lost per km at the peak | 12.4 | 19.7 | 31.1 | 36.3 |
-| Rank correlation, 1 km around each street | 0.14 | 0.22 | 0.27 | |
-| Share of all queueing on the 20 worst streets | 62% | 48% | 16% | |
+| 800 m, draw 2026 | 67% | 0.32 | 169 | 11.4 |
+| 800 m, draw 1 | 71% | 0.15 | 186 | 10.2 |
+| 800 m, draw 2 | 73% | 0.32 | 165 | 11.0 |
+| 800 m, draw 3 | 70% | 0.39 | 164 | 9.5 |
+| **400 m, draw 2026 (used)** | 77% | 0.44 | 151 | 8.3 |
+| 400 m, draw 1 | 78% | 0.40 | 159 | 8.8 |
+| 400 m, draw 2 | 78% | 0.23 | 165 | 7.6 |
+| 400 m, draw 3 | 75% | 0.24 | 168 | 9.2 |
 
-**Test against counts.** Streets into Újlipótváros, counted by district XIII on 9 October 2024 and not used for the fit. Together the model carries 72% of the counted traffic (47% before the evidence review), and the correlation street by street is 0.56 (0.29 before). The median GEH is 9.1, where less than 5 is usually asked for, and the mean error is 159 cars an hour on an average of 287. The counts were known while the model was being corrected, but no value was tuned to them.
+Smaller zones help a little: the share of the traffic is higher and the median GEH lower in every draw. The correlation stays weak and differs more between draws than between zone sizes, and the median GEH is still above the 5 that is usually asked for. The notes of 24 December gave a correlation of 0.56 from a single draw with 800 m zones. Four draws on the corrected map give 0.15 to 0.39, so a good part of that figure was chance. The counts were known while the model was being corrected, but no value was tuned to them, and the choice of 400 m was made before its result was known.
 
-| Street | At | Counted | Modelled |
+| Street | At | Counted | Modelled, 400 m |
 | --- | --- | ---: | ---: |
-| Visegrádi utca | Szent István körút | 48 | 241 |
-| Hegedűs Gyula utca | Szent István körút | 312 | 357 |
-| Pannónia utca | Szent István körút | 466 | 267 |
-| Tátra utca | Szent István körút | 55 | 198 |
-| Katona József utca | Újpesti rakpart | 115 | 198 |
-| Radnóti Miklós utca | Újpesti rakpart | 212 | 113 |
-| Ipoly utca | Újpesti rakpart | 112 | 43 |
-| Gogol utca | Újpesti rakpart | 508 | 153 |
-| Kárpát utca | Dráva utca | 824 | 422 |
-| Pannónia utca | Dráva utca | 345 | 242 |
-| Hegedűs Gyula utca | Dráva utca | 260 | 24 |
-| Visegrádi utca | Dráva utca | 91 | 251 |
-| Gogol utca | Váci út | 345 | 292 |
-| Victor Hugo utca | Váci út | 332 | 219 |
-| Csanády utca | Váci út | 500 | 251 |
-| Radnóti Miklós utca | Váci út | 62 | 16 |
+| Visegrádi utca | Szent István körút | 48 | 162 |
+| Hegedűs Gyula utca | Szent István körút | 312 | 346 |
+| Pannónia utca | Szent István körút | 466 | 327 |
+| Tátra utca | Szent István körút | 55 | 175 |
+| Katona József utca | Újpesti rakpart | 115 | 217 |
+| Radnóti Miklós utca | Újpesti rakpart | 212 | 202 |
+| Ipoly utca | Újpesti rakpart | 112 | 173 |
+| Gogol utca | Újpesti rakpart | 508 | 93 |
+| Kárpát utca | Dráva utca | 824 | 411 |
+| Pannónia utca | Dráva utca | 345 | 230 |
+| Hegedűs Gyula utca | Dráva utca | 260 | 54 |
+| Visegrádi utca | Dráva utca | 91 | 338 |
+| Gogol utca | Váci út | 345 | 349 |
+| Victor Hugo utca | Váci út | 332 | 191 |
+| Csanády utca | Váci út | 500 | 212 |
+| Radnóti Miklós utca | Váci út | 62 | 64 |
 
 Do not use the model for single residential streets.
 
@@ -176,15 +182,30 @@ Do not use the model for single residential streets.
 
 | Peak hour | Today | Same trips | Fewer trips (elasticity -0.5) |
 | --- | ---: | ---: | ---: |
-| Car trips | 106,062 | 106,062 | 101,855 |
-| Average trip, minutes | 27.7 | 31.6 (+14.1%) | 30.4 (+9.7%) |
-| Vehicle-km | 1,005,493 | +1.4% | -3.0% |
-| Vehicle-km on main roads, motorways included | 692,439 | +21.7% | +16.7% |
-| Vehicle-km on residential streets | 313,055 | -43.4% | -46.4% |
-| Main roads more than 10% busier, km | | 656 | 593 |
-| NO2 at homes, µg/m³ | 22.2 | 23.0 | 22.5 |
+| Car trips | 100,348 | 100,348 | 95,953 |
+| Average trip, minutes | 29.4 | 33.8 (+14.9%) | 32.5 (+10.6%) |
+| Vehicle-km | 1,000,542 | +1.5% | -3.0% |
+| Vehicle-km on main roads, motorways included | 688,818 | +22.1% | +17.0% |
+| Vehicle-km on residential streets | 311,721 | -44.0% | -46.9% |
+| Main roads more than 10% busier, km | | 676 | 618 |
+| NO2 at homes, µg/m³ | 22.0 | 22.6 | 22.2 |
 
 The NO2 model explains 55% of the variation between ten stations and misses a station it has not seen by 5.3 µg/m³, so the NO2 differences mean nothing. The same goes for noise, which depends on single streets.
+
+**Ranges.** Change with the plan, for the same trips and for fewer trips:
+
+| Run | Trips today | Trip time | Main-road traffic | Residential traffic |
+| --- | ---: | ---: | ---: | ---: |
+| **400 m zones (used)** | 100,348 | +14.9% / +10.6% | +22% / +17% | -44% / -47% |
+| 800 m zones | 106,092 | +14.2% / +9.6% | +21% / +17% | -43% / -47% |
+| 800 m, draw 1 | 106,092 | +14.0% / +9.6% | +22% / +17% | -43% / -46% |
+| 800 m, draw 2 | 106,092 | +14.1% / +9.7% | +22% / +17% | -44% / -47% |
+| 800 m, draw 3 | 106,092 | +14.3% / +9.9% | +21% / +16% | -43% / -46% |
+| 800 m, no delay on any bridge | 105,958 | +14.3% / +9.8% | +21% / +17% | -44% / -46% |
+| 800 m, 6% of the day in the peak hour | 90,937 | +14.2% / +9.8% | +21% / +16% | -43% / -46% |
+| 800 m, 9% of the day in the peak hour | 136,404 | +14.2% / +9.6% | +21% / +17% | -43% / -47% |
+
+The changes hardly move, because each run with another peak-hour share or without bridge delays is fitted again to the same measured congestion. The ranges say nothing about an error in that congestion figure or in the structure of the model.
 
 ## Caveats
 

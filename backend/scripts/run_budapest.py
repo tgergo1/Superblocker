@@ -146,6 +146,8 @@ def _count_settings() -> dict:
         "target_peak_travel_time_index": record["travel_time_index"],
         "breakdown_travel_time_index": 2 * record["travel_time_index"],
         "demand_levels": [1.0],
+        "zone_size_m": 400,
+        "max_zones": 4_000,
         # Drivers misjudge a 10-minute route by about 13%.
         "route_perception_variance_s": 10,
         "max_iterations": 50,

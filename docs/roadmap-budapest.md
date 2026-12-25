@@ -91,7 +91,7 @@ The reevaluation of 2026-12-24 found that the plan was not airtight, that the tr
 ## Next
 
 1. **Pilot packages.** Three to five areas with one map, filter list, cost and counting plan each, reviewed by a district engineer.
-2. **Counts on residential streets.** The traffic model carries 72% of the counted traffic around Újlipótváros, with a correlation of 0.56 street by street. It needs smaller zones and counts inside districts, or BKK's EFM 3.0, before it can say anything about a single street.
+2. **Counts on residential streets.** With 400 m zones the traffic model carries 75 to 78% of the counted traffic around Újlipótváros, with a correlation street by street of 0.23 to 0.44 between random draws. It needs counts inside districts, or BKK's EFM 3.0, before it can say anything about a single street.
 3. **Main-road delay.** The timetable covers 63.5% of the main-road length and sees buses, not cars. Replace it with measured car speeds where BKK shares them.
 4. **Newer streets.** The plan rests on the map of 31 August 2026. Streets added or opened since then would open 91 shortcuts, so download the map again before drawing a pilot, and visit the places in `sites-to-check.csv`.
 5. **Trim the code.** One traffic model and one design engine are enough; the older detectors and estimators can go once the app no longer calls them.
