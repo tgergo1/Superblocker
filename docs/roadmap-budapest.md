@@ -15,11 +15,17 @@ The reevaluation of 2026-12-24 found that the plan was not airtight, that the tr
 - [x] Traffic model: 800 m zones, entries where main roads cross the city boundary, and a fit to published bridge counts, congestion and boundary traffic (`scripts/budapest_counts.json`).
 - [x] Test against two built schemes, Magdolna and Belső-Erzsébetváros.
 - [x] Evidence review of 2024 to 2026 research (`docs/research/evidence-review-2026-12.md`) and what follows from it:
-  - closures from an integer programme with a proven lower bound (`closure_optimizer.py`): 2,277 instead of 2,578, at most 1.7% dearer than the cheapest possible plan;
+  - closures from an integer programme with a proven lower bound (`closure_optimizer.py`): 2,277 instead of 2,578 on the same map, at most 1.7% dearer than the cheapest possible plan;
   - each main road's own peak delay from BKK's timetable, junction and turning delays, and turn bans on every street;
   - injury estimates scaled to 113 London schemes, noise by CNOSSOS-EU;
   - nobody comes to depend on a street that needs a permit;
   - drivers who misjudge route times, ramps with their real capacity, and outside trips that enter where the roads behind can carry them.
+- [x] The paper's limitations, as far as open data goes (25 December 2026, 2,290 closures):
+  - bollards, blocks and gates that are mapped in the middle of a street close it, and residents keep a legal way in and out, turn bans included;
+  - `check_map_data.py` lists the 397 places where a mistake in the map would change the plan, the most important first;
+  - the eight areas over 1,000 ha are divided along approved lines (`propose_divisions.py`);
+  - walking, cycling, parking and deliveries are measured (`assess_street_use.py`);
+  - the traffic model has zones of 400 m instead of 800 m, its test against counts is repeated with four random draws, and the bridge delays and the peak-hour share have ranges.
 
 ## Done
 
@@ -87,5 +93,5 @@ The reevaluation of 2026-12-24 found that the plan was not airtight, that the tr
 1. **Pilot packages.** Three to five areas with one map, filter list, cost and counting plan each, reviewed by a district engineer.
 2. **Counts on residential streets.** The traffic model carries 72% of the counted traffic around Újlipótváros, with a correlation of 0.56 street by street. It needs smaller zones and counts inside districts, or BKK's EFM 3.0, before it can say anything about a single street.
 3. **Main-road delay.** The timetable covers 63.5% of the main-road length and sees buses, not cars. Replace it with measured car speeds where BKK shares them.
-4. **Very large areas.** Eight areas are over 1,000 ha. Decide with the districts where they should be divided.
+4. **Newer streets.** The plan rests on the map of 31 August 2026. Streets added or opened since then would open 91 shortcuts, so download the map again before drawing a pilot, and visit the places in `sites-to-check.csv`.
 5. **Trim the code.** One traffic model and one design engine are enough; the older detectors and estimators can go once the app no longer calls them.

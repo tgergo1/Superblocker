@@ -91,20 +91,21 @@ On the August 2026 plan with small cells (not rerun since), superblock interiors
 
 ## Budapest results
 
-Run on 2026-12-24 with default settings on the exact administrative polygon ([full notes](docs/research/december-2026-runs.md), [paper](docs/paper/superblocks-budapest.pdf)):
+Run on 2026-12-25 with default settings on the exact administrative polygon ([full notes](docs/research/december-2026-runs.md), [paper](docs/paper/superblocks-budapest.pdf)):
 
 | Result | Value |
 | --- | ---: |
-| Neighbourhoods between main roads | 565 |
-| Already free of shortcuts | 203 |
-| Closures | 2,277 (2,052 bollards, 194 bus gates, 31 resident gates) |
+| Neighbourhoods between main roads | 582, once the eight largest areas are divided |
+| Already free of shortcuts | 209 |
+| Closures | 2,290 (2,058 bollards, 196 bus gates, 36 resident gates) |
 | Closures per neighbourhood that needs any, median | 5 |
-| Blocks of streets whose closures are proven to be the cheapest | 601 of 608 |
-| Shortcuts found, then left | 27,444, then 0 |
-| Shortcuts left in a separate check | 0 of 18,547 junction pairs |
-| Junctions residents can no longer reach by car | 0 of 24,327 |
+| Blocks of streets whose closures are proven to be the cheapest | 600 of 608 |
+| Shortcuts found, then left | 27,286, then 0 |
+| Shortcuts left in a separate check | 0 of 18,478 junction pairs |
+| Junctions that lose every legal way in or out by car | 0 of 24,408 |
+| Places where a mistake in the map would change the plan | 397, [listed](docs/research/runs-2026-12/sites-to-check.csv) with the most important first |
 | Release status | `model_only`; no traffic counts or address dataset |
-| Run time | 14 minutes with `--rounds 40`; the default of 12 rounds is faster and proves fewer blocks |
+| Run time | 11 minutes with `--rounds 40`; the default of 12 rounds is faster and proves fewer blocks |
 
 ## Evidence inputs
 

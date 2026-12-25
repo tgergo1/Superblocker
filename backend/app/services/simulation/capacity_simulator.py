@@ -1153,12 +1153,12 @@ class CapacitySimulator:
         shares = self._gravity_shares(minutes)
         network.demand = shares
 
-        unit = self._all_or_nothing(network, False, network.links.free_time, shares)
-        reference_seconds = unit.cost / max(unit.served, 1e-12)
-        self._reference_seconds = reference_seconds
         self._counts = self._counted_streets(network)
         for item in self._counts:
             network.arcs.delay[np.isin(network.arcs.link, item.links)] += item.delay_s
+        unit = self._all_or_nothing(network, False, network.links.free_time, shares)
+        reference_seconds = unit.cost / max(unit.served, 1e-12)
+        self._reference_seconds = reference_seconds
         if settings.peak_hour_trips is not None:
             return reference_seconds, float(settings.peak_hour_trips), False
         fitted = [item for item in self._counts if item.count.calibrate]

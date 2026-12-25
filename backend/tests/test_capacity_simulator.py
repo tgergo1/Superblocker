@@ -716,6 +716,8 @@ def test_counts_set_trips_congestion_and_street_delays():
     assert [item.modelled_vph for item in repeated.traffic_counts] == pytest.approx(
         [first.modelled_vph, second.modelled_vph], rel=1e-6
     )
+    indices = [item.baseline.levels[0].travel_time_index for item in (result, repeated)]
+    assert indices[1] == pytest.approx(indices[0], rel=1e-6)
 
 
 def test_counts_can_be_fitted_without_trips_from_outside():
