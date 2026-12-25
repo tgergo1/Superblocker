@@ -1,5 +1,7 @@
 # Plan book
 
+*[Magyar változat](README.hu.md)*
+
 The whole plan at street level: a sheet for every neighbourhood that needs closures, with a map, a close-up of each closure, and a table that gives its street, the two corners it lies between, type, cost and what it stops. A chapter per district lists its neighbourhoods, also the calm ones. In front stand the totals by district and a building order for the whole city, at the back an index of streets.
 
 The PDF is large, so it is not in the repository. The closures and neighbourhoods are, as tables and map layers, in `../research/runs-2026-12/plan/`.
@@ -16,10 +18,12 @@ python scripts/describe_plan.py runs/plan.pkl --roads data/budapest/roads.json \
     --sites runs/sites.csv --out runs/plan-book
 python ../docs/plan-book/make_book.py runs/plan-book/book.json \
     --buildings data/budapest/buildings.parquet --out runs/plan-book/budapest-plan-book.pdf \
-    --map-date "25 December 2026"
+    --map-date 2026-12-25
 python ../docs/plan-book/make_workbook.py runs/plan-book --out runs/plan-book/budapest-plan.xlsx \
-    --map-date "25 December 2026"
+    --map-date 2026-12-25
 ```
+
+`--language hu` makes either of them in Hungarian. All words are in `english.py` and `hungarian.py`, which define the same names, so a new sentence goes into both. Open the spreadsheet once in LibreOffice or Excel and save it, so that viewers which do not calculate show the totals too.
 
 `--only VIII-14,XIII-09` draws a few sheets. The Lato fonts come from the package `fonts-lato`; `--fonts` names another folder.
 

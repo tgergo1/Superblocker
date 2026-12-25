@@ -1,5 +1,7 @@
 # Evidence review, December 2026
 
+*[Magyar változat](evidence-review-2026-12.hu.md)*
+
 What recent research says about each part of the method, and what changed in the tool because of it. Read on 24 December 2026, with a focus on work from 2024 to 2026. Results of the new runs are in `december-2026-runs.md`.
 
 ## What changed

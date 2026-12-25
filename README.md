@@ -1,5 +1,7 @@
 # Superblocker
 
+*[Magyar változat](README.hu.md)*
+
 Superblocker is a street-network planning prototype. It loads the OpenStreetMap driving graph inside a selected place's administrative polygon, takes the areas between main roads as neighbourhoods, and closes every residential route that would be a faster way between two main-road junctions, without cutting off any resident.
 
 Every result carries machine-readable evidence provenance and a release gate. A model run cannot be labeled `implementation_ready` until it uses an exact boundary, matched measured traffic observations, a complete authoritative access-target dataset, and recorded transport-engineering and on-site reviews.
@@ -76,7 +78,7 @@ Cities that built superblocks well started small: a reversible trial with plante
   - safety: 15%.
 - It is lowered for long detours and for superblocks whose emergency response gets more than a minute slower.
 
-For Budapest (December 2026 run) the ten top trials cost about €705k. Trial versions of every closure in the city cost about €14M and permanent ones about €25M, by the tool's indicative unit prices.
+For Budapest (December 2026 run) the ten top trials cost about €707,500. Trial versions of every closure in the city cost about €14.4M and permanent ones about €25.7M, by the tool's indicative unit prices.
 
 ![Budapest pilot ranking](docs/screenshots/budapest-pilot-ranking.png)
 
@@ -233,7 +235,7 @@ Four scripts read a plan that `backend/scripts/run_budapest.py plan` has saved:
 - `check_map_data.py` makes the map wrong in the ways it can be wrong (missing alleys, gaps of a few metres, shut gates, impossible turn bans and more), searches again with the plan's closures in place, and writes a CSV of the places where the answer changes, worst first. Visit those before building.
 - `propose_divisions.py` proposes lines that divide very large areas along quarter borders, rivers and the edge of built-up land, never across a shortcut. `--apply` puts approved lines into the plan.
 - `assess_street_use.py` reports what the plan does for walking, cycling, parking and deliveries.
-- `describe_plan.py` writes every closure with its street, corners, type and cost, and puts the neighbourhoods into a building order. [`docs/plan-book`](docs/plan-book/README.md) turns that into a book with a sheet for each neighbourhood, and a spreadsheet.
+- `describe_plan.py` writes every closure with its street, corners, type and cost, and puts the neighbourhoods into a building order. [`docs/plan-book`](docs/plan-book/README.md) turns that into a book with a sheet for each neighbourhood, and a spreadsheet, in English and in Hungarian.
 
 `update_streets.py` brings a saved Overpass response up to date from OpenStreetMap's daily change files, for when no Overpass server can be reached.
 
