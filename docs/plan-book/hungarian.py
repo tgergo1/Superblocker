@@ -195,7 +195,7 @@ def _twice(found: re.Match) -> str:
 # The sheet of a neighbourhood
 
 TITLE = "Szuperblokkok Budapesten: a terv utcáról utcára"
-AUTHOR = "Gergely Varhelyi-Toth"
+AUTHOR = "Várhelyi-Tóth Gergely"
 COLOUR_NOTE = (
     "azonos szín: az utcák között autóval is át lehet jutni. Két rész között a főúton vezet az út."
 )
