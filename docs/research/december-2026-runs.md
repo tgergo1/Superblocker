@@ -214,18 +214,21 @@ Do not use the model for single residential streets.
 | Car trips | 100,348 | 100,348 | 95,797 |
 | Average trip, minutes | 29.1 | 33.6 (+15.3%) | 32.3 (+10.8%) |
 | Vehicle-km | 1,000,290 | +1.6% | -3.1% |
-| Vehicle-km on main roads, motorways included | 687,748 | +22.3% | +17.0% |
-| Vehicle-km on residential streets | 312,539 | -44.0% | -47.3% |
-| Main roads more than 10% busier, km | | 671 | 610 |
+| Vehicle-km on main roads, motorways included | 755,801 | +20.6% | +15.3% |
+| Vehicle-km on residential streets | 244,486 | -57.1% | -60.0% |
+| Main roads more than 10% busier, km | | 698 | 634 |
 | NO2 at homes, µg/m³ | 21.9 | 22.5 | 22.1 |
 
 The NO2 model explains 64% of the variation between ten stations and misses a station it has not seen by 4.8 µg/m³ (root mean square), so the NO2 differences mean nothing. The same goes for noise, which depends on single streets.
 
-**Ranges.** Change with the plan, for the same trips and for fewer trips:
+**Corrected on 29 December.** Until then `run_budapest.py` told main roads from residential streets by the roads that enclose neighbourhoods. Those leave out 137 km of motorways and trunk roads with their ramps, so 68,000 of the 312,539 vehicle-km given for residential streets were on them. The notes gave +22.3% / +17.0% for main roads and -44.0% / -47.3% for residential streets. The script now goes by street class. The run was repeated with its fitted values to get the traffic of every street; it gave every other number again, and `link_summary` in `impact.json` holds the new totals.
+
+**Ranges.** Change with the plan, for the same trips and for fewer trips. The runs on the August map are in the old count, because their traffic per street was not kept:
 
 | Run | Trips today | Trip time | Main-road traffic | Residential traffic |
 | --- | ---: | ---: | ---: | ---: |
-| **Main run: 400 m zones, map and plan of 25 December** | 100,348 | +15.3% / +10.8% | +22% / +17% | -44% / -47% |
+| **Main run: 400 m zones, map and plan of 25 December** | 100,348 | +15.3% / +10.8% | +21% / +15% | -57% / -60% |
+| The main run in the old count | 100,348 | +15.3% / +10.8% | +22% / +17% | -44% / -47% |
 | 400 m zones, August map (as all below) | 100,348 | +14.9% / +10.6% | +22% / +17% | -44% / -47% |
 | 800 m zones | 106,092 | +14.2% / +9.6% | +21% / +17% | -43% / -47% |
 | 800 m, draw 1 | 106,092 | +14.0% / +9.6% | +22% / +17% | -43% / -46% |

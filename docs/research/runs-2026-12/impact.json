@@ -672,15 +672,15 @@
  "superblocks_simulated": 582,
  "wall_seconds": 2638.3,
  "link_summary": {
-  "boundary_vkm_today": 687747.5,
-  "boundary_vkm_plan": 841263.1,
-  "boundary_vkm_plan_response": 804516.9,
-  "interior_vkm_today": 312539.4,
-  "interior_vkm_plan": 174954.5,
-  "interior_vkm_plan_response": 164794.4,
+  "main_vkm_today": 755801.2,
+  "main_vkm_plan": 911441.3,
+  "main_vkm_plan_response": 871612.2,
+  "side_vkm_today": 244485.7,
+  "side_vkm_plan": 104776.3,
+  "side_vkm_plan_response": 97699.0,
   "gated_links": 51,
   "gated_vkm_plan": 37.6,
-  "main_km_over_10pct": 671.2,
-  "main_km_over_10pct_response": 609.8
+  "main_km_over_10pct": 698.4,
+  "main_km_over_10pct_response": 634.0
  }
 }

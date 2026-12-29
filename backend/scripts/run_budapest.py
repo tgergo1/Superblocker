@@ -241,14 +241,20 @@ def simulate(args) -> None:
 
 
 def _link_summary(links) -> dict:
-    """Totals the paper quotes: boundary-road load, gate use and main roads over +10%."""
+    """Totals the paper quotes: traffic on main roads and side streets, gate use, busier main roads.
+
+    Main roads are taken by street class. ``is_boundary_road`` will not do: it marks the
+    streets that enclose neighbourhoods, which leaves out motorways and trunk roads.
+    """
+    from app.services.simulation.capacity_simulator import MAIN_ROAD_TYPES
+
     out = {
-        "boundary_vkm_today": 0.0,
-        "boundary_vkm_plan": 0.0,
-        "boundary_vkm_plan_response": 0.0,
-        "interior_vkm_today": 0.0,
-        "interior_vkm_plan": 0.0,
-        "interior_vkm_plan_response": 0.0,
+        "main_vkm_today": 0.0,
+        "main_vkm_plan": 0.0,
+        "main_vkm_plan_response": 0.0,
+        "side_vkm_today": 0.0,
+        "side_vkm_plan": 0.0,
+        "side_vkm_plan_response": 0.0,
         "gated_links": 0,
         "gated_vkm_plan": 0.0,
         "main_km_over_10pct": 0.0,
@@ -259,18 +265,18 @@ def _link_summary(links) -> dict:
         response = (
             link.planned_elastic_vph if link.planned_elastic_vph is not None else link.planned_vph
         )
-        if link.is_boundary_road:
-            out["boundary_vkm_today"] += link.baseline_vph * km
-            out["boundary_vkm_plan"] += link.planned_vph * km
-            out["boundary_vkm_plan_response"] += response * km
+        if link.highway in MAIN_ROAD_TYPES:
+            out["main_vkm_today"] += link.baseline_vph * km
+            out["main_vkm_plan"] += link.planned_vph * km
+            out["main_vkm_plan_response"] += response * km
             if link.baseline_vph > 50 and link.planned_vph > 1.1 * link.baseline_vph:
                 out["main_km_over_10pct"] += km
             if link.baseline_vph > 50 and response > 1.1 * link.baseline_vph:
                 out["main_km_over_10pct_response"] += km
         else:
-            out["interior_vkm_today"] += link.baseline_vph * km
-            out["interior_vkm_plan"] += link.planned_vph * km
-            out["interior_vkm_plan_response"] += response * km
+            out["side_vkm_today"] += link.baseline_vph * km
+            out["side_vkm_plan"] += link.planned_vph * km
+            out["side_vkm_plan_response"] += response * km
         if link.gated_in_plan:
             out["gated_links"] += 1
             out["gated_vkm_plan"] += link.planned_vph * km
