@@ -235,7 +235,7 @@ Four scripts read a plan that `backend/scripts/run_budapest.py plan` has saved:
 - `check_map_data.py` makes the map wrong in the ways it can be wrong (missing alleys, gaps of a few metres, shut gates, impossible turn bans and more), searches again with the plan's closures in place, and writes a CSV of the places where the answer changes, worst first. Visit those before building.
 - `propose_divisions.py` proposes lines that divide very large areas along quarter borders, rivers and the edge of built-up land, never across a shortcut. `--apply` puts approved lines into the plan.
 - `assess_street_use.py` reports what the plan does for walking, cycling, parking and deliveries.
-- `describe_plan.py` writes every closure with its street, corners, type and cost, and puts the neighbourhoods into a building order. [`docs/plan-book`](docs/plan-book/README.md) turns that into a book with a sheet for each neighbourhood, and a spreadsheet, in English and in Hungarian.
+- `describe_plan.py` writes every closure with its street, corners, type and cost, and puts the neighbourhoods into a building order. [`docs/plan-book`](docs/plan-book/README.md) turns that into a book with a sheet for each neighbourhood, and a spreadsheet, in English and in Hungarian. [`docs/map-sheet`](docs/map-sheet/README.md) shows the plan's effect on the city and its traffic on one printed A0 sheet.
 
 `update_streets.py` brings a saved Overpass response up to date from OpenStreetMap's daily change files, for when no Overpass server can be reached.
 

@@ -4,7 +4,11 @@
 
 A teljes terv utcaszinten: tervlap minden lezárásra szoruló környéknek, térképpel, az egyes lezárások közeli képével és egy táblázattal, amely megadja a lezárandó utcát, a két sarkot, amelyek között a lezárás van, a típust, a költséget és azt, hogy mit állít meg. Kerületenként egy fejezet sorolja fel a környékeket, a nyugodtakat is. Elöl a kerületenkénti összesítés és az egész városra szóló építési sorrend áll, hátul utcanévmutató.
 
-A PDF nagy, ezért nincs a kódtárban. A lezárások és a környékek viszont igen, táblázatként és térképrétegként, a `../research/runs-2026-12/plan/` mappában.
+- [budapest-tervkonyv.pdf](budapest-tervkonyv.pdf), 763 oldal, magyarul
+- [budapest-plan-book.pdf](budapest-plan-book.pdf), 763 oldal, angolul
+- Minden lezárás és környék táblázatban: [magyarul](budapest-lezarasok.xlsx), [angolul](budapest-plan-closures.xlsx)
+
+A PDF-ek egyenként 19 MB-osak; ha a GitHub nem jeleníti meg őket, le kell tölteni. A lezárások és a környékek a `../research/runs-2026-12/plan/` mappában is megvannak, CSV-táblázatként és térképrétegként.
 
 ## Hogyan készíthető el újra?
 
