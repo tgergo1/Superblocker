@@ -214,18 +214,21 @@ A modellt nem szabad egyes lakóutcákra használni.
 | Autós utazások | 100 348 | 100 348 | 95 797 |
 | Átlagos utazás, perc | 29,1 | 33,6 (+15,3%) | 32,3 (+10,8%) |
 | Járműkilométer | 1 000 290 | +1,6% | -3,1% |
-| Járműkilométer a főutakon, az autópályákkal együtt | 687 748 | +22,3% | +17,0% |
-| Járműkilométer a lakóutcákon | 312 539 | -44,0% | -47,3% |
-| 10%-nál többel forgalmasabb főutak, km | | 671 | 610 |
+| Járműkilométer a főutakon, az autópályákkal együtt | 755 801 | +20,6% | +15,3% |
+| Járműkilométer a lakóutcákon | 244 486 | -57,1% | -60,0% |
+| 10%-nál többel forgalmasabb főutak, km | | 698 | 634 |
 | NO2 az otthonoknál, µg/m³ | 21,9 | 22,5 | 22,1 |
 
 A NO2-modell a tíz állomás közötti eltérések 64%-át magyarázza meg, és egy számára ismeretlen állomáson 4,8 µg/m³ a hibája (négyzetes középérték), ezért a NO2-különbségek semmit sem jelentenek. Ugyanez igaz a zajra, amely az egyes utcáktól függ.
 
-**Tartományok.** A terv okozta változás változatlan, illetve kevesebb utazással:
+**Javítva december 29-én.** A `run_budapest.py` addig a környékeket határoló utak alapján választotta el a főutakat a lakóutcáktól. Ezek közül kimarad 137 km autópálya és autóút a lehajtóikkal együtt, így a lakóutcáknál megadott 312 539 járműkilométerből 68 000 ezekre esett. A jegyzet a főutakra +22,3% / +17,0%, a lakóutcákra -44,0% / -47,3% változást adott meg. A parancsfájl mostantól az utcák osztályát nézi. A futtatást az illesztett értékeivel megismételtük, hogy minden utca forgalma meglegyen; minden más számot újra ugyanúgy adott vissza, és az új összegek az `impact.json` fájl `link_summary` részében vannak.
+
+**Tartományok.** A terv okozta változás változatlan, illetve kevesebb utazással. Az augusztusi térképen készült futtatások a régi számolás szerintiek, mert az utcánkénti forgalmuk nem maradt meg:
 
 | Futtatás | Utazások ma | Utazási idő | Forgalom a főutakon | Forgalom a lakóutcákon |
 | --- | ---: | ---: | ---: | ---: |
-| **Fő futtatás: 400 m-es körzetek, december 25-i térkép és terv** | 100 348 | +15,3% / +10,8% | +22% / +17% | -44% / -47% |
+| **Fő futtatás: 400 m-es körzetek, december 25-i térkép és terv** | 100 348 | +15,3% / +10,8% | +21% / +15% | -57% / -60% |
+| A fő futtatás a régi számolással | 100 348 | +15,3% / +10,8% | +22% / +17% | -44% / -47% |
 | 400 m-es körzetek, augusztusi térkép (mint alább mindegyik) | 100 348 | +14,9% / +10,6% | +22% / +17% | -44% / -47% |
 | 800 m-es körzetek | 106 092 | +14,2% / +9,6% | +21% / +17% | -43% / -47% |
 | 800 m, 1-es sorsolás | 106 092 | +14,0% / +9,6% | +22% / +17% | -43% / -46% |
