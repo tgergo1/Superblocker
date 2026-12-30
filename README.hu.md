@@ -109,7 +109,7 @@ A 2026. december 25-i futtatás alapbeállításokkal, a pontos közigazgatási 
 | Kiadási állapot | `model_only`; nincs forgalomszámlálás és címadatbázis |
 | Futási idő | 9 perc a `--rounds 40` beállítással; az alapértelmezett 12 kör gyorsabb, de kevesebb utcatömbre ad bizonyítást |
 
-A teljes terv utcáról utcára, minden környéknek külön tervlappal, a [tervkönyvben](docs/plan-book/README.hu.md) található.
+A teljes terv utcáról utcára, minden környéknek külön tervlappal, a [tervkönyvben](docs/plan-book/README.hu.md) található, a hatása pedig egyetlen nyomtatható [térképlapon](docs/map-sheet/README.hu.md).
 
 ## Bizonyítékok megadása
 
@@ -237,7 +237,7 @@ Négy parancsfájl olvassa be a `backend/scripts/run_budapest.py plan` által el
 - A `check_map_data.py` elrontja a térképet mindazokkal a hibákkal, amelyek előfordulhatnak benne (hiányzó átjárók, néhány méteres hézagok, zárt kapuk, lehetetlen kanyarodási tilalmak és más hibák), a terv lezárásaival újra keres, és CSV-be írja azokat a helyeket, ahol az eredmény megváltozik, a legsúlyosabbal az elején. Ezeket építés előtt fel kell keresni.
 - A `propose_divisions.py` vonalakat javasol a nagyon nagy területek felosztására a városrészek határa, a folyók és a beépített terület széle mentén, de sohasem átmenő útvonalon keresztül. Az `--apply` a jóváhagyott vonalakat beírja a tervbe.
 - Az `assess_street_use.py` megadja, mit jelent a terv a gyaloglásnak, a kerékpározásnak, a parkolásnak és az áruszállításnak.
-- A `describe_plan.py` minden lezárást kiír az utcájával, a sarkaival, a típusával és a költségével, és építési sorrendbe állítja a környékeket. A [`docs/plan-book`](docs/plan-book/README.hu.md) ebből készít könyvet, környékenként egy-egy tervlappal, valamint táblázatot, magyarul és angolul.
+- A `describe_plan.py` minden lezárást kiír az utcájával, a sarkaival, a típusával és a költségével, és építési sorrendbe állítja a környékeket. A [`docs/plan-book`](docs/plan-book/README.hu.md) ebből készít könyvet, környékenként egy-egy tervlappal, valamint táblázatot, magyarul és angolul. A [`docs/map-sheet`](docs/map-sheet/README.hu.md) egyetlen nyomtatott A0-s lapon mutatja meg, mit tesz a terv a várossal és a forgalmával.
 
 Az `update_streets.py` az OpenStreetMap napi változásfájljaiból frissít egy elmentett Overpass-választ arra az esetre, ha egyetlen Overpass-kiszolgáló sem érhető el.
 

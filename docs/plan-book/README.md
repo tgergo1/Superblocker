@@ -4,7 +4,11 @@
 
 The whole plan at street level: a sheet for every neighbourhood that needs closures, with a map, a close-up of each closure, and a table that gives its street, the two corners it lies between, type, cost and what it stops. A chapter per district lists its neighbourhoods, also the calm ones. In front stand the totals by district and a building order for the whole city, at the back an index of streets.
 
-The PDF is large, so it is not in the repository. The closures and neighbourhoods are, as tables and map layers, in `../research/runs-2026-12/plan/`.
+- [budapest-plan-book.pdf](budapest-plan-book.pdf), 763 pages, English
+- [budapest-tervkonyv.pdf](budapest-tervkonyv.pdf), 763 pages, Hungarian
+- Every closure and neighbourhood as a spreadsheet: [English](budapest-plan-closures.xlsx), [Hungarian](budapest-lezarasok.xlsx)
+
+Each PDF is 19 MB; if GitHub does not show it, download it. The closures and neighbourhoods are also in `../research/runs-2026-12/plan/`, as CSV tables and map layers.
 
 ## Make it again
 
@@ -19,7 +23,7 @@ python scripts/describe_plan.py runs/plan.pkl --roads data/budapest/roads.json \
 python ../docs/plan-book/make_book.py runs/plan-book/book.json \
     --buildings data/budapest/buildings.parquet --out runs/plan-book/budapest-plan-book.pdf \
     --map-date 2026-12-25
-python ../docs/plan-book/make_workbook.py runs/plan-book --out runs/plan-book/budapest-plan.xlsx \
+python ../docs/plan-book/make_workbook.py runs/plan-book --out runs/plan-book/budapest-plan-closures.xlsx \
     --map-date 2026-12-25
 ```
 
